@@ -1,0 +1,11 @@
+/** The files of `docs/` in the repository that the package ships, the build inlines their text */
+export const DOC_FILES = [
+  'GRAPHS.md',
+  'LANGUAGE.md',
+  'PLANT_TEMPLATES.md',
+  'CORE.md',
+  'PLANTARIUM.md',
+  'MYZEL.md'
+] as const;
+
+export type DocFile = (typeof DOC_FILES)[number];

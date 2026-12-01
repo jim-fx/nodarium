@@ -1,16 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { DOC_FILES, type DocFile } from './files';
 
-/** The files of `docs/` in the repository that the package ships, the build puts their text here */
-export const DOC_FILES = [
-  'GRAPHS.md',
-  'LANGUAGE.md',
-  'PLANT_TEMPLATES.md',
-  'CORE.md',
-  'PLANTARIUM.md',
-  'MYZEL.md'
-] as const;
-
-export type DocFile = (typeof DOC_FILES)[number];
+export { DOC_FILES, type DocFile };
 
 export const DOC_TEXTS = Object.fromEntries(
   DOC_FILES.map((file) => [

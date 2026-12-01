@@ -28,7 +28,7 @@ This is the plant of [GRAPHS.md](./GRAPHS.md), 6 nodes and 5 edges, without one 
 
 ## The file
 
-- `nodarium 19` on the first line: the version of the graph format the text is written for. A file of an older version is compiled for that version and then migrated like a JSON graph. Without it, the text is compiled for the current version.
+- `nodarium 19` on the first line: the version of the graph format the text is written for. A file of an older version gets a warning and is compiled for the current version, until older texts are migrated (#557). Without it, the text is compiled for the current version.
 - `meta { title: "Daisy", unit: cm }`: the `meta` of the graph.
 - `settings { time.t: 1, resolution.curve: 40 }`: the `settings` of the graph.
 - Then the statements, in any order. A binding can be used before the line that makes it, but a cycle is an error.

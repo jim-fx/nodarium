@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig } from 'tsdown';
+import { DOC_FILES } from './src/docs/files.ts';
 
 const templateIds = readdirSync('templates')
   .filter((file) => file.endsWith('.json'))
@@ -35,12 +36,11 @@ export default defineConfig({
       load: {
         filter: { id: /[\\/]src[\\/]docs[\\/]texts\.ts$/ },
         handler() {
-          const files = ['GRAPHS.md', 'PLANT_TEMPLATES.md', 'CORE.md', 'PLANTARIUM.md', 'MYZEL.md'];
           const texts = Object.fromEntries(
-            files.map((file) => [file, readFileSync(`../../docs/${file}`, 'utf8')])
+            DOC_FILES.map((file) => [file, readFileSync(`../../docs/${file}`, 'utf8')])
           );
           return {
-            code: `export const DOC_FILES = ${JSON.stringify(files)};\n`
+            code: `export const DOC_FILES = ${JSON.stringify(DOC_FILES)};\n`
               + `export const DOC_TEXTS = ${JSON.stringify(texts)};`,
             moduleType: 'js'
           };
