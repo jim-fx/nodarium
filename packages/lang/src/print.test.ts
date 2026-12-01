@@ -187,9 +187,67 @@ describe('printGraph', () => {
     expect(body(text)).toBe('let leaves = leaf()\noutput(to_geometry(stem()))');
   });
 
-  it('refuses a graph with groups', () => {
+  it('prints the groups first, a group after those it uses, then the frames', () => {
+    const text = 'group Stipe(\n'
+      + '  // how far it has grown, from 0 = not come up yet to 1 = an old funnel with a wavy\n'
+      + '  // margin\n'
+      + '  age: float = 1 in 0..1,\n'
+      + '  length: float = 0 in 0..20cm,\n'
+      + '  places: points,\n'
+      + ') -> (stipe: path, strands: path) {\n'
+      + '  let stipe = places |> stem(length: length * age) |> Bend()\n\n'
+      + '  return (stipe, stipe |> strands())\n'
+      + '}\n\n'
+      + 'group Bend(stipe: path, strength: float = 0.3) -> (stipe: path) {\n'
+      + '  return stipe |> gravity(strength: strength)\n'
+      + '}\n\n'
+      + 'frame "Stipe" brown {\n'
+      + '  let stipe = Stipe(age: random(0.3, 1, once), length: 8cm)\n'
+      + '}\n\n'
+      + 'output(to_geometry(join(stipe, stipe.strands)))';
+    expect(body(reprint(text))).toBe(
+      'group Bend(stipe: path, strength: float = 0.3) -> (stipe: path) {\n'
+        + '  return stipe |> gravity(strength: strength)\n'
+        + '}\n\n'
+        + 'group Stipe(\n'
+        + '  // how far it has grown, from 0 = not come up yet to 1 = an old funnel with a wavy margin\n'
+        + '  age: float = 1 in 0..1,\n'
+        + '  length: float = 0 in 0..20cm,\n'
+        + '  places: points,\n'
+        + ') -> (stipe: path, strands: path) {\n'
+        + '  let bend = places |> stem(length: length * age) |> Bend()\n'
+        + '  return (bend, strands(bend))\n'
+        + '}\n\n'
+        + 'frame "Stipe" brown {\n'
+        + '  let stipe = Stipe(random(0.3, 1, once), length: 8cm)\n'
+        + '}\n\n'
+        + 'output(to_geometry(join(stipe, stipe.strands)))'
+    );
+  });
+
+  it('keeps the unit of a parameter on one of its values, a 0 if no other has one', () => {
+    const text = 'group G(a: float = 0cm, b: float = 0deg, c: float = 0 in 0..2cm) -> (p: path) {\n'
+      + '  return stem(length: a + c, thickness: b)\n'
+      + '}\n\n'
+      + 'output(to_geometry(G()))';
+    const group = compiled(`nodarium ${CURRENT_GRAPH_VERSION}\n${text}`).groups[0];
+    expect(Object.values(group.inputs!).map((input) => 'unit' in input && input.unit)).toEqual([
+      'm',
+      'rad',
+      'm'
+    ]);
+    expect(reprint(text)).toContain(
+      'group G(a: float = 0cm, b: float = 0deg, c: float = 0 in 0..2cm)'
+    );
+  });
+
+  it('refuses a group node of a group the graph does not have', () => {
     const withGroup: Graph = {
-      ...graph([{ id: 1, type: '__internal/group/instance' as Graph['nodes'][0]['type'] }]),
+      ...graph([{
+        id: 1,
+        type: '__internal/group/instance' as Graph['nodes'][0]['type'],
+        props: { groupId: 2 }
+      }]),
       groups: [{ id: 1, nodes: [], edges: [] }]
     };
     expect(() => printGraph(withGroup, definitions)).toThrow(PrintError);

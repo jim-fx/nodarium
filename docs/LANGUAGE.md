@@ -1,6 +1,6 @@
 # Nodscript (draft)
 
-**Status: compiling and printing work, groups don't yet.** A graph with groups can't be printed yet. The plan and its issues are in milestone "Nodscript" (#553). `packages/lang/examples` holds the fern, the daisy and the Arnica as text. Each of them compiles, and the fern and the daisy build the same as their templates; the Arnica's template is on another branch.
+**Status: compiling and printing work, groups included.** Every template prints as text that builds the same. The plan and its issues are in milestone "Nodscript" (#553). `packages/lang/examples` holds the fern, the daisy and the Arnica as text. Each of them compiles, and the fern and the daisy build the same as their templates; the Arnica's template is on another branch.
 
 Nodscript is a text form of a Nodarium graph, written to be easy for a person or an LLM to write and to read. A `.nds` file compiles to the same JSON graph that [GRAPHS.md](./GRAPHS.md) describes (with `compileGraph()` of `@nodarium/lang`, `packages/lang`), and a graph prints as a `.nds` file. Compiling is exact. Printing loses what the text doesn't hold (see "What the text doesn't hold" below).
 
@@ -120,21 +120,32 @@ Every node a statement in the block makes belongs to the frame, also the nodes w
 ## Groups
 
 ```
+nodarium 19
+
 group Stipe(
   // 0 = not come up yet, about 0.3 = a domed button, 1 = an old funnel
   age: float = 1 in 0..1,
-  radius: float = 3cm,
+  radius: float = 3cm in 0..10cm,
   color: color = #E8B04A,
+  places: points,
 ) -> (stipe: path, strands: path) {
-  let stipe = stem(length: radius * 2 * age)
-  …
-  return (stipe, strands)
+  let stipe = places
+    |> stem(length: radius * 2 * age, thickness: radius * 0.3)
+    |> set_color(color)
+  return (stipe, stipe |> strands(amount: 64))
 }
 
-let (stipe, strands) = Stipe(age: random(0.3, 1, per_path))
+let (stipe, strands) = Stipe(age: random(0.3, 1, once), places: spiral(amount: 5).points)
+output(to_geometry(join(stipe, strands)))
 ```
 
-A group is a function: its parameters are the inputs of the group node, with the type, the default, `in min..max` for the slider and the comment above as the description. Its results are the outputs. A call is a group node.
+A group is a function. Its parameters are the inputs of the group node: `name: type`, then `= value` for the default and `in min..max` for the slider, both written as plain values. The `//` lines right above a parameter are its description, and its label comes from its name (`length_open` is "Length open"). A parameter has the unit of its values, `radius` above is a length; inside the group it is a plain value, which a group may scale into an input without a unit. The types are `float`, `integer`, `boolean`, `color`, `vec3`, `curve`, `shape`, `seed`, `geometry`, `path`, `points`, `force`, `pattern` and `any`.
+
+`-> (name: type, …)` are the outputs, and `return (a, b)` (or `return a` for one) says what goes into them. Inside the group, the parameters are the outputs of its Group Input node, and the bindings are its own: a group sees no binding of the graph, and the graph none of a group.
+
+A call is a group node: `Stipe(age: 0.5)`, its outputs are read like those of any node, `let (a, b) = Stipe()`, `Stipe().strands` or `Stipe().1`. A group can call another group, but not itself. Groups are defined outside every frame and in any order, a group may hold frames of its own. The name of the group in the graph comes from its name in the text: `BirchLeaf` is "Birch leaf".
+
+The ids of the nodes of a group come from their name paths inside it, with the name of the group in front (`Stipe/stipe`), and the Group Input and Group Output node have `Stipe/(input)` and `Stipe/(output)`. No id is taken twice in the whole graph.
 
 ## What the text doesn't hold
 
@@ -146,6 +157,7 @@ The text is the graph without the editor: it holds what the graph builds, not ho
 - **hidden inputs**: the text doesn't know which inputs the editor hides. Every input is written the same way, and `exposed` is not printed.
 - comments, names and the line breaks of the text, when a graph is printed that wasn't compiled from text.
 - values that a link replaces, and values equal to the default.
+- of a group: the labels of its inputs and outputs, which come back from the names, the `step` of a slider, and the positions of its nodes.
 - an `alpha` linked into the `value` of a `curve` or `wave`, which reads alpha anyway, and the `value` written on one, which it never reads.
 
 ## Printing
@@ -156,6 +168,7 @@ The text is the graph without the editor: it holds what the graph builds, not ho
 - A binding is named after what it makes. The last binding of a frame takes the name of the frame (`fronds`), the others the frame and what the chain makes (`leaflet_leaves`, `rosette_stems`), a value the frame it ends in and what it is there (`frond_age` when it reads the time, `leaflet_color`, `scape_length`). A name taken twice gets a number.
 - Defaults are left out, the `min` and `max` of `random` never.
 - A length is written in the unit of the project, an angle in `deg` when that is exact and in `rad` otherwise; in a product the unit goes on one factor, a number when there is one. Colours are hex, options and flags are words.
-- The frames come in reading order, by the position of their nodes, then the bindings without a frame, then `output`.
+- The groups come first, every group after the groups it uses, then the frames in reading order, by the position of their nodes, then the bindings without a frame, then `output`.
+- A group is named after its name in the graph (`BirchLeaf` for "Birch leaf"), its parameters after the keys of its inputs and its results after the labels of its outputs. The description of an input becomes the comment above its parameter. The label of an input is not printed, it comes back from the name.
 
-Compiling a printed graph builds the same (`fingerprint` doesn't change), with other ids and so other random values, and printing what it compiles to gives the same text again. A prop of an input the node no longer has, left by an old version, is not printed; it builds nothing. `packages/cli/src/round-trips.test.ts` checks this for every template, migration fixture and test graph of the app, and builds both with the ids of the original to compare the results; graphs with groups are skipped until they can be printed.
+Compiling a printed graph builds the same (`fingerprint` doesn't change), with other ids and so other random values, and printing what it compiles to gives the same text again. A prop of an input the node no longer has, left by an old version, is not printed; it builds nothing. `packages/cli/src/round-trips-test-utils.ts` checks this for every template, migration fixture and test graph of the app, and builds both with the ids of the original, those inside the groups too, to compare the results.

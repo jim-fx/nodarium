@@ -32,11 +32,11 @@ function stem(args: string, before = '') {
   return compile(`${before}\nlet s = stem(${args})\noutput(to_geometry(s))`);
 }
 
-function nodeOf(graph: Graph, type: string) {
+function nodeOf(graph: Pick<Graph, 'nodes'>, type: string) {
   return graph.nodes.find((node) => node.type === `max/${type}`)!;
 }
 
-function linksInto(graph: Graph, node: { id: number }) {
+function linksInto(graph: Pick<Graph, 'nodes' | 'edges'>, node: { id: number }) {
   return graph.edges
     .filter((edge) => edge[2] === node.id)
     .map(([from, output, , input]) =>
@@ -226,6 +226,177 @@ describe('compileGraph', () => {
       version: 19,
       meta: { title: 'Fern', unit: 'cm' },
       settings: { 'time.t': 0.5 }
+    });
+  });
+
+  describe('groups', () => {
+    const stipe = 'group Stipe(\n'
+      + '  // how far it has grown\n'
+      + '  // from 0 to 1\n'
+      + '  age: float = 1 in 0..1,\n'
+      + '  length_open: float = 6cm in 0..20cm,\n'
+      + '  color: color = #E8B04A,\n'
+      + '  places: points,\n'
+      + ') -> (stipe: path, strands: path) {\n'
+      + '  frame "Shape" brown {\n'
+      + '    let stipe = places |> stem(length: length_open * age) |> set_color(color)\n'
+      + '  }\n'
+      + '  return (stipe, stipe |> gravity())\n'
+      + '}\n';
+
+    it('compiles a group to its definition: inputs, outputs, nodes, edges and frames', () => {
+      const { graph, messages } = compile(
+        `${stipe}let (a, b) = Stipe(age: 0.5)\noutput(to_geometry(join(a, b)))`
+      );
+      expect(messages).toEqual([]);
+      expect(graph.groups).toHaveLength(1);
+      const [group] = graph.groups;
+      expect(group.name).toBe('Stipe');
+      expect(group.inputs).toEqual({
+        age: {
+          type: 'float',
+          label: 'Age',
+          description: 'how far it has grown from 0 to 1',
+          value: 1,
+          min: 0,
+          max: 1
+        },
+        length_open: {
+          type: 'float',
+          label: 'Length open',
+          unit: 'm',
+          value: 0.06,
+          min: 0,
+          max: 0.2
+        },
+        color: { type: 'color', label: 'Color', value: [232, 176, 74] },
+        places: { type: 'points', label: 'Places' }
+      });
+      expect(group.outputs).toEqual([
+        { type: 'path', label: 'Stipe' },
+        { type: 'path', label: 'Strands' }
+      ]);
+      const types = group.nodes.map((n) => n.type.split('/').pop()).sort();
+      expect(types).toEqual(['gravity', 'input', 'math', 'output', 'set_color', 'stem']);
+      const output = group.nodes.find((n) => n.type === '__internal/group/output')!;
+      expect(linksInto(group, output)).toEqual(['out_0<-set_color.0', 'out_1<-gravity.0']);
+      const stem = nodeOf(group, 'plantarium/stem');
+      expect(linksInto(group, stem)).toEqual(['length<-math.0', 'points<-input.3']);
+      expect(group.frames).toEqual([{
+        id: 1,
+        label: 'Shape',
+        color: 'brown',
+        nodes: expect.any(Array)
+      }]);
+    });
+
+    it('makes a group node of a call, read by a tuple, a label or a number', () => {
+      const { graph, messages } = compile(
+        `${stipe}let (a, b) = Stipe(age: 0.5)\nlet s = Stipe(color: #FFFFFF)\n`
+          + 'output(to_geometry(join(a, b, s.strands, Stipe().1)))'
+      );
+      expect(messages).toEqual([]);
+      const instances = graph.nodes.filter((n) => n.type === '__internal/group/instance');
+      expect(instances).toHaveLength(3);
+      for (const node of instances) expect(node.props!.groupId).toBe(graph.groups[0].id);
+      expect(instances.map((n) => n.props)).toContainEqual({
+        groupId: graph.groups[0].id,
+        age: 0.5
+      });
+      const join = nodeOf(graph, 'plantarium/join');
+      expect(linksInto(graph, join)).toEqual([
+        'a<-instance.0',
+        'b<-instance.1',
+        'c<-instance.1',
+        'd<-instance.1'
+      ]);
+    });
+
+    it('gives the nodes of a group ids of its name paths, none taken twice', () => {
+      const { graph, paths } = compile(
+        `${stipe}let stipe = Stipe()\noutput(to_geometry(stipe))`
+      );
+      const ids = [...graph.nodes, ...graph.groups[0].nodes].map((n) => n.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      const named = graph.groups[0].nodes.map((n) => paths.get(n.id)).sort();
+      expect(named).toEqual([
+        'Stipe/(input)',
+        'Stipe/(output)',
+        'Stipe/return.1',
+        'Stipe/stipe',
+        'Stipe/stipe<',
+        'Stipe/stipe<.length'
+      ]);
+      const again = compile(`let stipe = Stipe()\noutput(to_geometry(stipe))\n${stipe}`);
+      expect(again.graph.groups[0].nodes.map((n) => n.id)).toEqual(
+        graph.groups[0].nodes.map((n) => n.id)
+      );
+    });
+
+    it('has a fingerprint that covers what is inside a group and the defaults of its inputs', () => {
+      const print = (text: string) => fingerprint(compile(text).graph, definitions);
+      const use = 'output(to_geometry(G()))';
+      const base = print(
+        `group G(a: float = 1) -> (p: path) {\n  return stem(length: a)\n}\n${use}`
+      );
+      const renamed = print(
+        `group H(a: float = 1) -> (q: path) {\n  return stem(length: a)\n}\n`
+          + 'output(to_geometry(H()))'
+      );
+      const inside = print(
+        `group G(a: float = 1) -> (p: path) {\n  return stem(thickness: a)\n}\n${use}`
+      );
+      const value = print(
+        `group G(a: float = 2) -> (p: path) {\n  return stem(length: a)\n}\n${use}`
+      );
+      expect(compareFingerprints(base, renamed)).toHaveLength(0);
+      expect(compareFingerprints(base, inside)).not.toHaveLength(0);
+      expect(compareFingerprints(base, value)).not.toHaveLength(0);
+    });
+
+    it('lets a group use another group, but not itself', () => {
+      const inner = 'group Inner(p: path) -> (out: path) {\n  return p |> gravity()\n}\n';
+      const outer = 'group Outer() -> (out: path) {\n  return stem() |> Inner()\n}\n';
+      const ok = compile(`${outer}${inner}output(to_geometry(Outer()))`);
+      expect(ok.messages).toEqual([]);
+      const looped = compile(
+        'group A() -> (out: path) {\n  return B()\n}\n'
+          + 'group B() -> (out: path) {\n  return A()\n}\n'
+          + 'output(to_geometry(A()))'
+      );
+      expect(looped.messages).toContain(
+        "t:1:7: error cycle: A is used inside itself, a group can't hold itself"
+      );
+    });
+
+    it('reports the mistakes of a group', () => {
+      const messages = (text: string) => compile(`${text}\noutput(to_geometry(stem()))`).messages;
+      expect(messages('group G(a: flaot) {}')).toEqual([
+        't:1:12: error wrong-type: there is no type flaot, the types are float, integer, boolean, '
+        + 'color, vec3, curve, shape, seed, geometry, path, points, force, pattern, any, '
+        + 'did you mean "float"?'
+      ]);
+      expect(messages('group G(a: float = stem()) {}')).toEqual([
+        't:1:20: error not-linkable: the default of a is a value, not a node'
+      ]);
+      expect(messages('group G(a: color = 2cm) {}')).toEqual([
+        't:1:20: error wrong-unit: G a has no unit, it got a length; write the plain number'
+      ]);
+      expect(messages('group G() -> (a: path, b: path) {\n  return stem()\n}')).toEqual([
+        't:2:3: error return: G has 2 results (a, b), the return gives 1'
+      ]);
+      expect(messages('group G() -> (a: path) {}')).toEqual([
+        't:1:7: error return: G returns nothing, end it with return (a)'
+      ]);
+      expect(messages('return stem()')).toEqual([
+        't:1:1: error return: return stands only in a group'
+      ]);
+      expect(messages('group G(a: float) {\n  let a = stem()\n}')).toEqual([
+        't:2:7: error duplicate-binding: a is a parameter of G, rename the binding'
+      ]);
+      expect(messages('frame "F" {\n  group G() {}\n}')).toEqual([
+        't:2:3: error syntax: a group is defined outside of every block'
+      ]);
     });
   });
 

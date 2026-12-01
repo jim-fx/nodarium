@@ -11,7 +11,12 @@ type TokenBody =
   | { kind: 'punct'; text: string }
   | { kind: 'eof'; text: '' };
 
-export type Token = TokenBody & { span: Span; newlineBefore: boolean };
+export type Token = TokenBody & {
+  span: Span;
+  newlineBefore: boolean;
+  /** the text of the `//` comments on lines of their own right before the token */
+  comments: string[];
+};
 
 const PUNCTUATION = [
   '|>',
@@ -38,9 +43,11 @@ export function lex(text: string, diagnostics: Diagnostic[]): Token[] {
   const tokens: Token[] = [];
   let i = 0;
   let newlineBefore = true;
+  let comments: string[] = [];
   const push = (token: TokenBody & { span: Span }) => {
-    tokens.push({ ...token, newlineBefore });
+    tokens.push({ ...token, newlineBefore, comments });
     newlineBefore = false;
+    comments = [];
   };
   while (i < text.length) {
     const c = text[i];
@@ -54,7 +61,11 @@ export function lex(text: string, diagnostics: Diagnostic[]): Token[] {
       continue;
     }
     if (text.startsWith('//', i)) {
+      const start = i;
       while (i < text.length && text[i] !== '\n') i++;
+      // a comment at the end of a line of code belongs to that line
+      if (newlineBefore) comments.push(text.slice(start + 2, i).trim());
+      else comments = [];
       continue;
     }
     const start = i;
@@ -139,7 +150,8 @@ export function lex(text: string, diagnostics: Diagnostic[]): Token[] {
     kind: 'eof',
     text: '',
     span: { start: text.length, end: text.length },
-    newlineBefore: true
+    newlineBefore: true,
+    comments
   });
   return tokens;
 }

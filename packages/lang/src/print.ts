@@ -1,19 +1,25 @@
 import {
   CURRENT_GRAPH_VERSION,
   findNodes,
+  type Frame,
   getOutputLabel,
   getOutputType,
   type Graph,
+  GROUP_INPUT,
+  GROUP_INSTANCE,
+  GROUP_OUTPUT,
+  type GroupDefinition,
   inputAccepts,
   migrateGraph,
   type NodeDefinition,
   type NodeInput,
   type SerializedNode
 } from '@nodarium/runtime';
-import type { Arg, CallExpr, Entry, Expr, Program, Statement } from './ast';
+import type { Arg, CallExpr, Entry, Expr, Param, Program, Statement } from './ast';
 import type { Span } from './diagnostics';
 import { formatProgram } from './format';
 import type { Unit } from './lexer';
+import { GROUP_TYPES, groupLabel } from './lower';
 
 export type PrintOptions = {
   /** the column the lines are kept within, 100 by default */
@@ -63,6 +69,9 @@ const OPS = ['+', '-', '*', '/'] as const;
 const KEYWORDS = [
   'let',
   'frame',
+  'group',
+  'return',
+  'in',
   'meta',
   'settings',
   'nodarium',
@@ -90,6 +99,11 @@ const NOUNS: Record<string, string> = {
   revolve: 'bodies',
   hyphae_to_mesh: 'mesh'
 };
+
+/** A node that ends its level: the output of the graph or of a group */
+function isEnd(node: SerializedNode) {
+  return node.type === OUTPUT || node.type === GROUP_OUTPUT;
+}
 
 function shortName(type: string) {
   return type.split('/').pop() ?? type;
@@ -187,20 +201,195 @@ function arg(value: Expr, key?: string): Arg {
 
 type Use = { node: SerializedNode; key: string };
 
+/** The types of inputs whose values the text writes */
+const LITERAL_TYPES = ['float', 'integer', 'boolean', 'color', 'vec3', 'curve', 'shape', 'seed'];
+
+/**
+ * The compiler reads the unit of a parameter from its values, so one of them is written with it:
+ * a 0, which a number is written without, gets it when no other value has one
+ */
+function carryUnit(param: Param, dim: Dim, lengthUnit: Unit) {
+  const carries = (expr: Expr | undefined): boolean =>
+    !!expr && (
+      (expr.kind === 'number' && !!expr.unit)
+      || (expr.kind === 'negate' && carries(expr.value))
+      || (expr.kind === 'call' && expr.args.some((a) => carries(a.value)))
+    );
+  if (carries(param.value) || carries(param.min) || carries(param.max)) return;
+  const unit: Unit = dim === 'length' ? lengthUnit : 'deg';
+  const zero = (expr: Expr | undefined): Expr | undefined => {
+    if (expr?.kind === 'number' && expr.value === 0) return { ...expr, unit };
+    if (expr?.kind === 'call') {
+      const i = expr.args.findIndex((a) => a.value.kind === 'number' && a.value.value === 0);
+      if (i < 0) return undefined;
+      const args = [...expr.args];
+      args[i] = { ...args[i], value: { ...(args[i].value as Expr & { kind: 'number' }), unit } };
+      return { ...expr, args };
+    }
+    return undefined;
+  };
+  for (const key of ['value', 'min', 'max'] as const) {
+    const withUnit = zero(param[key]);
+    if (withUnit) {
+      param[key] = withUnit;
+      return;
+    }
+  }
+}
+
 type Binding = { node: SerializedNode; frame?: number; name?: string; dim: Dim };
+
+type Level = { nodes: SerializedNode[]; edges: Graph['edges']; frames?: Frame[] };
+
+/** A group as the text writes it */
+type GroupInfo = {
+  group: GroupDefinition;
+  name: string;
+  /** the group node as a call sees it: the inputs of the group, the outputs named by its results */
+  call: NodeDefinition;
+  /** the Group Input node, an output per parameter */
+  input: NodeDefinition;
+  /** the Group Output node, an input out_N per result */
+  output: NodeDefinition;
+};
+
+/** What every level of a graph prints with */
+type Context = {
+  definitions: Map<string, NodeDefinition>;
+  groups: Map<number, GroupInfo>;
+  lengthUnit: { unit: Unit; factor: number };
+  /** names no binding gets */
+  reserved: Set<string>;
+};
+
+const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
  * Prints a graph as the text of the language (docs/LANGUAGE.md). Compiling the text again builds
- * what the graph builds (the same fingerprint), with other ids. Groups can't be printed yet.
+ * what the graph builds (the same fingerprint), with other ids.
  */
 export function printGraph(
   graph: Graph,
   definitions: Map<string, NodeDefinition>,
   options: PrintOptions = {}
 ): string {
-  return formatProgram(new Printer(migrateGraph(graph), definitions).program(), {
-    width: options.width
+  const migrated = migrateGraph(graph);
+  const context = printContext(migrated, definitions);
+  const root = new Printer(migrated, context);
+  const program: Program = {
+    version: { value: CURRENT_GRAPH_VERSION, span: SPAN },
+    meta: root.meta(migrated),
+    settings: root.settings(migrated),
+    statements: [
+      ...groupOrder(context).map((info) => new Printer(info.group, context, info).groupStatement()),
+      ...root.statements()
+    ]
+  };
+  return formatProgram(program, { width: options.width });
+}
+
+function printContext(graph: Graph, definitions: Map<string, NodeDefinition>): Context {
+  const definitionList = [...definitions.values()];
+  const reserved = new Set([
+    ...KEYWORDS,
+    ...definitionList.map((d) => shortName(d.id)),
+    ...definitionList.flatMap((d) => d.id.split('/')),
+    ...definitionList.flatMap((d) =>
+      Object.entries(d.inputs ?? {}).filter(([, i]) => i.type === 'boolean').map(([k]) => k)
+    )
+  ]);
+  const groups = new Map<number, GroupInfo>();
+  for (const group of graph.groups ?? []) {
+    if (groups.has(group.id)) continue;
+    const name = groupName(group, reserved);
+    reserved.add(name);
+    const keys = Object.keys(group.inputs ?? {});
+    for (const key of keys) {
+      if (!IDENTIFIER.test(key) || KEYWORDS.includes(key)) {
+        throw new PrintError(`the input ${key} of group ${name} has no name the text can hold`);
+      }
+    }
+    const inputs = Object.values(group.inputs ?? {});
+    for (const input of inputs) groupType(input.type, name);
+    const results = resultNames(group);
+    const outputs = (group.outputs ?? []).map((o, i) => ({
+      type: groupType(o.type, name),
+      label: results[i]
+    }));
+    const node = (fields: Partial<NodeDefinition>) =>
+      ({ id: `group/${name}`, ...fields }) as NodeDefinition;
+    groups.set(group.id, {
+      group,
+      name,
+      call: node({ inputs: group.inputs ?? {}, outputs }),
+      input: node({
+        inputs: {},
+        outputs: inputs.map((input, i) => ({ type: input.type, label: keys[i] }))
+      }),
+      output: node({
+        inputs: Object.fromEntries(
+          outputs.map((o, i) => [`out_${i}`, { type: o.type } as NodeInput])
+        ),
+        outputs: []
+      })
+    });
+  }
+  return {
+    definitions,
+    groups,
+    lengthUnit: LENGTH_UNITS[graph.meta?.unit ?? 'cm'] ?? LENGTH_UNITS.cm,
+    reserved
+  };
+}
+
+/** The name of a group in the text: "Birch leaf" is `BirchLeaf` */
+function groupName(group: GroupDefinition, taken: Set<string>) {
+  const words = (group.name ?? '').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  let base = words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('') || 'Group';
+  if (!/^[A-Za-z]/.test(base)) base = `Group${base}`;
+  let name = base;
+  for (let i = 2; taken.has(name); i++) name = `${base}${i}`;
+  return name;
+}
+
+function groupType(type: string, group: string) {
+  const written = type === '*' ? 'any' : type;
+  if (!GROUP_TYPES.includes(written)) {
+    throw new PrintError(`group ${group} has a ${type}, a type the text can't write`);
+  }
+  return type;
+}
+
+/** The names of the outputs of a group, from their labels: "Cap radius" is `cap_radius` */
+function resultNames(group: GroupDefinition) {
+  const taken = new Set<string>();
+  return (group.outputs ?? []).map((output) => {
+    let base = snake(output.label ?? output.type) || 'out';
+    if (!/^[a-z_]/.test(base)) base = `out_${base}`;
+    let name = base;
+    for (let i = 2; taken.has(name); i++) name = `${base}${i}`;
+    taken.add(name);
+    return name;
   });
+}
+
+/** The groups, every one after the groups it uses, otherwise in the order of the graph */
+function groupOrder(context: Context) {
+  const order: GroupInfo[] = [];
+  const seen = new Set<number>();
+  const visit = (info: GroupInfo) => {
+    if (seen.has(info.group.id)) return;
+    seen.add(info.group.id);
+    for (const node of info.group.nodes) {
+      const inner = node.type === GROUP_INSTANCE
+        ? context.groups.get(node.props?.groupId as number)
+        : undefined;
+      if (inner) visit(inner);
+    }
+    order.push(info);
+  };
+  for (const info of context.groups.values()) visit(info);
+  return order;
 }
 
 class Printer {
@@ -211,23 +400,26 @@ class Printer {
   /** where a node comes in a walk from the output, which doesn't depend on ids */
   private rank = new Map<number, number>();
   private bindings = new Map<number, Binding>();
+  private definitions: Map<string, NodeDefinition>;
   private lengthUnit: { unit: Unit; factor: number };
   private reserved: Set<string>;
 
-  constructor(private graph: Graph, private definitions: Map<string, NodeDefinition>) {
-    if (graph.groups?.length || graph.nodes.some((n) => n.type.startsWith('__internal/'))) {
-      throw new PrintError('a graph with groups can not be printed yet (#556)');
-    }
-    for (const node of graph.nodes) {
-      if (!definitions.has(node.type)) {
-        throw new PrintError(`the catalog has no ${node.type}, node ${node.id} uses it`);
-      }
-      this.byId.set(node.id, node);
-    }
-    for (const [from, output, to, key] of graph.edges) {
+  /** prints the graph, or with `group` the nodes of that group */
+  constructor(private level: Level, private context: Context, private group?: GroupInfo) {
+    this.definitions = context.definitions;
+    this.lengthUnit = context.lengthUnit;
+    this.reserved = new Set([
+      ...context.reserved,
+      ...Object.keys(group?.group.inputs ?? {})
+    ]);
+    for (const node of level.nodes) this.byId.set(node.id, node);
+    for (const node of level.nodes) this.definition(node);
+    for (const [from, output, to, edgeKey] of level.edges) {
       const source = this.byId.get(from);
       const target = this.byId.get(to);
       if (!source || !target) continue;
+      // older groups named their single output Out
+      const key = target.type === GROUP_OUTPUT && edgeKey === 'Out' ? 'out_0' : edgeKey;
       // a curve reads alpha anyway when nothing is linked into its value
       const alongAlpha = source.type === ALPHA && !source.props?.direction;
       if (alongAlpha && key === 'value' && READS_ALPHA.has(target.type)) continue;
@@ -236,23 +428,30 @@ class Printer {
       this.into.get(to)!.set(key, [from, output]);
       this.uses.set(from, [...(this.uses.get(from) ?? []), { node: target, key }]);
     }
-    for (const frame of graph.frames ?? []) {
+    for (const frame of level.frames ?? []) {
       for (const id of frame.nodes) this.frameOf.set(id, frame.id);
     }
-    this.lengthUnit = LENGTH_UNITS[graph.meta?.unit ?? 'cm'] ?? LENGTH_UNITS.cm;
-    const definitionList = [...definitions.values()];
-    this.reserved = new Set([
-      ...KEYWORDS,
-      ...definitionList.map((d) => shortName(d.id)),
-      ...definitionList.flatMap((d) => d.id.split('/')),
-      ...definitionList.flatMap((d) =>
-        Object.entries(d.inputs ?? {}).filter(([, i]) => i.type === 'boolean').map(([k]) => k)
-      )
-    ]);
   }
 
-  private definition(node: SerializedNode) {
-    return this.definitions.get(node.type)!;
+  private definition(node: SerializedNode): NodeDefinition {
+    if (node.type === GROUP_INSTANCE) {
+      const info = this.context.groups.get(node.props?.groupId as number);
+      if (!info) {
+        throw new PrintError(
+          `node ${node.id} is a group node of group ${node.props?.groupId}, which the graph doesn't have`
+        );
+      }
+      return info.call;
+    }
+    if (node.type === GROUP_INPUT || node.type === GROUP_OUTPUT) {
+      if (!this.group) throw new PrintError(`node ${node.id} is a ${node.type} outside of a group`);
+      return node.type === GROUP_INPUT ? this.group.input : this.group.output;
+    }
+    const definition = this.definitions.get(node.type);
+    if (!definition) {
+      throw new PrintError(`the catalog has no ${node.type}, node ${node.id} uses it`);
+    }
+    return definition;
   }
 
   private inputs(node: SerializedNode) {
@@ -282,7 +481,9 @@ class Printer {
   private pipes(source: SerializedNode, output: number, reader: SerializedNode, key: string) {
     if (VALUE_NODES.has(reader.type) || VALUE_NODES.has(source.type)) return false;
     // output(to_geometry(plant)) ends a graph, not a chain
-    if (reader.type === OUTPUT || reader.type === TO_GEOMETRY) return false;
+    if (reader.type === OUTPUT || reader.type === TO_GEOMETRY || reader.type === GROUP_OUTPUT) {
+      return false;
+    }
     const type = this.outputType(source, output);
     if (!type) return false;
     const target = this.inputs(reader).find(([, input]) =>
@@ -297,7 +498,7 @@ class Printer {
   }
 
   private frameKey(node: SerializedNode) {
-    return node.type === OUTPUT ? undefined : this.frameOf.get(node.id);
+    return isEnd(node) ? undefined : this.frameOf.get(node.id);
   }
 
   /** The link into `node` that `a |> node(…)` writes, its source and the input */
@@ -323,7 +524,9 @@ class Printer {
    */
   private needsBinding(node: SerializedNode) {
     const uses = this.uses.get(node.id) ?? [];
-    if (node.type === OUTPUT || (this.isWord(node) && uses.length)) return false;
+    if (isEnd(node) || node.type === GROUP_INPUT || (this.isWord(node) && uses.length)) {
+      return false;
+    }
     if (!this.inline(node)) return true;
     if (VALUE_NODES.has(node.type)) return false;
     const { node: reader, key } = uses[0];
@@ -333,11 +536,12 @@ class Printer {
     return !!piped && this.inline(piped.source) && !this.isWord(piped.source);
   }
 
-  program(): Program {
-    const nodes = this.graph.nodes.filter((node) =>
+  /** The statements of the level: its frames, the bindings without a frame, then the output */
+  statements(): Statement[] {
+    const nodes = this.level.nodes.filter((node) =>
       // an alpha only a curve read is gone with its link
       !(node.type === ALPHA && !this.uses.has(node.id)
-        && this.graph.edges.some((e) => e[0] === node.id))
+        && this.level.edges.some((e) => e[0] === node.id))
     );
     for (const node of nodes) {
       if (this.needsBinding(node)) {
@@ -354,6 +558,7 @@ class Printer {
 
     const statementOf = (node: SerializedNode): Statement => {
       if (node.type === OUTPUT) return { kind: 'expr', value: this.nodeExpr(node), span: SPAN };
+      if (node.type === GROUP_OUTPUT) return this.return(node);
       const binding = this.bindings.get(node.id)!;
       return {
         kind: 'let',
@@ -378,18 +583,75 @@ class Printer {
       if (binding && binding.frame === undefined) statements.push(statementOf(node));
     }
     for (const node of order) if (node.type === OUTPUT) statements.push(statementOf(node));
+    if (this.group?.group.outputs?.length) {
+      const output = order.find((node) => node.type === GROUP_OUTPUT);
+      if (!output) throw new PrintError(`group ${this.group.name} has no Group Output node`);
+      statements.push(statementOf(output));
+    }
+    return statements;
+  }
 
+  private return(node: SerializedNode): Statement {
+    const { name: group, group: { outputs = [] } } = this.group!;
+    const values = outputs.map((_, i) => {
+      const link = this.linked(node, `out_${i}`);
+      if (!link) throw new PrintError(`nothing goes into output ${i} of group ${group}`);
+      return this.read(link[0], link[1], undefined);
+    });
+    return { kind: 'return', values, span: SPAN };
+  }
+
+  /** The group as a statement: its parameters, results and the statements of its nodes */
+  groupStatement(): Statement {
+    const { name: groupName, group, call } = this.group!;
+    const params: Param[] = Object.entries(group.inputs ?? {}).map(([key, input]) => {
+      const dim = inputDim(input);
+      const param: Param = {
+        name: key,
+        type: input.type === '*' ? 'any' : input.type,
+        typeSpan: SPAN,
+        span: SPAN
+      };
+      const limits = { type: input.type === 'integer' ? 'integer' : 'float' } as NodeInput;
+      const value = (v: unknown, as: NodeInput) =>
+        v === undefined || v === null || !LITERAL_TYPES.includes(as.type)
+          ? undefined
+          : this.literal(v, as, dim);
+      param.value = value(input.value, input);
+      if ('min' in input && 'max' in input) {
+        param.min = value(input.min, limits);
+        param.max = value(input.max, limits);
+      }
+      if (dim) carryUnit(param, dim, this.lengthUnit.unit);
+      for (const key of ['value', 'min', 'max'] as const) if (!param[key]) delete param[key];
+      if (!param.min || !param.max) {
+        delete param.min;
+        delete param.max;
+      }
+      const description = input.description?.split(/\s+/).filter(Boolean).join(' ');
+      if (description) param.description = description;
+      return param;
+    });
+    const results = (call.outputs ?? []).map((output) => ({
+      name: getOutputLabel(output)!,
+      type: getOutputType(output) === '*' ? 'any' : getOutputType(output)!,
+      typeSpan: SPAN,
+      span: SPAN
+    }));
     return {
-      version: { value: CURRENT_GRAPH_VERSION, span: SPAN },
-      meta: this.meta(),
-      settings: this.settings(),
-      statements
+      kind: 'group',
+      name: groupName,
+      nameSpan: SPAN,
+      params,
+      results,
+      body: this.statements(),
+      span: SPAN
     };
   }
 
-  private meta(): Entry[] {
+  meta(graph: Graph): Entry[] {
     const entries: Entry[] = [];
-    for (const [key, value] of Object.entries(this.graph.meta ?? {})) {
+    for (const [key, value] of Object.entries(graph.meta ?? {})) {
       if (key === 'lastModified' || value === undefined) continue;
       const text = String(value);
       const word = key === 'unit' && /^[a-z]+$/.test(text);
@@ -407,8 +669,8 @@ class Printer {
     return { kind: 'string', value: text, span: SPAN };
   }
 
-  private settings(): Entry[] {
-    return Object.entries(this.graph.settings ?? {}).map(([key, value]) => {
+  settings(graph: Graph): Entry[] {
+    return Object.entries(graph.settings ?? {}).map(([key, value]) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(key)) {
         throw new PrintError(`the setting ${key} has no name the text can hold`);
       }
@@ -423,7 +685,7 @@ class Printer {
 
   /** Frames in reading order: by their leftmost node, then their top one */
   private frameOrder() {
-    const frames = this.graph.frames ?? [];
+    const frames = this.level.frames ?? [];
     const corner = (frame: (typeof frames)[number]) => {
       const positions = frame.nodes.map((id) => this.byId.get(id)?.position);
       if (!positions.length || positions.some((p) => !p)) return undefined;
@@ -455,9 +717,9 @@ class Printer {
         const link = this.linked(node, key);
         if (link) visit(this.byId.get(link[0])!);
       }
-      if (node.type === OUTPUT || this.bindings.has(node.id)) order.push(node);
+      if (isEnd(node) || this.bindings.has(node.id)) order.push(node);
     };
-    for (const node of nodes) if (node.type === OUTPUT) visit(node);
+    for (const node of nodes) if (isEnd(node)) visit(node);
     const ends = nodes.filter((n) => !seen.has(n.id) && !this.uses.has(n.id));
     const keys = new Map(ends.map((n) => [n.id, this.structure(n)]));
     ends.sort((a, b) => (keys.get(a.id)! < keys.get(b.id)! ? -1 : 1));
@@ -479,7 +741,11 @@ class Printer {
       const link = this.linked(node, key);
       return link ? `${key}<${this.structure(this.byId.get(link[0])!, depth + 1)}` : '';
     });
-    return `${node.type}${JSON.stringify(node.props ?? {})}(${links.join(',')})`;
+    const { groupId, ...props } = node.props ?? {};
+    const type = node.type === GROUP_INSTANCE
+      ? `${node.type}:${this.context.groups.get(groupId as number)?.name}`
+      : node.type;
+    return `${type}${JSON.stringify(props)}(${links.join(',')})`;
   }
 
   /** A value binding gets the unit of its inputs when every reader takes the same one directly */
@@ -505,7 +771,7 @@ class Printer {
       taken.add(candidate);
       return candidate;
     };
-    const frameLabels = new Map((this.graph.frames ?? []).map((f) => [f.id, snake(f.label)]));
+    const frameLabels = new Map((this.level.frames ?? []).map((f) => [f.id, snake(f.label)]));
     const labelOf = (binding: Binding) =>
       binding.frame === undefined ? undefined : frameLabels.get(binding.frame);
     const bound = order.map((node) => this.bindings.get(node.id)!).filter(Boolean);
@@ -546,6 +812,9 @@ class Printer {
     const seen = new Set<number>();
     for (let current: SerializedNode | undefined = node; current && !seen.has(current.id);) {
       seen.add(current.id);
+      if (current.type === GROUP_INSTANCE) {
+        return snake(groupLabel(this.definition(current).id.slice('group/'.length)));
+      }
       const noun = NOUNS[shortName(current.type)];
       if (noun) return noun;
       current = this.pipedInput(current)?.source;
@@ -565,7 +834,7 @@ class Printer {
     const frame = reader && this.frameKey(reader.node);
     const label = frame === undefined
       ? undefined
-      : snake(this.graph.frames!.find((f) => f.id === frame)!.label);
+      : snake(this.level.frames!.find((f) => f.id === frame)!.label);
     const what = this.readsTime(node)
       ? 'age'
       : this.outputType(node, 0) === 'color'
@@ -589,6 +858,12 @@ class Printer {
 
   // ---- expressions
 
+  private calleeOf(node: SerializedNode): Expr {
+    return node.type === GROUP_INSTANCE
+      ? name(this.definition(node).id.slice('group/'.length))
+      : this.callee(node.type);
+  }
+
   private callee(type: string): Expr {
     const parts = type.split('/');
     const all = [...this.definitions.values()];
@@ -604,6 +879,7 @@ class Printer {
   /** The output of a node where it is read: its name, or the node written in place */
   private read(id: number, output: number, dim: Dim): Expr {
     const node = this.byId.get(id)!;
+    if (node.type === GROUP_INPUT) return name(getOutputLabel(this.group!.input.outputs![output])!);
     const binding = this.bindings.get(id);
     const expr = binding ? name(binding.name!) : this.nodeExpr(node, dim);
     if (output === 0) return expr;
@@ -706,6 +982,7 @@ class Printer {
   private carries(node: SerializedNode, key: string): boolean {
     const link = this.linked(node, key);
     if (link) {
+      if (this.fixedDim(link[0], link[1])) return true;
       const source = this.byId.get(link[0])!;
       return !this.bindings.has(source.id) && this.canCarry(source);
     }
@@ -715,6 +992,29 @@ class Printer {
       return typeof value === 'number' && value !== 0;
     }
     return this.written(node, key, input) && typeof value === 'number' && value !== 0;
+  }
+
+  /**
+   * The unit an output has in the compiled text whatever the printer writes: a parameter of the
+   * group has the unit of its input, and passes it on through the value nodes
+   */
+  private fixedDim(id: number, output: number, seen = new Set<number>()): Dim {
+    const node = this.byId.get(id)!;
+    if (node.type === GROUP_INPUT) {
+      return inputDim(Object.values(this.group!.group.inputs ?? {})[output]);
+    }
+    const keys = UNIT_INPUTS[node.type];
+    if (!keys || seen.has(id)) return undefined;
+    seen.add(id);
+    const dimOf = (key: string) => {
+      const link = this.linked(node, key);
+      return link ? this.fixedDim(link[0], link[1], seen) : undefined;
+    };
+    if (node.type !== 'max/core/math') return keys.map(dimOf).find(Boolean);
+    const a = dimOf('a');
+    const b = dimOf('b');
+    if (OPS[Number(this.prop(node, 'op_type'))] !== '/') return a ?? b;
+    return b ? (a === b ? undefined : a) : a;
   }
 
   private canCarry(node: SerializedNode): boolean {
@@ -729,7 +1029,13 @@ class Printer {
     const op = OPS[Number(this.prop(node, 'op_type'))];
     if (op === '+' || op === '-') return { a: dim, b: dim };
     if (op === '/') return { a: dim };
-    // a product carries the unit on one factor: a number, else the first one that can
+    // a product carries the unit on one factor: a number, else the first one that can; a
+    // parameter with a unit carries it already
+    const fixed = (key: string) => {
+      const link = this.linked(node, key);
+      return !!link && !!this.fixedDim(link[0], link[1]);
+    };
+    if (fixed('a') || fixed('b')) return {};
     const literal = (key: string) => !this.linked(node, key) && this.carries(node, key);
     const carrier = literal('b')
       ? 'b'
@@ -840,9 +1146,9 @@ class Printer {
     if (
       piped && piped.kind !== 'pipe' && !args.length && first !== undefined && skip.has(first)
     ) {
-      return call(this.callee(node.type), [arg(piped)]);
+      return call(this.calleeOf(node), [arg(piped)]);
     }
-    const callExpr = call(this.callee(node.type), args);
+    const callExpr = call(this.calleeOf(node), args);
     return piped ? { kind: 'pipe', value: piped, call: callExpr, span: SPAN } : callExpr;
   }
 

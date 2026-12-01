@@ -1,10 +1,10 @@
-import type { Arg, CallExpr, Entry, Expr, Program, Statement } from './ast';
+import type { Arg, CallExpr, Entry, Expr, GroupResult, Param, Program, Statement } from './ast';
 import type { Diagnostic, Span } from './diagnostics';
 import { lex, type Token } from './lexer';
 
 class ParseError extends Error {}
 
-const STATEMENT_KEYWORDS = new Set(['let', 'frame', 'meta', 'settings']);
+const STATEMENT_KEYWORDS = new Set(['let', 'frame', 'group', 'return', 'meta', 'settings']);
 
 /** Parses a text into a program; every syntax error becomes a diagnostic, the parse goes on */
 export function parse(text: string, diagnostics: Diagnostic[] = []): Program {
@@ -13,6 +13,8 @@ export function parse(text: string, diagnostics: Diagnostic[] = []): Program {
 
 class Parser {
   private i = 0;
+  /** the blocks the parser is in: a group or a frame */
+  private blocks: ('group' | 'frame')[] = [];
   constructor(private tokens: Token[], private diagnostics: Diagnostic[]) {}
 
   private get token() {
@@ -165,6 +167,21 @@ class Parser {
       const value = this.expression();
       return { kind: 'let', names, tuple, value, span: this.from(start) };
     }
+    if (this.is('group')) return this.group();
+    if (this.is('return')) {
+      this.next();
+      const values: Expr[] = [];
+      if (this.is('(') && !this.token.newlineBefore) {
+        this.next();
+        while (!this.is(')')) {
+          if (this.atEnd()) this.fail('the return has no closing ")"', start);
+          values.push(this.expression());
+          if (!this.is(')')) this.expect(',', 'between the results');
+        }
+        this.next();
+      } else values.push(this.expression());
+      return { kind: 'return', values, span: this.from(start) };
+    }
     if (this.is('frame')) {
       this.next();
       const label = this.token;
@@ -180,12 +197,28 @@ class Parser {
         this.next();
       }
       this.expect('{', 'after the label of the frame');
-      const body: Statement[] = [];
+      const body = this.block(
+        'frame',
+        () => `frame "${label.text}" has no closing "}"`,
+        label.span
+      );
+      return { kind: 'frame', label: label.text, color, colorSpan, body, span: this.from(start) };
+    }
+    const value = this.expression();
+    return { kind: 'expr', value, span: value.span };
+  }
+
+  /** The statements of a block up to its closing } */
+  private block(kind: 'group' | 'frame', unclosed: () => string, span: Span): Statement[] {
+    const body: Statement[] = [];
+    this.blocks.push(kind);
+    try {
       while (!this.is('}')) {
-        if (this.token.kind === 'eof') {
-          this.fail(`frame "${label.text}" has no closing "}"`, label.span);
+        if (this.token.kind === 'eof') this.fail(unclosed(), span);
+        if (this.is('frame') && this.blocks.includes('frame')) {
+          this.fail('a frame holds no other frame');
         }
-        if (this.is('frame')) this.fail('a frame holds no other frame');
+        if (this.is('group')) this.fail('a group is defined outside of every block');
         try {
           body.push(this.statement());
         } catch (error) {
@@ -193,11 +226,84 @@ class Parser {
           this.recover(true);
         }
       }
-      this.next();
-      return { kind: 'frame', label: label.text, color, colorSpan, body, span: this.from(start) };
+    } finally {
+      this.blocks.pop();
     }
-    const value = this.expression();
-    return { kind: 'expr', value, span: value.span };
+    this.next();
+    return body;
+  }
+
+  /** `group Name(param: type = value in min..max, …) -> (result: type, …) { … }` */
+  private group(): Statement {
+    const start = this.next().span;
+    const name = this.ident('after "group"');
+    this.expect('(', `after group ${name.text}`);
+    const params: Param[] = [];
+    while (!this.is(')')) {
+      if (this.atEnd()) this.fail(`the parameters of ${name.text} have no closing ")"`, name.span);
+      params.push(this.param());
+      if (!this.is(')')) this.expect(',', 'between the parameters');
+    }
+    this.next();
+    const results: GroupResult[] = [];
+    if (this.is('->')) {
+      this.next();
+      this.expect('(', 'after "->", the results are written like -> (stipe: path)');
+      while (!this.is(')')) {
+        if (this.atEnd()) this.fail(`the results of ${name.text} have no closing ")"`, name.span);
+        const result = this.ident('of a result');
+        this.expect(':', `after the result ${result.text}`);
+        const type = this.ident(`as the type of ${result.text}`);
+        results.push({
+          name: result.text,
+          type: type.text,
+          typeSpan: type.span,
+          span: this.from(result.span)
+        });
+        if (!this.is(')')) this.expect(',', 'between the results');
+      }
+      this.next();
+    }
+    this.expect('{', `after the head of group ${name.text}`);
+    const body = this.block('group', () => `group ${name.text} has no closing "}"`, name.span);
+    return {
+      kind: 'group',
+      name: name.text,
+      nameSpan: name.span,
+      params,
+      results,
+      body,
+      span: this.from(start)
+    };
+  }
+
+  private param(): Param {
+    const token = this.ident('of a parameter');
+    const description = token.comments.filter(Boolean).join(' ');
+    this.expect(
+      ':',
+      `after the parameter ${token.text}, its type comes next: ${token.text}: float`
+    );
+    const type = this.ident(`as the type of ${token.text}`);
+    const param: Param = {
+      name: token.text,
+      type: type.text,
+      typeSpan: type.span,
+      span: token.span
+    };
+    if (description) param.description = description;
+    if (this.is('=')) {
+      this.next();
+      param.value = this.expression();
+    }
+    if (this.is('in')) {
+      this.next();
+      param.min = this.expression();
+      this.expect('..', 'between the least and the most value, like in 0..1');
+      param.max = this.expression();
+    }
+    param.span = this.from(token.span);
+    return param;
   }
 
   expression(): Expr {
