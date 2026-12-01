@@ -326,6 +326,14 @@ Compiling a printed graph builds the same: `fingerprint()` of `@nodarium/lang` h
 - **Bare numbers are meters.** `length: 12` is twelve meters and `angle: 45` is 45 radians, not degrees. The compiler can't tell a forgotten unit, `validateGraph` warns only about a value far outside the range of the input. Write the unit on every length and angle: `12cm`, `45deg`.
 - **Renaming changes the seed.** Random values follow the ids, and the ids follow the names. Renaming a binding or moving a node into the arguments of another gives other random values.
 
+## Text or JSON for a model
+
+`pnpm -C app eval-language` gives language models the same tasks once as JSON and once as text, with the command line as their tool, and counts how often the first file passes `check`, how many rounds it takes until the plant builds, the tokens and whether the plant does what was asked (#560). With three cheap models (glm-5.3-flash, qwen3.8-flash, deepseek-v4.1-flash), six tasks and five runs of each, 180 runs in all:
+
+- The first file passed `check` in 76 % of the text runs and 57 % of the JSON runs. For a plant from nothing it was 51 % against 13 %; changing a template both did right away.
+- A plant from nothing built after a median of 4 rounds in text and 7 in JSON, and the models wrote about half the output tokens.
+- What goes wrong in a text is mostly a unit on an input without one (`revolve size has no unit, it got a length`). In JSON it is a colour written as `"#4A7A3A"`, props the node never reads (`seed`, `resolution_curve`), edges to nodes that don't exist and integer against float links. 26 of the 42 JSON plants made from nothing had colours from 0 to 1 instead of 0 to 255 and rendered black, which `check` doesn't see.
+
 ## The templates as text
 
 `packages/runtime/templates/source/<id>.nds` is the printed text of every template, as `pnpm nodarium print <id>` prints it. The JSON stays what the app and the runtime load; the text is generated from it. `pnpm -C packages/cli print-templates` writes the files again after a template changed, and a test (`packages/cli/src/template-sources.test.ts`) fails while one is out of date. They are good examples to start from, and a change of a template shows in them as a short diff. The package `@nodarium/runtime` doesn't ship them: `nodarium print <id>` and the MCP tool `print_graph` give the same text from the JSON it ships.
