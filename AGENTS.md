@@ -41,6 +41,7 @@ pnpm nodarium probe fern 12          # the values node 12 gives where they are r
 pnpm nodarium render fern            # front, side and top view in screenshots/fern.png
 pnpm nodarium render fern --node 14  # the same of what comes out of node 14
 pnpm nodarium link plant.json        # a link that opens the graph in the app
+pnpm nodarium print fern             # the graph as text (docs/LANGUAGE.md); fmt formats a text, compile turns it into JSON
 pnpm nodarium render fern --seeds 1,2,3 --times 0.5,1   # a sheet: a column per seed, a row per time
 pnpm nodarium docs plant-templates   # the guides the package ships, `docs` lists them
 ```

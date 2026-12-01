@@ -122,6 +122,52 @@ describe('nodarium', () => {
     expect(json.issues[0].suggestion).toBe('length');
   });
 
+  it('prints a graph as text and compiles the text to the same graph', async () => {
+    const printed = await run('print', 'fern');
+    expect(printed.code).toBe(0);
+    expect(printed.out).toMatch(/^nodarium \d+\n/);
+    expect(printed.out).toContain('output(to_geometry(leaflets))');
+
+    const text = join(dir, 'fern.nds');
+    expect((await run('print', 'fern', '--write', text)).out).toBe(`fern: wrote ${text}`);
+    expect(await readFile(text, 'utf8')).toBe(`${printed.out}\n`);
+    expect((await run('print', 'fern', '--write', text)).code).toBe(1);
+
+    const json = join(dir, 'fern.json');
+    expect(await run('compile', text, '--write', json)).toMatchObject({ code: 0 });
+    expect((await run('check', json)).out).toBe('fern: no issues');
+    expect((await run('print', json)).out).toBe(printed.out);
+
+    expect((await run('compile', json)).err).toContain('compile takes a text');
+    const groups = await run('print', 'porcini');
+    expect(groups.code).toBe(1);
+    expect(groups.err).toContain('groups');
+  });
+
+  it('formats a text, rewrites it with --write and reports it with --check', async () => {
+    const plant = join(dir, 'plant.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\n// stems\nlet s=stem( length:40cm )|>gravity()\noutput(to_geometry(s))'
+    );
+    const formatted = 'nodarium 19\n\n// stems\nlet s = stem(length: 40cm) |> gravity()\n'
+      + 'output(to_geometry(s))';
+    expect(await run('fmt', plant)).toMatchObject({ code: 0, out: formatted });
+    expect(await run('fmt', plant, '--check')).toMatchObject({
+      code: 1,
+      out: `${plant}: not formatted`
+    });
+    expect((await run('fmt', plant, '--write')).out).toBe(`${plant}: formatted`);
+    expect(await readFile(plant, 'utf8')).toBe(`${formatted}\n`);
+    expect((await run('fmt', plant, '--check')).code).toBe(0);
+
+    await writeFile(plant, 'nodarium 19\nlet s = stem(\n');
+    const broken = await run('fmt', plant, '--write');
+    expect(broken.code).toBe(1);
+    expect(broken.err).toContain(`${plant}:2:9: error syntax`);
+    expect(await readFile(plant, 'utf8')).toBe('nodarium 19\nlet s = stem(\n');
+  });
+
   it('checks, runs and renders a graph written as text, its mistakes at their line', async () => {
     const text = 'nodarium 19\nlet stems = stem(length: 50cm, thickness: 2cm)\n'
       + '  |> noise(strength: 0.01)\noutput(to_geometry(stems))\n';

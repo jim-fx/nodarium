@@ -1,3 +1,4 @@
+import { formatDiagnostic, formatSource, PrintError, printGraph } from '@nodarium/lang';
 import {
   applySets,
   FileNodeRegistry,
@@ -19,7 +20,7 @@ import {
   writtenGraph
 } from '@nodarium/runtime/node';
 import { lstatSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DOC_TOPICS, docList, docText } from './docs';
@@ -55,6 +56,12 @@ export const USAGE = `Usage: nodarium <command> [options]
       [--views v,...] [--focus x,z,r] [--below] [--node id[:output]]
       [--seeds n,...] [--times t,...]
   format <graph...> [--check]  places the nodes that have no position
+  print <graph>                prints a graph as Nodscript text (docs/LANGUAGE.md)
+      [--write file.nds [--overwrite]]
+  fmt <file.nds...>            formats a text: prints it, or with --write rewrites the file,
+      [--write] [--check]      with --check exits with 1 when one isn't formatted
+  compile <file.nds>           compiles a text to the JSON of its graph
+      [--write file.json [--overwrite]]
   link <graph...> [--base url] prints a link that opens the graph in the app
   docs [topic]                 the guides that come with the package, a list without a topic
   mcp                          starts an MCP server on stdio with these commands as tools
@@ -72,7 +79,8 @@ export const USAGE = `Usage: nodarium <command> [options]
                  77.curve=0,0,1,1, 6.face=path), in place of an edge that goes into it
   --timings      the ms and output bytes of every node
   --print-graph  prints the graph with the changes of --set instead of running it
-  --write file   writes the graph of --print-graph into a new file instead of printing it
+  --write file   writes the graph of --print-graph, print or compile into a new file instead
+                 of printing it; fmt --write rewrites the files it formats
   --overwrite    lets --write replace a file that exists
   --out dir      where render writes <name>.png, ./screenshots by default
   --name name    the name of the PNG of render without .png, the graph's name by default
@@ -83,7 +91,8 @@ export const USAGE = `Usage: nodarium <command> [options]
   --seeds n,...  a sheet, <name>-sheet.png: the graph with every seed, in a row
   --times t,...  a sheet: the graph at every time.t, in a row, or a row per time with --seeds
   --node id      renders the output of that node instead of the graph's
-  --check        format only reports the graphs with nodes that have no position
+  --check        format only reports the graphs with nodes that have no position, fmt the
+                 texts that aren't formatted
   --base url     the app a link opens, ${GRAPH_LINK_BASE} by default
 `;
 
@@ -140,6 +149,12 @@ type Options = {
 };
 
 class CliError extends Error {}
+
+async function readStdinText() {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 /** The name a target is reported under when it can't be read */
 const targetName = (target: string) => (target === '-' ? 'stdin' : target);
@@ -298,8 +313,8 @@ class Cli {
    * The graph of a target with the nodes changed by --set, its issues printed to stderr.
    * Undefined when it can't run.
    */
-  private async prepare(target: string) {
-    const loaded = await this.load(target);
+  private async prepare(target: string, already?: Awaited<ReturnType<Cli['load']>>) {
+    const loaded = already ?? await this.load(target);
     if (!loaded) return;
     const { name, issues, invalid } = loaded;
     this.printIssues(name, issues);
@@ -344,9 +359,11 @@ class Cli {
   }
 
   /** The file of --write, checked before anything runs */
-  private writeTarget(targets: string[]) {
+  private writeTarget(targets: string[], command = 'run') {
     if (this.options.write === undefined) return undefined;
-    if (targets.length > 1) throw new CliError('--write writes one graph, run got several');
+    if (targets.length > 1) {
+      throw new CliError(`--write writes one graph, ${command} got several`);
+    }
     const file = this.path(this.options.write);
     if (!this.options.overwrite && exists(file)) {
       throw new CliError(`${this.options.write} exists, --overwrite replaces it`);
@@ -362,14 +379,7 @@ class Cli {
       const { name } = prepared;
       if (write !== undefined) {
         const text = stringifyGraph(printedGraph(prepared.graph, this.sets.settings)) + '\n';
-        try {
-          await mkdir(dirname(write), { recursive: true });
-          await writeFile(write, text, { flag: this.options.overwrite ? 'w' : 'wx' });
-        } catch (error) {
-          this.fail(name, `can't write ${this.options.write}: ${(error as Error).message}`);
-          continue;
-        }
-        this.print(this.options.json ? { name, file: write } : `${name}: wrote ${write}`);
+        await this.writeOut(name, write, text);
         continue;
       }
       if (this.options['print-graph']) {
@@ -413,6 +423,96 @@ class Cli {
             }`
           );
         }
+      }
+    }
+  }
+
+  /** Writes the file of --write, which may only exist with --overwrite */
+  private async writeOut(name: string, file: string, text: string) {
+    try {
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, text, { flag: this.options.overwrite ? 'w' : 'wx' });
+    } catch (error) {
+      this.fail(name, `can't write ${this.options.write}: ${(error as Error).message}`);
+      return;
+    }
+    this.print(this.options.json ? { name, file } : `${name}: wrote ${file}`);
+  }
+
+  async printText(targets: string[]) {
+    const write = this.writeTarget(targets, 'print');
+    const definitions = await this.allNodes();
+    for (const target of targets) {
+      const loaded = await this.load(target);
+      if (!loaded) continue;
+      const { name, graph, invalid, issues } = loaded;
+      if (!graph) {
+        this.printIssues(name, issues);
+        this.fail(name, invalid ?? 'the text has errors');
+        continue;
+      }
+      let text;
+      try {
+        text = printGraph(graph, definitions);
+      } catch (error) {
+        if (!(error instanceof PrintError)) throw error;
+        this.fail(name, error.message);
+        continue;
+      }
+      if (write !== undefined) await this.writeOut(name, write, text);
+      else this.print(this.options.json ? { name, text } : text.trimEnd());
+    }
+  }
+
+  async compile(targets: string[]) {
+    const write = this.writeTarget(targets, 'compile');
+    for (const target of targets) {
+      const loaded = await this.load(target);
+      if (!loaded) continue;
+      if (loaded.source.text === undefined) {
+        this.fail(loaded.name, 'compile takes a text (.nds), this is a graph already');
+        continue;
+      }
+      const prepared = await this.prepare(target, loaded);
+      if (!prepared) continue;
+      const text = stringifyGraph(printedGraph(prepared.graph, this.sets.settings)) + '\n';
+      if (write !== undefined) await this.writeOut(prepared.name, write, text);
+      else this.print(text.trimEnd());
+    }
+  }
+
+  async fmt(targets: string[]) {
+    for (const target of targets) {
+      const name = target === '-' ? 'stdin' : target;
+      let text;
+      try {
+        text = target === '-' ? await readStdinText() : await readFile(this.path(target), 'utf8');
+      } catch (error) {
+        if (error instanceof CliError) throw error;
+        this.fail(name, `can't read ${target}: ${(error as Error).message}`);
+        continue;
+      }
+      const formatted = formatSource(text);
+      if (!formatted.ok) {
+        this.exitCode = 1;
+        for (const d of formatted.diagnostics) console.error(formatDiagnostic(name, text, d));
+        continue;
+      }
+      const changed = formatted.text !== text;
+      if (this.options.check) {
+        if (changed) {
+          this.exitCode = 1;
+          this.print(this.options.json ? { name, formatted: false } : `${name}: not formatted`);
+        }
+      } else if (this.options.write !== undefined && target !== '-') {
+        if (changed) await writeFile(this.path(target), formatted.text);
+        this.print(
+          this.options.json
+            ? { name, changed }
+            : `${name}: ${changed ? 'formatted' : 'already formatted'}`
+        );
+      } else {
+        this.print(this.options.json ? { name, text: formatted.text } : formatted.text.trimEnd());
       }
     }
   }
@@ -648,8 +748,10 @@ function rootOf(options: Options, command: string) {
 /** Runs the command line `args` (without `node` and the script), returns the exit code */
 export async function main(args: string[]): Promise<number> {
   let parsed;
+  // fmt --write rewrites the files it formats, it takes no file of its own
+  const fmtArgs = args[0] === 'fmt' ? args.map((a) => (a === '--write' ? '--write=' : a)) : args;
   try {
-    parsed = parseArgs({ args, options: OPTIONS, allowPositionals: true });
+    parsed = parseArgs({ args: fmtArgs, options: OPTIONS, allowPositionals: true });
   } catch (error) {
     console.error(`${error instanceof Error ? error.message : error}\n\n${USAGE}`);
     return 1;
@@ -696,8 +798,14 @@ export async function main(args: string[]): Promise<number> {
       case 'render':
       case 'format':
       case 'link':
+      case 'compile':
+      case 'fmt':
         if (rest.length === 0) throw new CliError(`${command} takes a graph\n\n${USAGE}`);
         await cli[command](rest);
+        break;
+      case 'print':
+        if (rest.length === 0) throw new CliError(`print takes a graph\n\n${USAGE}`);
+        await cli.printText(rest);
         break;
       default:
         throw new CliError(`there is no command ${command}\n\n${USAGE}`);

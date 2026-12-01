@@ -1,8 +1,8 @@
 # Nodscript (draft)
 
-**Status: compiling works, printing a graph as text and groups don't yet.** The plan and its issues are in milestone "Nodscript" (#553). `packages/lang/examples` holds the fern, the daisy and the Arnica as text; each compiles to the graph of its template.
+**Status: compiling and printing work, groups don't yet.** A graph with groups can't be printed yet. The plan and its issues are in milestone "Nodscript" (#553). `packages/lang/examples` holds the fern, the daisy and the Arnica as text; each compiles to the graph of its template.
 
-Nodscript is a text form of a Nodarium graph, written to be easy for a person or an LLM to write and to read. A `.nds` file compiles to the same JSON graph that [GRAPHS.md](./GRAPHS.md) describes (with `compileGraph()` of `@nodarium/lang`, `packages/lang`), and every graph will print as a `.nds` file. Compiling is exact. Printing loses what the text doesn't hold (see "What the text doesn't hold" below).
+Nodscript is a text form of a Nodarium graph, written to be easy for a person or an LLM to write and to read. A `.nds` file compiles to the same JSON graph that [GRAPHS.md](./GRAPHS.md) describes (with `compileGraph()` of `@nodarium/lang`, `packages/lang`), and a graph prints as a `.nds` file. Compiling is exact. Printing loses what the text doesn't hold (see "What the text doesn't hold" below).
 
 Every command of `nodarium` takes a `.nds` file, or text that starts with `nodarium <version>` on stdin; so does every tool of `nodarium mcp` that takes a graph:
 
@@ -11,6 +11,17 @@ pnpm nodarium check plant.nds          # the mistakes, as plant:12:5: error unkn
 pnpm nodarium render plant.nds         # screenshots/plant.png
 pnpm -s nodarium run plant.nds --print-graph > plant.json   # the JSON it compiles to
 ```
+
+Three commands turn one form into the other:
+
+```bash
+pnpm nodarium print fern                       # a template or a graph file as text
+pnpm nodarium print fern --write fern.nds      # into a new file
+pnpm nodarium fmt plant.nds                    # the text in the one style, --write rewrites the file
+pnpm nodarium compile plant.nds --write plant.json   # the JSON graph of a text
+```
+
+`fmt --check` exits with 1 for a text that isn't formatted. In code they are `printGraph(graph, definitions)`, `formatSource(text)` and `compileGraph(text, definitions)` of `@nodarium/lang`.
 
 ## A plant
 
@@ -135,4 +146,16 @@ The text is the graph without the editor: it holds what the graph builds, not ho
 - **hidden inputs**: the text doesn't know which inputs the editor hides. Every input is written the same way, and `exposed` is not printed.
 - comments, names and the line breaks of the text, when a graph is printed that wasn't compiled from text.
 - values that a link replaces, and values equal to the default.
-- an `alpha` linked into the `value` of a `curve` or `wave`, which reads alpha anyway.
+- an `alpha` linked into the `value` of a `curve` or `wave`, which reads alpha anyway, and the `value` written on one, which it never reads.
+
+## Printing
+
+`print` writes a graph in the style `fmt` gives a text: every line within 100 columns, a call on one line when it fits and one argument per line when not, a chain of pipes one `|>` per line.
+
+- A node gets a `let` when more than one link leaves it, when it is read in another frame, or when it is a chain of pipes that would stand inside the arguments of another node. Every other node is written where it is read: value nodes as expressions, a node read through its main input as a pipe. `time`, `alpha` and `path.…` are always written in place, a copy of them builds the same.
+- A binding is named after what it makes. The last binding of a frame takes the name of the frame (`fronds`), the others the frame and what the chain makes (`leaflet_leaves`, `rosette_stems`), a value the frame it ends in and what it is there (`frond_age` when it reads the time, `leaflet_color`, `scape_length`). A name taken twice gets a number.
+- Defaults are left out, the `min` and `max` of `random` never.
+- A length is written in the unit of the project, an angle in `deg` when that is exact and in `rad` otherwise; in a product the unit goes on one factor, a number when there is one. Colours are hex, options and flags are words.
+- The frames come in reading order, by the position of their nodes, then the bindings without a frame, then `output`.
+
+Compiling a printed graph builds the same (`fingerprint` doesn't change), with other ids and so other random values, and printing what it compiles to gives the same text again.
