@@ -1,5 +1,4 @@
-import type { Graph, NodeDefinition } from '@nodarium/types';
-import { validateGraph } from '../validate-graph';
+import { type Graph, type NodeDefinition, validateGraph } from '@nodarium/runtime';
 import type { Program } from './ast';
 import type { Diagnostic, Span } from './diagnostics';
 import { lower } from './lower';

@@ -1,5 +1,5 @@
 // Renders graph templates or project files to PNG screenshots, without a browser: `nodarium
-// render` of the runtime (packages/runtime/src/cli) with the compiled nodes in static/nodes
+// render` of @nodarium/cli (packages/cli) with the compiled nodes in static/nodes
 // (`pnpm build:nodes`) and the test graphs of the app as templates. Front, side and a view from
 // above, next to each other. Stems are brown, instanced geometry (leaves, flowers) is green,
 // colors of plants and Myzel meshes show as they are.
@@ -20,12 +20,12 @@
 // Before a graph runs, the issues validateGraph() finds in it are printed to stderr. A graph with
 // an error is not run, its line has the error and all issues. The exit code is 1 once a target
 // failed.
+import { main } from '@nodarium/cli';
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { main } from '../../packages/runtime/src/cli/main.ts';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 // the templates of the runtime package and the test graphs of the app

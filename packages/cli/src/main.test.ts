@@ -1,3 +1,4 @@
+import { CURRENT_GRAPH_VERSION } from '@nodarium/runtime';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -5,16 +6,18 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CURRENT_GRAPH_VERSION } from '../graph-migrations';
 import { stringifyGraph } from './graph-commands';
 import { main } from './main';
 
-const nodesDir = fileURLToPath(new URL('../../../../app/static/nodes', import.meta.url));
+const nodesDir = fileURLToPath(new URL('../../../app/static/nodes', import.meta.url));
 
 // --root takes no --nodes, the nodes of the package are those of the app here
-vi.mock('../nodes-dir', async () => {
+vi.mock('@nodarium/runtime/node', async (importOriginal) => {
   const { fileURLToPath } = await import('node:url');
-  return { nodesDir: fileURLToPath(new URL('../../../../app/static/nodes/', import.meta.url)) };
+  return {
+    ...(await importOriginal<object>()),
+    nodesDir: fileURLToPath(new URL('../../../app/static/nodes/', import.meta.url))
+  };
 });
 
 // a stem with noise, written by hand: no positions

@@ -1,17 +1,28 @@
-import type { Graph, NodeDefinition } from '@nodarium/types';
+import {
+  applySets,
+  FileNodeRegistry,
+  findNodes,
+  formatNode,
+  formatNodeList,
+  type Graph,
+  GRAPH_LINK_BASE,
+  type GraphSets,
+  listNodes,
+  type NodeDefinition,
+  nodesDir,
+  nodesOfType,
+  nodeSystem,
+  parseSets,
+  placeNodes,
+  RENDER_VIEWS,
+  type RenderView,
+  writtenGraph
+} from '@nodarium/runtime/node';
 import { lstatSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { findNodes, formatNode, formatNodeList, nodesOfType, nodeSystem } from '../catalog';
-import { DOC_TOPICS, docList, docText } from '../docs';
-import { GRAPH_LINK_BASE } from '../graph-link';
-import { listNodes } from '../list-nodes';
-import { nodesDir } from '../nodes-dir';
-import { placeNodes } from '../place-nodes';
-import { FileNodeRegistry } from '../registry/file-node-registry';
-import { RENDER_VIEWS, type RenderView } from '../render';
-import type { GraphIssue } from '../validate-graph';
+import { DOC_TOPICS, docList, docText } from './docs';
 import {
   checkReport,
   graphError,
@@ -25,15 +36,7 @@ import {
   runSettings,
   stringifyGraph
 } from './graph-commands';
-import {
-  applySets,
-  checkSource,
-  type GraphSets,
-  type GraphSource,
-  parseSets,
-  readGraphSource,
-  writtenGraph
-} from './graph-input';
+import { checkSource, type GraphSource, type Issue, readGraphSource } from './graph-input';
 import { instancerLine, probeGraph, probeLines } from './probe';
 import { OutsideRootError, PathRule } from './root';
 
@@ -227,7 +230,7 @@ class Cli {
   }
 
   /** One graph that failed, the others still run */
-  private fail(name: string, error: string, issues?: GraphIssue[]) {
+  private fail(name: string, error: string, issues?: Issue[]) {
     this.exitCode = 1;
     if (this.options.json) this.print({ name, error, issues });
     else console.error(`${name}: error ${error}`);
@@ -247,7 +250,7 @@ class Cli {
     return readGraphSource(target, (path) => this.paths.resolve(path));
   }
 
-  private printIssues(name: string, issues: GraphIssue[]) {
+  private printIssues(name: string, issues: Issue[]) {
     for (const line of issueLines(name, issues)) console.error(line);
   }
 
@@ -611,14 +614,14 @@ class Cli {
 }
 
 const MCP_SDK_MISSING = 'nodarium mcp needs the MCP SDK: npm install @modelcontextprotocol/sdk, '
-  + 'or start it with npx -p @nodarium/runtime -p @modelcontextprotocol/sdk nodarium mcp';
+  + 'or start it with npx -p @nodarium/cli -p @modelcontextprotocol/sdk nodarium mcp';
 
 /** Starts the server of `nodarium mcp`, which keeps running after this returns */
 async function serveMcp(dir: string) {
   let mcp;
   try {
     // the SDK is an optional peer dependency, only this command loads it
-    mcp = await import('../mcp/server');
+    mcp = await import('./mcp/server');
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === 'ERR_MODULE_NOT_FOUND'
       && String((error as Error).message).includes('@modelcontextprotocol/sdk');

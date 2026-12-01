@@ -1,9 +1,9 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { CURRENT_GRAPH_VERSION } from '@nodarium/runtime';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CURRENT_GRAPH_VERSION } from '../graph-migrations';
 import { createServer, graphPrompt } from './server';
 
 const nodesDir = fileURLToPath(new URL('../../../../app/static/nodes', import.meta.url));

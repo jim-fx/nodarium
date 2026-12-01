@@ -7,7 +7,7 @@
 set -eu
 
 cd "$(dirname "$0")/../.."
-pkgs="packages/runtime/package.json packages/ui/package.json packages/graph-interface/package.json"
+pkgs="packages/runtime/package.json packages/lang/package.json packages/cli/package.json packages/ui/package.json packages/graph-interface/package.json"
 
 next=$(jq -r .version packages/runtime/package.json | awk -F. '{ printf "%d.%d.%d", $1, $2, $3 + 1 }')
 stamp=$(date -u +%Y%m%d%H%M)
@@ -26,8 +26,8 @@ for pkg in $pkgs; do
   mv "$pkg.tmp" "$pkg"
 done
 
-echo "📦 Publishing @nodarium/runtime, ui and graph-interface@$version under the dist-tag dev"
-filters="--filter @nodarium/runtime --filter @nodarium/ui --filter @nodarium/graph-interface"
+echo "📦 Publishing @nodarium/runtime, lang, cli, ui and graph-interface@$version under the dist-tag dev"
+filters="--filter @nodarium/runtime --filter @nodarium/lang --filter @nodarium/cli --filter @nodarium/ui --filter @nodarium/graph-interface"
 if [ "${DRY_RUN:-0}" = 1 ]; then
   # shellcheck disable=SC2086
   pnpm $filters publish --tag dev --no-git-checks --dry-run

@@ -67,12 +67,13 @@ jobs:
         run: ./.gitea/scripts/build.sh
 
       # a version can only be published once, so only tags publish; prepack copies the nodes
-      # the rebuild made into the runtime and runs svelte-package for ui and graph-interface
-      - name: 📦 Publish @nodarium/runtime, ui and graph-interface
+      # the rebuild made into the runtime, bundles lang and cli and runs svelte-package for ui
+      # and graph-interface
+      - name: 📦 Publish @nodarium/runtime, lang, cli, ui and graph-interface
         if: gitea.ref_type == 'tag'
         run: |
           echo "//git.max-richter.dev/api/packages/max/npm/:_authToken=${NPM_TOKEN}" >> ~/.npmrc
-          pnpm --filter @nodarium/runtime --filter @nodarium/ui --filter @nodarium/graph-interface publish --no-git-checks
+          pnpm --filter @nodarium/runtime --filter @nodarium/lang --filter @nodarium/cli --filter @nodarium/ui --filter @nodarium/graph-interface publish --no-git-checks
         env:
           NPM_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
 

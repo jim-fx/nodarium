@@ -1,12 +1,12 @@
 // The links of the app and of `nodarium link` use the encoding of @nodarium/runtime, this checks
 // that each side opens what the other one makes.
 import { readUrlOptions } from '#lib/url-options.ts';
+import { main } from '@nodarium/cli';
 import { decodeGraph, parseProjectFile } from '@nodarium/runtime';
 import { loadTemplate } from '@nodarium/runtime/templates';
 import type { Graph } from '@nodarium/types';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { main } from '../../../../packages/runtime/src/cli/main';
 import { projectLink } from './project-link';
 
 const nodesDir = fileURLToPath(new URL('../../../static/nodes', import.meta.url));

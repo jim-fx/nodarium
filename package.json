@@ -14,7 +14,7 @@
     "build": "pnpm build:nodes && pnpm build:app",
     "build:app": "pnpm -r --filter 'app'... build",
     "build:nodes": "rm -f target/wasm32-unknown-unknown/release/*.wasm && cargo build --workspace --target wasm32-unknown-unknown --release && sh scripts/copy-node-wasm.sh",
-    "nodarium": "tsx packages/runtime/src/cli.ts --nodes app/static/nodes",
+    "nodarium": "tsx packages/cli/src/cli.ts --nodes app/static/nodes",
     "dev:nodes": "chokidar './nodes/**' --initial -i '/pkg/' -c 'pnpm build:nodes'",
     "dev:app_ui": "pnpm -r --parallel --filter 'app' --filter './packages/ui' dev",
     "dev_ui": "pnpm -r --filter 'ui' dev:ui",

@@ -1,0 +1,23 @@
+# @nodarium/lang
+
+Nodscript, a text form of a [Nodarium](https://nodes.max-richter.dev) graph: nodes as calls, links as names, no ids and no edge list. A `.nds` text compiles to the same JSON graph [`@nodarium/runtime`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/runtime/README.md) runs. The language is described in [docs/LANGUAGE.md](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/LANGUAGE.md), `examples/` holds the fern, the daisy and the Arnica as text.
+
+The package has no Node imports, it compiles in the browser as well. Install it from the registry of git.max-richter.dev like the runtime (`npm install @nodarium/lang`); the command line [`@nodarium/cli`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/cli/README.md) takes `.nds` files with every command.
+
+```ts
+import { compileGraph, formatDiagnostic } from '@nodarium/lang';
+
+// definitions: the nodes the text may use by their id, like validateGraph() of the runtime takes them
+const compiled = compileGraph(text, definitions);
+for (const diagnostic of compiled.diagnostics) {
+  console.log(formatDiagnostic('fern.nds', text, diagnostic));
+  // fern.nds:12:5: error unknown-input: stem has no input lenght, did you mean "length"?
+}
+if (compiled.ok) await runtime.execute(compiled.graph, compiled.graph.settings);
+```
+
+`compileGraph()` gives the graph also when the text has errors, what could be compiled of it, with `diagnostics`, a `sourceMap` from every node id to the range of the text it came from and `ok`. Once the text has no errors of its own, the graph is checked with `validateGraph()` of the runtime; those issues come with the range of the node they are about and the codes of `GraphIssueCode`, the mistakes of the text with those of `DiagnosticCode`. `{ validate: false }` leaves the check out. `isGraphText()` tells a text from JSON, `lineColumn()` turns an offset into a line and a column, and `fingerprint()` and `compareFingerprints()` compare two graphs by what they build, not by their ids.
+
+## License
+
+MIT, see [LICENSE](./LICENSE).

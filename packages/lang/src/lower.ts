@@ -1,4 +1,6 @@
 import {
+  CURRENT_GRAPH_VERSION,
+  findNodes,
   FRAME_COLORS,
   type FrameColor,
   getOutputLabel,
@@ -8,9 +10,7 @@ import {
   type NodeDefinition,
   type NodeInput,
   type SerializedNode
-} from '@nodarium/types';
-import { findNodes } from '../catalog';
-import { CURRENT_GRAPH_VERSION } from '../graph-migrations';
+} from '@nodarium/runtime';
 import type { CallExpr, Expr, Program, Statement } from './ast';
 import {
   closest,

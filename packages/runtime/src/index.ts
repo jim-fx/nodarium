@@ -1,6 +1,19 @@
 // the types and helpers of the graph format, for editors and other packages built on the runtime
 export * from '@nodarium/types';
 export { createLogger } from '@nodarium/utils';
+export {
+  findNodes,
+  firstSentence,
+  formatNode,
+  formatNodeList,
+  groupBySystem,
+  nodeSignature,
+  nodesOfType,
+  nodeSummary,
+  nodeSystem,
+  searchNodes,
+  SYSTEMS
+} from './catalog';
 export { createRuntime, type RuntimeOptions } from './create-runtime';
 export { debugNode } from './debug-node';
 export * from './errors';
@@ -21,18 +34,6 @@ export {
   MIGRATIONS
 } from './graph-migrations';
 export { KEEP_INSTANCES, RELEASE_INSTANCES_OVER } from './instances';
-export {
-  compareFingerprints,
-  type Compiled,
-  compileGraph,
-  type Diagnostic,
-  type DiagnosticCode,
-  type Fingerprint,
-  fingerprint,
-  formatDiagnostic,
-  isGraphText,
-  type Span
-} from './lang';
 export { offsetPosition, type PlacedNode, placeNodes, type PlaceOptions } from './place-nodes';
 export { graphFileJsonSchema, parseProjectFile } from './project-file';
 export { FetchNodeRegistry } from './registry/fetch-node-registry';

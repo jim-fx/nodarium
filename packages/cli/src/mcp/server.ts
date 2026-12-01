@@ -1,10 +1,23 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import type { NodeDefinition } from '@nodarium/types';
+import {
+  FileNodeRegistry,
+  findNodes,
+  formatNode,
+  formatNodeList,
+  listNodes,
+  MAX_GRAPH_LINK_BYTES,
+  type NodeDefinition,
+  nodesDir,
+  nodesOfType,
+  RENDER_VIEWS,
+  type RenderView,
+  searchNodes
+} from '@nodarium/runtime/node';
 import { z } from 'zod';
 import { version } from '../../package.json';
-import { findNodes, formatNode, formatNodeList, nodesOfType, searchNodes } from '../catalog';
+import { docList, docText, templateList } from '../docs';
 import {
   checkReport,
   graphError,
@@ -16,15 +29,9 @@ import {
   runGraph,
   runSettings,
   stringifyGraph
-} from '../cli/graph-commands';
-import { checkSource, graphSourceOf } from '../cli/graph-input';
-import { probeGraph, probeLines } from '../cli/probe';
-import { docList, docText, templateList } from '../docs';
-import { MAX_GRAPH_LINK_BYTES } from '../graph-link';
-import { listNodes } from '../list-nodes';
-import { nodesDir } from '../nodes-dir';
-import { FileNodeRegistry } from '../registry/file-node-registry';
-import { RENDER_VIEWS, type RenderView } from '../render';
+} from '../graph-commands';
+import { checkSource, graphSourceOf } from '../graph-input';
+import { probeGraph, probeLines } from '../probe';
 
 /** The largest view `render_graph` draws, in pixels; four views of it are 4096 × 1024 */
 export const MAX_RENDER_SIZE = 1024;

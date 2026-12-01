@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { main } from './cli/main';
+import { main } from './main';
 
 // `nodarium nodes | head` closes the pipe before everything is written
 process.stdout.on('error', (error: NodeJS.ErrnoException) => {

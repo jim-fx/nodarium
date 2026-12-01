@@ -1,9 +1,5 @@
-import {
-  applySets,
-  type GraphSets,
-  parseProjectFile,
-  readGraphSource
-} from '@nodarium/runtime/node';
+import { readGraphSource } from '@nodarium/cli';
+import { applySets, type GraphSets, parseProjectFile } from '@nodarium/runtime/node';
 import type { Graph } from '@nodarium/types';
 import { existsSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';

@@ -1,9 +1,9 @@
-import type { NodeDefinition } from '@nodarium/types';
+import type { NodeDefinition } from '@nodarium/runtime';
 import { readdirSync, readFileSync } from 'node:fs';
 
 /** The definitions of every node of the repository, read from their definition.json */
 export function allDefinitions() {
-  const root = new URL('../../../../nodes/max/', import.meta.url);
+  const root = new URL('../../../nodes/max/', import.meta.url);
   const definitions = new Map<string, NodeDefinition>();
   for (const collection of readdirSync(root)) {
     for (const node of readdirSync(new URL(`${collection}/`, root))) {

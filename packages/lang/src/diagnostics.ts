@@ -1,4 +1,4 @@
-import type { GraphIssueCode } from '../validate-graph';
+import type { GraphIssueCode } from '@nodarium/runtime';
 
 /** A range of the text, offsets of its first character and of the character after it */
 export type Span = { start: number; end: number };

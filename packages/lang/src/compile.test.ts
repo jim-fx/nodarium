@@ -1,4 +1,4 @@
-import type { Graph } from '@nodarium/types';
+import type { Graph } from '@nodarium/runtime';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,11 +13,13 @@ import { allDefinitions } from './lang-test-utils';
 const definitions = allDefinitions();
 
 function example(name: string) {
-  return readFileSync(new URL(`examples/${name}`, import.meta.url), 'utf8');
+  return readFileSync(new URL(`../examples/${name}`, import.meta.url), 'utf8');
 }
 
 function template(id: string): Graph {
-  return JSON.parse(readFileSync(new URL(`../../templates/${id}.json`, import.meta.url), 'utf8'));
+  return JSON.parse(
+    readFileSync(new URL(`../../runtime/templates/${id}.json`, import.meta.url), 'utf8')
+  );
 }
 
 function compile(text: string) {
@@ -59,7 +61,7 @@ describe('compileGraph', () => {
   );
 
   it('compiles every whole graph of docs/LANGUAGE.md', () => {
-    const doc = readFileSync(new URL('../../../../docs/LANGUAGE.md', import.meta.url), 'utf8');
+    const doc = readFileSync(new URL('../../../docs/LANGUAGE.md', import.meta.url), 'utf8');
     const graphs = [...doc.matchAll(/^```\w*\n([\s\S]*?)^```$/gm)].map((m) => m[1]).filter(
       isGraphText
     );

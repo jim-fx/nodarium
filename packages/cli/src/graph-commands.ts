@@ -1,20 +1,22 @@
-import { DEBUG_NODE, type Graph, type NodeRegistry } from '@nodarium/types';
-import { expandGroups } from '../expand-groups';
-import { graphLink } from '../graph-link';
-import { CURRENT_GRAPH_VERSION } from '../graph-migrations';
-import { placeNodes } from '../place-nodes';
 import {
+  bounds,
+  collectTriangles,
+  CURRENT_GRAPH_VERSION,
+  DEBUG_NODE,
+  decodeResult,
+  expandGroups,
+  type Graph,
+  graphLink,
+  MemoryRuntimeExecutor,
+  type NodeRegistry,
+  placeNodes,
   type RenderedSheet,
   type RenderOptions,
   renderSheetToPng,
   type RenderStats,
   renderToPng
-} from '../render';
-import { bounds, collectTriangles } from '../render/triangles';
-import { decodeResult } from '../result/decode-result';
-import { MemoryRuntimeExecutor } from '../runtime-executor';
-import type { GraphIssue } from '../validate-graph';
-import type { CheckedGraph } from './graph-input';
+} from '@nodarium/runtime/node';
+import type { CheckedGraph, Issue } from './graph-input';
 import { instancers, type InstancerSummary } from './probe';
 
 // What `nodarium check/run/render/link` and the tools of `nodarium mcp` do with a graph, so both
@@ -47,7 +49,7 @@ function round(v: number) {
 }
 
 /** An issue per line: `<name>: <severity> <code>: <message>` */
-export function issueLines(name: string, issues: GraphIssue[]) {
+export function issueLines(name: string, issues: Issue[]) {
   return issues.map((issue) => {
     const at = issue.line === undefined ? '' : `:${issue.line}:${issue.column}`;
     return `${name}${at}: ${issue.severity} ${issue.code}: ${issue.message}`;

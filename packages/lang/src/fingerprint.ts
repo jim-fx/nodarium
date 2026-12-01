@@ -1,4 +1,4 @@
-import type { Graph, NodeDefinition, NodeInput } from '@nodarium/types';
+import type { Graph, NodeDefinition, NodeInput } from '@nodarium/runtime';
 import { hashString53 } from '@nodarium/utils';
 
 const ALPHA = 'max/core/alpha';

@@ -6,7 +6,7 @@ import { lex } from './lexer';
 
 const definitions = allDefinitions();
 const sources = ['fern.nds', 'daisy.nds'].map((name) =>
-  readFileSync(new URL(`examples/${name}`, import.meta.url), 'utf8')
+  readFileSync(new URL(`../examples/${name}`, import.meta.url), 'utf8')
 );
 const PIECES = [
   '(',
