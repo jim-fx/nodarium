@@ -1,6 +1,6 @@
 # Nodscript (draft)
 
-**Status: compiling and printing work, groups included.** Every template prints as text that builds the same. The plan and its issues are in milestone "Nodscript" (#553). `packages/lang/examples` holds the fern, the daisy and the Arnica as text. Each of them compiles, and the fern and the daisy build the same as their templates; the Arnica's template is on another branch.
+**Status: compiling and printing work, groups, helpers and older versions included.** Every template prints as text that builds the same. The plan and its issues are in milestone "Nodscript" (#553). `packages/lang/examples` holds the fern, the daisy and the Arnica as text. Each of them compiles, and the fern and the daisy build the same as their templates; the Arnica's template is on another branch.
 
 Nodscript is a text form of a Nodarium graph, written to be easy for a person or an LLM to write and to read. A `.nds` file compiles to the same JSON graph that [GRAPHS.md](./GRAPHS.md) describes (with `compileGraph()` of `@nodarium/lang`, `packages/lang`), and a graph prints as a `.nds` file. Compiling is exact. Printing loses what the text doesn't hold (see "What the text doesn't hold" below).
 
@@ -41,7 +41,7 @@ This is the plant of [GRAPHS.md](./GRAPHS.md), 6 nodes and 5 edges, without one 
 
 ## The file
 
-- `nodarium 19` on the first line: the version of the graph format the text is written for. A file of an older version gets a warning and is compiled for the current version, until older texts are migrated (#557). Without it, the text is compiled for the current version.
+- `nodarium 19` on the first line: the version of the graph format the text is written for. Without it, the text is written for the current version. A text of an older version is migrated, see "Older versions" below.
 - `meta { title: "Daisy", unit: cm }`: the `meta` of the graph.
 - `settings { time.t: 1, resolution.curve: 40 }`: the `settings` of the graph.
 - Then the statements, in any order. A binding can be used before the line that makes it, but a cycle is an error.
@@ -49,7 +49,7 @@ This is the plant of [GRAPHS.md](./GRAPHS.md), 6 nodes and 5 edges, without one 
 
 ## Nodes and links
 
-A call is a node. Its name is the last part of the node's id (`stem` for `max/plantarium/stem`). A name that more than one collection has is written with the collection (`plantarium.join`) or the full id (`max/plantarium/join`). `nodarium nodes` lists the names and the inputs.
+A call is a node. Its name is the last part of the node's id (`stem` for `max/plantarium/stem`). A name that more than one collection has is written with the collection (`plantarium.join`) or the full id (`max/plantarium/join`); the short name alone is an error that lists them, and `print` writes the collection where the short name is not unique. So is the node of a collection named like a helper: `core.lerp`. `nodarium nodes` lists the names and the inputs.
 
 Arguments are named after the inputs of the node, or positional in the order of the node's inputs. Named arguments may follow positional ones. An input that is left out keeps its default. A node given positionally skips the inputs that take only a value written on the node, like the points of a `curve`: `curve(time, max: 2)` reads `time`, `curve([0,0, 1,1], time)` has both.
 
@@ -92,22 +92,28 @@ A number without a unit on a length is meters, and on an angle radians, as in th
 
 The value nodes of [CORE.md](./CORE.md) are written as expressions:
 
-| write                                         | node                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------- |
-| `a + b`, `a - b`, `a * b`, `a / b`, `-a`      | `math`; arithmetic on plain numbers is done when compiling                 |
-| `random(0.8, 1.2)`, `random_int(3, 8)`        | `random`, `random_int`, with `uniform`, `per_path`, `once`, `per_instance` |
-| `round(x)`                                    | `round`                                                                    |
-| `curve([0,0, 1,1], x, min: 0, max: 2)`        | `curve`, read at `x`; without `x` at alpha                                 |
-| `wave(shape: tooth, count: 8)`                | `wave`                                                                     |
-| `alpha`, `alpha.across`, `alpha.vein`         | `alpha` with its `direction`                                               |
-| `path.position`, `path.length`, `path.age`, … | `path_info` with its `info`                                                |
-| `time`                                        | `time`                                                                     |
-| `mix_color(#3E682A, #4C6E2E, factor: alpha)`  | `mix_color`                                                                |
+| write                                         | node                                                                                              |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `a + b`, `a - b`, `a * b`, `a / b`, `-a`      | `math`; arithmetic on plain numbers is done when compiling                                        |
+| `random(0.8, 1.2)`, `random_int(3, 8)`        | `random`, `random_int`, with `uniform`, `per_path`, `once`, `per_instance`                        |
+| `round(x)`                                    | `round`                                                                                           |
+| `curve([0,0, 1,1], x, min: 0, max: 2)`        | `curve`, read at `x`; without `x` at alpha                                                        |
+| `wave(shape: tooth, count: 8)`                | `wave`                                                                                            |
+| `alpha`, `alpha.across`, `alpha.vein`         | `alpha` with its `direction`                                                                      |
+| `path.position`, `path.length`, `path.age`, … | `path_info` with its `info`                                                                       |
+| `time`                                        | `time`                                                                                            |
+| `mix_color(#3E682A, #4C6E2E, factor: alpha)`  | `mix_color`                                                                                       |
+| `lerp(a, b, t)`                               | `a + (b - a) * t`: from a at t = 0 to b at t = 1, three `math` nodes                              |
+| `clamp(x, min, max)`                          | x held between min and max: a straight `curve` from min to max, read at `(x - min) / (max - min)` |
 
 ```
 size: curve([0,0.6, 0.5,1, 1,0.2], max: 1.5) * random(0.34, 0.56)
 angle: (curve([0,0, 1,1], min: 40, max: 80) + random(-8, 8)) * 1deg
 ```
+
+`lerp` and `clamp` are helpers: they are no nodes of their own but the value nodes they stand for, and `print` writes the helper again where it finds that shape. Their arguments are named `a`, `b`, `t` and `x`, `min`, `max`, a pipe goes into the first one (`time |> clamp(0.2, 0.8)`), and of numbers alone they give a number. `a` is made once and read twice. a and b, or x, min and max, have one unit, t has none. The ids of their nodes come from the name path of the helper, a word for each part: `stems.length` is the result, `stems.length.range` and `stems.length.step` are `b - a` and `· t` of a lerp in the `length` of `stems`; `.offset`, `.range` and `.value` are `x - min`, `max - min` and the quotient of a clamp. A group named `lerp` or `clamp` takes the place of the helper.
+
+`debug(x)` makes a debug node (`__internal/node/debug`), which shows x in the viewer like the debug node of the editor: `debug(stems |> gravity(), amount: 0.5)`. It is a statement of its own like `output`, and stands in a frame like any other.
 
 ## Frames
 
@@ -148,6 +154,12 @@ A group is a function. Its parameters are the inputs of the group node: `name: t
 A call is a group node: `Stipe(age: 0.5)`, its outputs are read like those of any node, `let (a, b) = Stipe()`, `Stipe().strands` or `Stipe().1`. A group can call another group, but not itself. Groups are defined outside every frame and in any order, a group may hold frames of its own. The name of the group in the graph comes from its name in the text: `BirchLeaf` is "Birch leaf".
 
 The ids of the nodes of a group come from their name paths inside it, with the name of the group in front (`Stipe/stipe`), and the Group Input and Group Output node have `Stipe/(input)` and `Stipe/(output)`. No id is taken twice in the whole graph.
+
+## Older versions
+
+`nodarium 13` says the text is the graph of version 13: it is compiled with the nodes of today, its numbers stand as that version stored them, and the graph is migrated from 13 to today with `migrateGraph()`, like a saved graph of version 13. So the migrations whose effect lives in values work on old text: a plain `30` on the angle of a `branch` was degrees up to version 13 and comes out as 0.5236 rad, a `to_geometry` of a text before 17 bakes its instances. An input the node no longer has, or a node that is gone, is an error, as in a text of today: the catalog is that of today.
+
+A unit says what a value is in every version: `30deg` is 30 degrees also in a text of version 13, the compiler writes it as the degrees the migration turns into radians. A value node that carries an angle unit into one of the angles the migration of version 14 converts is an error in a text before 14, the migration would scale it once more; such a text writes those angles as plain degrees. A version above the current one is an error. `print` always writes the current version.
 
 ## What the text doesn't hold
 

@@ -241,6 +241,78 @@ describe('printGraph', () => {
     );
   });
 
+  it('writes lerp and clamp again, also when their parts are bound', () => {
+    const text = 'meta { unit: cm }\n'
+      + 'let age = random(0.2, 1)\n'
+      + 'let s = stem(\n'
+      + '  length: lerp(age, 40cm, curve(time)),\n'
+      + '  thickness: clamp(time * 1cm, 0.5cm, age * 2cm),\n'
+      + '  taper: lerp(0.2, 0.8, alpha),\n'
+      + ')\n'
+      + 'output(to_geometry(s))';
+    const printed = reprint(text);
+    expect(body(printed)).toBe([
+      'let length = random(0.2, 1)',
+      'let thickness = length * 0.02',
+      '',
+      'output(',
+      '  to_geometry(',
+      '    stem(',
+      '      length: lerp(length, 40cm, curve(time)),',
+      '      thickness: clamp(time * 1cm, 0.5cm, thickness),',
+      '      taper: lerp(0.2, 0.8, alpha),',
+      '    ),',
+      '  ),',
+      ')'
+    ].join('\n'));
+    const graph = compiled(`nodarium ${CURRENT_GRAPH_VERSION}\n${text}`);
+    expect(compareFingerprints(
+      fingerprint(graph, definitions),
+      fingerprint(compiled(printed), definitions)
+    )).toEqual([]);
+    expect(printGraph(compiled(printed), definitions)).toBe(printed);
+  });
+
+  it('writes the arithmetic of a lerp that misses a part as it is', () => {
+    expect(body(reprint('output(to_geometry(stem(length: 0.2 + (0.8 - time) * time)))'))).toBe(
+      'output(to_geometry(stem(length: 20cm + (80cm - time) * time)))'
+    );
+  });
+
+  it('writes a debug node as a statement of its own, in its frame', () => {
+    const text = 'frame "Stems" brown {\n'
+      + '  let stems = stem()\n'
+      + '  debug(gravity(stems), amount: 0.5)\n'
+      + '}\n\n'
+      + 'debug(stems)\n'
+      + 'output(to_geometry(stems))';
+    expect(body(reprint(text))).toBe(text);
+  });
+
+  it('writes a short name two collections have with its collection', () => {
+    const twoJoins = new Map(definitions);
+    twoJoins.set('max/myzel/join', {
+      ...definitions.get('max/plantarium/join')!,
+      id: 'max/myzel/join'
+    });
+    twoJoins.set('max/core/lerp', {
+      ...definitions.get('max/plantarium/stem')!,
+      id: 'max/core/lerp'
+    });
+    const text = printGraph(
+      graph([
+        { id: 1, type: 'max/core/output' },
+        { id: 2, type: 'max/plantarium/to_geometry' },
+        { id: 3, type: 'max/myzel/join' },
+        { id: 4, type: 'max/plantarium/stem' },
+        { id: 5, type: 'max/core/lerp' as Graph['nodes'][0]['type'] }
+      ], [[4, 0, 3, 'a'], [5, 0, 3, 'b'], [3, 0, 2, 'input'], [2, 0, 1, 'input']]),
+      twoJoins
+    );
+    expect(body(text)).toBe('output(to_geometry(myzel.join(stem(), b: core.lerp())))');
+    expect(compileGraph(text, twoJoins).diagnostics).toEqual([]);
+  });
+
   it('refuses a group node of a group the graph does not have', () => {
     const withGroup: Graph = {
       ...graph([{

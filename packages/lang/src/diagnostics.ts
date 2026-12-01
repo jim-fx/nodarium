@@ -11,6 +11,7 @@ export type DiagnosticCode =
   | 'unknown-input'
   | 'argument-twice'
   | 'too-many-arguments'
+  | 'missing-argument'
   | 'wrong-type'
   | 'wrong-unit'
   | 'not-linkable'
