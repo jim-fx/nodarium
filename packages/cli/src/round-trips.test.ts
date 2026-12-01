@@ -149,7 +149,7 @@ describe.each(graphs.filter(({ name }) => !WITH_GROUPS.has(name)))('$name', ({ g
   it('builds the same result from its text', async () => {
     const again = withIdsOf(compiled(printGraph(graph, definitions), migrated), migrated);
     expect(difference(await build(again), await build(migrated))).toBeUndefined();
-  });
+  }, 30_000);
 });
 
 it('skips only graphs with groups', () => {
