@@ -245,7 +245,7 @@ A call is a group node: `Stipe(age: 0.5)`, its outputs are read like those of an
 
 ## Node ids
 
-The text has no ids. A node's id is a hash (FNV-1a) of its **name path**, between 1 000 000 and 2 000 999 999, clear of the small ids of graphs written by hand. When two paths give the same id, the second takes the next free one. The name path says where the node stands in the text:
+The text has no ids. A node's id is a hash (FNV-1a) of its **name path**, between 1 000 000 and 2 999 999 999, clear of the small ids of graphs written by hand. When two paths give the same id, the second takes the next free one. The name path says where the node stands in the text:
 
 | path                  | node                                                                           |
 | --------------------- | ------------------------------------------------------------------------------ |
