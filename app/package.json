@@ -25,7 +25,8 @@
     "profile:node": "tsx ./benchmark/profile-node.ts",
     "render-graph": "tsx ./scripts/render-graph.ts",
     "render-template-previews": "tsx ./scripts/render-template-previews.ts",
-    "format-graph": "tsx ./scripts/format-graph.ts"
+    "format-graph": "tsx ./scripts/format-graph.ts",
+    "eval-language": "tsx ./scripts/eval-language.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
