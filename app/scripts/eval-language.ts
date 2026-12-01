@@ -969,11 +969,16 @@ async function readJudged(out: string) {
   );
 }
 
-/** The runs in results.jsonl, with the runs stopped at the budget when `all` */
+/** A run stopped by the budget or an error didn't finish: a resume runs it again */
+function finished(record: Record_) {
+  return record.stop !== 'budget' && !record.stop?.startsWith('error:');
+}
+
+/** The finished runs in results.jsonl, or all of them, for their cost, when `all` */
 async function readRecords(out: string, all = false): Promise<Record_[]> {
   const path = join(out, 'results.jsonl');
   if (!existsSync(path)) return [];
-  if (!all) return (await readRecords(out, true)).filter((r) => r.stop !== 'budget');
+  if (!all) return (await readRecords(out, true)).filter(finished);
   return (await readFile(path, 'utf8')).split('\n').filter(Boolean).map((l) =>
     JSON.parse(l) as Record_
   );
@@ -1011,9 +1016,7 @@ async function main() {
     return;
   }
 
-  const done = new Set(
-    (await readRecords(out)).filter((r) => r.stop !== 'budget').map((r) => r.id)
-  );
+  const done = new Set((await readRecords(out)).map((r) => r.id));
   spent = (await readRecords(out, true)).reduce((s, r) => s + r.cost, 0)
     + judged.reduce((s, j) => s + j.cost, 0);
   const reference = options.refs ? await referenceTask(resolve(options.refs)) : undefined;
