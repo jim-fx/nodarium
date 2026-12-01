@@ -40,9 +40,9 @@ pnpm nodarium check plant.nds        # every mistake of the text and of validate
 pnpm nodarium run plant.nds --timings   # size and bounds, the instances of every instance node, the ms and bytes of every node
 pnpm nodarium render plant.nds       # front, side and top view in screenshots/plant.png
 pnpm nodarium render plant.nds --set stems.amount=8   # one input changed for one run, by the name of its binding
-pnpm nodarium compile plant.nds      # the JSON graph of the text, with the ids probe and --node take
-pnpm nodarium probe fern 12          # the values node 12 gives where they are read, or its paths and instances
-pnpm nodarium render fern --node 14  # the same of what comes out of node 14
+pnpm nodarium compile plant.nds      # the JSON graph of the text
+pnpm nodarium probe plant.nds stems  # the values the node of `let stems` gives where they are read, or its paths and instances
+pnpm nodarium render plant.nds --node stems   # the same of what comes out of that node
 pnpm nodarium link plant.nds         # a #source= link that opens the text in the app
 pnpm nodarium fmt plant.nds --write  # the text in the one style
 pnpm nodarium render fern --seeds 1,2,3 --times 0.5,1   # a sheet: a column per seed, a row per time

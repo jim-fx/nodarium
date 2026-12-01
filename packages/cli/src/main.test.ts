@@ -231,8 +231,9 @@ describe('nodarium', () => {
     expect(graph.settings['resolution.curve']).toBe(8);
     expect(graph.settings['stems.length']).toBeUndefined();
     expect(stderr.join('\n')).toContain(
-      'named: --set stems.amount replaces the edge from random_int'
+      'named: --set stems.amount replaces the edge from random_int (stems<<.amount)'
     );
+    expect(stderr.join('\n')).not.toContain('unreachable-node');
 
     const gravity = graph.nodes.find((n: { type: string }) => n.type === 'max/plantarium/gravity');
     expect(
@@ -249,6 +250,20 @@ describe('nodarium', () => {
     expect((await printed('stems.lenght=1')).err).toContain(
       'stems (stem, noise, gravity) has no input lenght'
     );
+  });
+
+  it('warns of a node that led nowhere before --set, not of one the --set cut off', async () => {
+    const plant = join(dir, 'unused.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\nlet unused = random(0, 1)\n'
+        + 'let stems = stem(length: 50cm, thickness: 2cm, amount: random_int(2, 3))\n'
+        + 'output(to_geometry(stems))\n'
+    );
+    const { code, err } = await run('run', plant, '--print-graph', '--set', 'stems.amount=4');
+    expect(code).toBe(0);
+    expect(err).toContain('unreachable-node: random (unused) doesn');
+    expect(err).not.toContain('unreachable-node: random_int');
   });
 
   it('sets the inputs of a node bound to several names and of a group node', async () => {
@@ -349,6 +364,60 @@ describe('nodarium', () => {
     expect(JSON.parse(paths.out).outputs[0].data.paths[0]).toMatchObject({ depth: 1, count: 1 });
     expect((await run('probe', graph, '9')).code).toBe(1);
     expect((await run('probe', graph)).code).toBe(1);
+  });
+
+  it('names the nodes of a text by their binding in probe, render --node and run', async () => {
+    const plant = join(dir, 'names.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\nlet stems = stem(length: 50cm, thickness: 2cm, amount: random_int(2, 3))\n'
+        + '  |> noise(strength: random(0.01, 0.02))\n  |> gravity(strength: random(0.1, 0.2))\n'
+        + '  |> rotate(angle: 0.1rad)\n'
+        + 'let leaves = stems |> instance(geometry: leaf(shape([0,0, 50,100, 100,0])), amount: 3)\n'
+        + 'output(to_geometry(leaves))\n'
+    );
+    const probed = await run('probe', plant, 'stems.amount');
+    expect(probed.code).toBe(0);
+    expect(probed.out).toMatch(
+      /^names: random_int \(stems<<<\.amount\)\n.*\n {4}into stem \(stems<<<\) amount: /
+    );
+    const json = JSON.parse((await run('probe', plant, 'stems<<<', '--json')).out);
+    expect(json).toMatchObject({ path: 'stems<<<', type: 'max/plantarium/stem' });
+    expect((await run('probe', plant, String(json.node))).out).toMatch(/^names: stem \(stems<<<\)/);
+
+    const twice = await run('probe', plant, 'stems.strength');
+    expect(twice.code).toBe(1);
+    expect(twice.err).toContain(
+      'stems.strength fits more than one node, name one: stems<.strength (random), '
+        + 'stems<<.strength (random)'
+    );
+    const missing = await run('probe', plant, 'stem');
+    expect(missing.err).toContain('the text has no node stem, its bindings are leaves, stems');
+
+    const rendered = JSON.parse(
+      (await run('render', plant, '--node', 'stems<', '--out', dir, '--size', '64', '--json')).out
+    );
+    expect(rendered).toMatchObject({
+      path: 'stems<',
+      type: 'path',
+      screenshot: join(dir, 'names-stems_.png')
+    });
+
+    const ran = await run('run', plant, '--timings');
+    expect(ran.out).toMatch(/^ {2}instance \(leaves\): \d+ instances/m);
+    expect(ran.out).toMatch(/^ {2}gravity \(stems<\) +\d/m);
+    expect(ran.out).not.toMatch(/#\d/);
+    const ranJson = JSON.parse((await run('run', plant, '--timings', '--json')).out);
+    expect(ranJson.instancers[0].path).toBe('leaves');
+    expect(ranJson.nodes.map((n: { path: string }) => n.path)).toContain('stems<<<');
+  }, 60_000);
+
+  it('probes and renders a node of a graph in JSON only by its id', async () => {
+    const graph = await file('ids.json', handWritten);
+    const named = await run('probe', graph, 'stems');
+    expect(named.code).toBe(1);
+    expect(named.err).toContain('stems is no node id');
+    expect((await run('run', graph)).out).not.toContain('(');
   });
 
   it('prints the graph with a version and a position for every node', async () => {

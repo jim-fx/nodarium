@@ -30,7 +30,7 @@ pnpm nodarium link plant.nds                   # a #source= link that opens the 
 stem(origin: vec3 = vec3(0, 0, 0), points: points, amount: integer = 1, length: float = 5m, thickness: float = 20cm, …) -> path
 ```
 
-`--set` takes the name of a binding where it takes the id of a node: `pnpm nodarium render plant.nds --set stems.amount=8` sets the `amount` of the node of the chain `stems` that has it (`stems<` is the node before the last of the chain). `nodarium mcp` has the tools `print_graph` and `compile`, and tells the model to write its graphs as text.
+`--set` takes the name of a binding where it takes the id of a node: `pnpm nodarium render plant.nds --set stems.amount=8` sets the `amount` of the node of the chain `stems` that has it (`stems<` is the node before the last of the chain). `probe` and `render --node` take a binding or a name path ([Node ids](#node-ids)) for the node to look at, `pnpm nodarium probe plant.nds stems.amount`, and `run`, `probe` and the lines of `--set` name the nodes by their paths, `instance (leaves)` where a graph in JSON gives `instance#45`. `nodarium mcp` has the tools `print_graph` and `compile`, and tells the model to write its graphs as text.
 
 ## A plant
 
