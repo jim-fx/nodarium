@@ -37,6 +37,11 @@ export function formatProgram(
   return new Formatter(width, source).program(program);
 }
 
+/** An expression on one line */
+export function formatExpr(expr: Expr) {
+  return new Formatter(WIDTH).flat(expr);
+}
+
 function scanComments(text: string): Comment[] {
   const comments: Comment[] = [];
   let lineHasCode = false;
@@ -259,7 +264,7 @@ class Formatter {
   // ---- expressions
 
   /** An expression on one line, without the comments inside it */
-  private flat(expr: Expr): string {
+  flat(expr: Expr): string {
     switch (expr.kind) {
       case 'number':
         return `${formatNumber(expr.value)}${expr.unit ?? ''}`;

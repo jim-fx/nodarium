@@ -1,11 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { PrintError, printGraph } from '@nodarium/lang';
 import {
   FileNodeRegistry,
   findNodes,
-  formatNode,
-  formatNodeList,
   listNodes,
   MAX_GRAPH_LINK_BYTES,
   type NodeDefinition,
@@ -31,6 +30,7 @@ import {
   stringifyGraph
 } from '../graph-commands';
 import { checkSource, graphSourceOf } from '../graph-input';
+import { nodeListText, nodesText } from '../node-text';
 import { probeGraph, probeLines } from '../probe';
 
 /** The largest view `render_graph` draws, in pixels; four views of it are 4096 × 1024 */
@@ -62,22 +62,31 @@ const SYSTEMS_TEXT = paragraph(
   'both.'
 );
 
+const TEXT_FIRST = paragraph(
+  'Write graphs as text, in Nodscript (get_docs topic "language"): a text names its nodes by',
+  'bindings instead of ids, writes lengths and angles with units (12cm, 45deg), is a fraction',
+  'of the size of the JSON, and its mistakes come back with a line and column. Every tool that',
+  'takes a graph takes the text. print_graph turns a template or a JSON graph into text, compile',
+  'turns a text into the JSON graph when JSON is asked for.'
+);
+
 const INSTRUCTIONS = paragraph(
-  'Nodarium makes 3D plants and mushrooms from graphs of nodes. A graph is JSON: nodes with',
-  'props, and edges between them. The tools work on graphs you pass as JSON, nothing is saved.',
-  'The order that works: list_templates and get_template for a graph to start from, list_nodes',
+  'Nodarium makes 3D plants and mushrooms from graphs of nodes: nodes with values on their',
+  'inputs, and links between them. The tools work on the graphs you pass, nothing is saved.',
+  TEXT_FIRST,
+  'The order that works: list_templates and print_graph for a graph to start from, list_nodes',
   'and get_node for the nodes you use, check_graph before run_graph, render_graph to see it,',
   'probe_node to see the values or the sizes one node gives, and',
-  'graph_link for a link that opens it in the editor. The prompt write_graph explains the format,',
-  'get_docs gives the guides to the plant and mushroom nodes.',
+  'graph_link for a link that opens it in the editor. get_docs gives the guide to the language',
+  'and those to the plant and mushroom nodes.',
   SYSTEMS_TEXT
 );
 
 const GRAPH = z.union([z.string(), z.record(z.string(), z.unknown())]).describe(
-  'The graph: a JSON object with "nodes" and "edges" (a bare graph or a .nodarium.json project '
-    + 'file), the text of a graph in the language of the get_docs topic "language" (it starts with '
-    + '"nodarium <version>"), the id of a template like "fern", or a link of the app with '
-    + '#graph=. At most 1 MB.'
+  'The graph, best as Nodscript text (get_docs topic "language", it starts with '
+    + '"nodarium <version>"), whose mistakes come back with a line and column. Also a JSON '
+    + 'object with "nodes" and "edges" (a bare graph or a .nodarium.json project file), the id '
+    + 'of a template like "fern", or a link of the app with #graph=. At most 1 MB.'
 );
 const SEED = z.number().int().optional().describe(
   'The seed of the random nodes, 1 by default. Another seed gives another plant of the same kind.'
@@ -110,26 +119,26 @@ function sizeOf(graph: unknown) {
   return new TextEncoder().encode(typeof graph === 'string' ? graph : JSON.stringify(graph)).length;
 }
 
-/** The prompt `write_graph`: how the tools fit together, then docs/GRAPHS.md as it is */
+/** The prompt `write_graph`: how the tools fit together, then docs/LANGUAGE.md as it is */
 export function graphPrompt(request?: string) {
   const parts = [
     paragraph(
       'You write a graph for Nodarium, a node editor for procedural 3D plants and mushrooms, with',
-      'the tools of this server. Start from the template closest to what is asked (list_templates,',
-      'get_template), look up the nodes you change or add (list_nodes, then get_node for each),',
-      'call check_graph and fix every error before run_graph or render_graph, look at the picture',
-      'of render_graph, and give the link of graph_link at the end so the graph opens in the editor.'
+      'the tools of this server. Write it as Nodscript text, the language of the guide below.',
+      'Start from the template closest to what is asked (list_templates, then print_graph for its',
+      'text), look up the nodes you change or add (list_nodes, then get_node for each), call',
+      'check_graph and fix every error before run_graph or render_graph, look at the picture of',
+      'render_graph, and give the link of graph_link at the end so the graph opens in the editor.'
     ),
     SYSTEMS_TEXT,
     paragraph(
       'The guide below names the commands of the `nodarium` command line. Here they are tools:',
       '`nodes` is list_nodes and get_node, `check` is check_graph, `run` is run_graph, `render` is',
-      'render_graph, `probe` is probe_node, `link` is graph_link and `run <template> --print-graph`',
-      'is get_template. A',
-      '--set of an input is a change of the graph you pass, a --set of a setting goes into',
-      '"settings".'
+      'render_graph, `link` is graph_link, `print` is print_graph and `compile` is compile.',
+      'A --set of an input is a change of the text you pass, a --set of a setting goes into',
+      '"settings". The JSON form of a graph is get_docs topic "graphs".'
     ),
-    docText('graphs')!.trim()
+    docText('language')!.trim()
   ];
   if (request?.trim()) parts.push(`What to make: ${request.trim()}`);
   return parts.join('\n\n');
@@ -158,7 +167,7 @@ export function createServer(dir = nodesDir): McpServer {
       );
     }
     const source = await graphSourceOf(graph);
-    return { name: source.name, ...checkSource(source, await allNodes()) };
+    return { name: source.name, source, ...checkSource(source, await allNodes()) };
   }
 
   /** A graph that can run, with its warnings; throws with all its issues when it can't */
@@ -184,8 +193,9 @@ export function createServer(dir = nodesDir): McpServer {
   server.registerTool('list_nodes', {
     title: 'List the nodes',
     description: 'Lists the nodes a graph can use under a heading per system, one entry per '
-      + 'node: "id (types of the data it takes) -> type it gives", then the first sentence of '
-      + 'what it does. Core nodes (max/core/...) give and shape values, like float, math, random, curve '
+      + 'node: its signature as a call of Nodscript, "name(input: type = default, …) -> type it '
+      + 'gives" with lengths and angles in units and the options of a select as "a | b", the '
+      + 'inputs the editor hides as "…", then its id and the first sentence of what it does. Core nodes (max/core/...) give and shape values, like float, math, random, curve '
       + 'and time, and max/core/output, the end of every graph, takes only geometry. Plantarium '
       + 'nodes (max/plantarium/...) make plants, a to_geometry turns their paths into the geometry '
       + 'of the output, Myzel nodes (max/myzel/...) make mushrooms. Call get_node for the inputs '
@@ -204,14 +214,18 @@ export function createServer(dir = nodesDir): McpServer {
       let nodes = [...(await allNodes()).values()];
       if (type) nodes = nodesOfType(nodes, type);
       if (query) nodes = searchNodes(nodes, query);
-      return { content: [text(nodes.length ? formatNodeList(nodes) : 'No node matches.')] };
+      const all = (await allNodes()).values();
+      return { content: [text(nodes.length ? nodeListText(nodes, all) : 'No node matches.')] };
     }));
 
   server.registerTool('get_node', {
     title: 'Show a node',
-    description: 'The full definition of a node: what it does, and every input with its type, '
-      + 'default, range, unit and description. The input names are the keys of "props" and the '
-      + 'last element of an edge.',
+    description: 'The full definition of a node, written like the parameters of a group of '
+      + 'Nodscript: its id and what it does, then every input as "name: type = default in '
+      + 'min..max" with its description in // lines above it, and at the end of the line whether '
+      + 'the editor hides it, it takes only a value or it reads a setting. The input names are '
+      + 'the names of the arguments in the text, and the keys of "props" and the last element of '
+      + 'an edge in JSON.',
     inputSchema: {
       id: z.string().describe(
         'The id of a node (max/plantarium/stem) or its name alone (stem); several separated by '
@@ -227,7 +241,7 @@ export function createServer(dir = nodesDir): McpServer {
         if (!named.length) throw new Error(`there is no node ${name}, list_nodes lists them`);
         return named;
       });
-      return { content: [text(found.map((node) => formatNode(node)).join('\n\n'))] };
+      return { content: [text(nodesText(found, nodes))] };
     }));
 
   server.registerTool('list_templates', {
@@ -242,13 +256,61 @@ export function createServer(dir = nodesDir): McpServer {
   server.registerTool('get_template', {
     title: 'Get a template',
     description: 'The graph of a template as JSON, with a version and a position for every node. '
-      + 'Change it and pass it to the other tools, or pass the template id itself.',
+      + 'print_graph gives it as text, which is shorter and easier to change; use this one when '
+      + 'the JSON is asked for. Pass the template id itself to the other tools to use it as it is.',
     inputSchema: { id: z.string().describe('The id of a template, like "fern" or "porcini"') },
     annotations: READ_ONLY
   }, ({ id }) =>
     answer(async () => {
       const { graph } = await prepare(id);
       return { content: [text(stringifyGraph(printedGraph(graph, {})))] };
+    }));
+
+  server.registerTool('print_graph', {
+    title: 'Print a graph as text',
+    description: 'A template or a graph as Nodscript text, the form to read and change a graph '
+      + 'in: its nodes by binding names, lengths in the unit of the project and angles in deg, '
+      + 'its groups and frames. Change the text and pass it to check_graph, run_graph, '
+      + 'render_graph and graph_link. The text drops what it does not hold: node ids, positions '
+      + 'and muted nodes (get_docs topic "language").',
+    inputSchema: { graph: GRAPH },
+    annotations: READ_ONLY
+  }, ({ graph }) =>
+    answer(async () => {
+      const loaded = await load(graph);
+      if (!loaded.graph) {
+        throw new Error(`${loaded.name} can't be read:\n${checkReport(loaded.name, loaded)}`);
+      }
+      try {
+        return { content: [text(printGraph(loaded.graph, await allNodes()))] };
+      } catch (error) {
+        if (error instanceof PrintError) throw new Error(`${loaded.name}: ${error.message}`);
+        throw error;
+      }
+    }));
+
+  server.registerTool('compile', {
+    title: 'Compile a text',
+    description: 'Compiles Nodscript text to the JSON graph the app and the files store, with a '
+      + 'version and a position for every node, followed by its issues, one per line with the '
+      + 'line and column of the text ("<name>:<line>:<column>: <error|warning> <code>: '
+      + '<message>"), or "no issues". The other tools take the text itself, compile only when '
+      + 'the JSON is asked for. A text with errors comes back as an error with all its issues.',
+    inputSchema: {
+      text: z.string().describe('The text of a graph, it starts with "nodarium <version>"')
+    },
+    annotations: READ_ONLY
+  }, ({ text: source }) =>
+    answer(async () => {
+      const loaded = await load(source);
+      if (loaded.source.text === undefined) {
+        throw new Error('compile takes the text of a graph, it starts with "nodarium <version>"');
+      }
+      const report = checkReport(loaded.name, loaded);
+      if (graphError(loaded)) throw new Error(`the text has errors:\n${report}`);
+      return {
+        content: [text(stringifyGraph(printedGraph(loaded.graph!, {}))), text(report)]
+      };
     }));
 
   server.registerTool('check_graph', {
@@ -445,7 +507,8 @@ export function createServer(dir = nodesDir): McpServer {
 
   server.registerTool('get_docs', {
     title: 'Read the docs',
-    description: 'The guides of Nodarium as markdown: "graphs" (how to write a graph), '
+    description: 'The guides of Nodarium as markdown: "language" (Nodscript, the text of a '
+      + 'graph), "graphs" (how to write a graph as JSON), '
       + '"plant-templates" (what the plant nodes can express and how every plant template is '
       + 'built), "core" (the value nodes every graph has), "plantarium" (the data of the plant '
       + 'nodes), "myzel" (the mushroom nodes and their groups), "templates" (the list_templates '
@@ -469,8 +532,8 @@ export function createServer(dir = nodesDir): McpServer {
 
   server.registerPrompt('write_graph', {
     title: 'Write a Nodarium graph',
-    description: 'How to write a graph with the tools of this server, and the guide to the graph '
-      + 'format',
+    description: 'How to write a graph with the tools of this server, and the guide to Nodscript, '
+      + 'the text of a graph',
     argsSchema: {
       request: z.string().optional().describe(
         'What the graph should make, like "a fern with '

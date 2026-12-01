@@ -55,6 +55,8 @@ describe('nodarium mcp', () => {
       'get_node',
       'list_templates',
       'get_template',
+      'print_graph',
+      'compile',
       'check_graph',
       'run_graph',
       'probe_node',
@@ -75,7 +77,10 @@ describe('nodarium mcp', () => {
     expect(all).toMatch(/^# core: /);
     expect(all).toContain('\n\n# plantarium: ');
     expect(all).toContain('\n\n# myzel: ');
-    expect(all).toContain('max/plantarium/noise (path) -> path\n  Bends paths with smooth noise');
+    expect(all).toContain(
+      'noise(plant: path, scale: float = 1, strength: float = 0.5, seed: seed, …) -> path\n'
+        + '  max/plantarium/noise: Bends paths with smooth noise'
+    );
     expect(textOf(await call('list_nodes', { type: 'geometry' }))).toContain(
       'max/myzel/hyphae_to_mesh'
     );
@@ -84,8 +89,9 @@ describe('nodarium mcp', () => {
     expect(leaves).not.toContain('max/plantarium/stem');
 
     const stem = textOf(await call('get_node', { id: 'stem noise' }));
-    expect(stem.split('\n')[0]).toBe('max/plantarium/stem (points) -> path');
-    expect(stem).toContain('\n\nmax/plantarium/noise (path) -> path');
+    expect(stem.split('\n')[0]).toBe('// max/plantarium/stem: Creates a stem');
+    expect(stem).toContain('  length: float = 5m,\n');
+    expect(stem).toContain(') -> path\n\n// max/plantarium/noise: ');
     expect(await call('get_node', { id: 'stme' })).toMatchObject({ isError: true });
   });
 
@@ -99,6 +105,27 @@ describe('nodarium mcp', () => {
     expect(textOf(await call('get_template', { id: 'fren' }))).toContain(
       'there is no template fren'
     );
+  });
+
+  it('prints a graph as text and compiles a text to its graph', async () => {
+    const fern = textOf(await call('print_graph', { graph: 'fern' }));
+    expect(fern).toMatch(/^nodarium \d+\n/);
+    const compiled = await call('compile', { text: fern });
+    expect(compiled.isError).toBeFalsy();
+    const graph = JSON.parse((compiled.content[0] as { text: string }).text);
+    expect(graph.version).toBe(CURRENT_GRAPH_VERSION);
+    expect(graph.nodes.every((n: { position?: number[] }) => n.position?.length === 2)).toBe(true);
+    expect((compiled.content[1] as { text: string }).text).toBe('graph: no issues');
+    expect(textOf(await call('print_graph', { graph: handWritten }))).toContain('|> noise(');
+
+    const broken = await call('compile', {
+      text: 'nodarium 19\nlet s = stem(lenght: 2)\noutput(to_geometry(s))\n'
+    });
+    expect(broken.isError).toBe(true);
+    expect(textOf(broken)).toContain('graph:2:14: error unknown-input');
+    expect(await call('compile', { text: JSON.stringify(handWritten) })).toMatchObject({
+      isError: true
+    });
   });
 
   it('checks a graph and names every issue', async () => {
@@ -273,7 +300,8 @@ describe('nodarium mcp', () => {
     });
     const prompt = (messages[0].content as { text: string }).text;
     expect(prompt).toContain('check_graph');
-    expect(prompt).toContain('# Writing a graph by hand');
+    expect(prompt).toContain('# Nodscript');
+    expect(prompt).toContain('print_graph');
     expect(prompt.trimEnd()).toMatch(/What to make: a fern with wider fronds$/);
     expect(graphPrompt()).not.toContain('What to make');
   });

@@ -23,6 +23,14 @@ pnpm nodarium compile plant.nds --write plant.json   # the JSON graph of a text
 
 `fmt --check` exits with 1 for a text that isn't formatted. In code they are `printGraph(graph, definitions)`, `formatSource(text)` and `compileGraph(text, definitions)` of `@nodarium/lang`.
 
+`pnpm nodarium nodes` writes every node as a call, with the types and defaults of its inputs in the syntax of the text, and `nodes stem` every input like the parameters of a group:
+
+```
+stem(origin: vec3 = vec3(0, 0, 0), points: points, amount: integer = 1, length: float = 5m, thickness: float = 20cm, …) -> path
+```
+
+`--set` takes the name of a binding where it takes the id of a node: `pnpm nodarium render plant.nds --set stems.amount=8` sets the `amount` of the node of the chain `stems` that has it (`stems<` is the node before the last of the chain). `nodarium mcp` has the tools `print_graph` and `compile`, and tells the model to write its graphs as text.
+
 In the app, the Code tab of the Graph Source panel (in the advanced mode) shows the open graph as text and prints it again when the graph changes (`app/src/lib/code`). It completes the names of nodes and inputs, shows the description of a node or input under the pointer and marks the mistakes of what is typed. A text without errors is applied to the graph 300 ms after the typing stopped, as one undo step (`app/src/lib/code/text-graph.ts`): a node keeps the node of the graph that had its name path and type, a node moved along a chain of pipes the one at its place in the chain, any other the one that is the same and goes the same way, and with it its id (so its random values), its position, its muted flag and its exposed inputs. The other nodes are new and placed next to the nodes they feed, the nodes the text lost are removed. Groups keep theirs by their name or by what they hold, and the labels and steps of their inputs. While the text has errors the graph stays as it is. When the graph changes in the editor and the text has no edits that aren't applied, the text is printed again with the names of its bindings.
 
 ## A plant

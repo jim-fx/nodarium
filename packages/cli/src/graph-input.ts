@@ -11,6 +11,7 @@ import {
   type GraphIssue,
   type GraphIssueCode,
   graphLinkData,
+  GROUP_INSTANCE,
   type NodeDefinition,
   parseProjectFile,
   validateGraph,
@@ -172,7 +173,7 @@ export function valuesAsNumbers(written: unknown, definitions: Map<string, NodeD
 export function checkSource(
   source: GraphSource,
   definitions: Map<string, NodeDefinition>,
-  beforeCheck?: (json: unknown) => void
+  beforeCheck?: (json: unknown, paths?: Map<number, string>) => void
 ): CheckedGraph {
   if (source.text === undefined) {
     beforeCheck?.(source.json);
@@ -190,7 +191,7 @@ export function checkSource(
   }));
   if (!compiled.ok) return { issues, ok: false };
   source.json = compiled.graph;
-  beforeCheck?.(source.json);
+  beforeCheck?.(source.json, compiled.paths);
   const checked = checkGraph(source.json, definitions);
   for (const issue of checked.issues) {
     const span = (issue.nodeId !== undefined && compiled.sourceMap.get(issue.nodeId))
@@ -199,6 +200,74 @@ export function checkSource(
     issue.message = withNames(issue.message, compiled.paths);
   }
   return { ...checked, issues: [...issues, ...checked.issues] };
+}
+
+/** A `--set` of an input of a node the text names by its binding, `stems.amount=8` */
+export type NamedSet = { key: string; node: number; input: string; value: unknown };
+
+/**
+ * Splits the keys of `--set` that aren't node ids into the inputs of the nodes of a compiled text
+ * and settings. `stems.amount` is the input `amount` of the node of the name path `stems`; for a
+ * binding of a chain of pipes the node of the chain that has the input (`stems<` is the one
+ * before the last). A key whose name path the text doesn't have is a setting. Throws for a name
+ * without that input, one more than one node of a chain has, and one inside a group.
+ */
+export function namedSets(
+  sets: Record<string, unknown>,
+  graph: Graph,
+  paths: Map<number, string>,
+  definitions: Map<string, NodeDefinition>
+) {
+  const ids = new Map([...paths].map(([id, path]) => [path, id]));
+  // `let (stipe, strands) = …` gives its node the path `stipe,strands`, either name means it
+  for (const [path, id] of [...ids]) {
+    const head = path.match(/^[^.<\/]*/)![0];
+    if (!head.includes(',')) continue;
+    for (const name of head.split(',')) ids.set(name + path.slice(head.length), id);
+  }
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const groups = new Map((graph.groups ?? []).map((group) => [group.id, group]));
+  const inputsOf = (id: number) => {
+    const node = nodes.get(id);
+    if (node?.type === GROUP_INSTANCE) return groups.get(node.props?.groupId as number)?.inputs;
+    return node && definitions.get(node.type)?.inputs;
+  };
+  const settings: Record<string, unknown> = {};
+  const props: NamedSet[] = [];
+  for (const [key, value] of Object.entries(sets)) {
+    const at = key.lastIndexOf('.');
+    const path = key.slice(0, at);
+    const input = key.slice(at + 1);
+    if (at < 1 || !ids.has(path)) {
+      settings[key] = value;
+      continue;
+    }
+    if (path.includes('/')) {
+      throw new Error(`--set ${key}: ${path} is inside a group, set the input of the group node`);
+    }
+    // a binding of a chain names its last node, `<` steps back one node of the chain
+    const chain = [...ids.keys()]
+      .filter((p) => p.startsWith(path) && /^<*$/.test(p.slice(path.length)))
+      .sort((a, b) => a.length - b.length);
+    const having = chain.filter((p) => inputsOf(ids.get(p)!)?.[input] !== undefined);
+    const typeOf = (p: string) => {
+      const node = nodes.get(ids.get(p)!);
+      if (node?.type === GROUP_INSTANCE) return groups.get(node.props?.groupId as number)?.name;
+      return node?.type.split('/').pop();
+    };
+    if (having.length === 0) {
+      const nodes = [...chain].reverse().map(typeOf).join(', ');
+      throw new Error(`--set ${key}: ${path} (${nodes}) has no input ${input}`);
+    }
+    if (having.length > 1) {
+      const which = having.map((p) => `${p}.${input} (${typeOf(p)})`);
+      throw new Error(
+        `--set ${key}: more than one node of ${path} has ${input}, name one: ${which.join(', ')}`
+      );
+    }
+    props.push({ key, node: ids.get(having[0])!, input, value });
+  }
+  return { settings, props };
 }
 
 /**

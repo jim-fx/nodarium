@@ -85,7 +85,8 @@ describe('nodarium', () => {
     const list = await run('nodes');
     expect(list.code).toBe(0);
     expect(list.out).toContain(
-      'max/plantarium/noise (path) -> path\n  Bends paths with smooth noise'
+      'noise(plant: path, scale: float = 1, strength: float = 0.5, seed: seed, …) -> path\n'
+        + '  max/plantarium/noise: Bends paths with smooth noise'
     );
     const headings = list.out.split('\n').filter((line) => line.startsWith('# '));
     expect(headings.map((line) => line.split(':')[0])).toEqual([
@@ -95,12 +96,21 @@ describe('nodarium', () => {
     ]);
 
     const stem = await run('nodes', 'stem');
-    expect(stem.out.split('\n')[0]).toBe('max/plantarium/stem (points) -> path');
-    expect(stem.out).toContain('  amount: integer = 1 [1..1000]\n    The amount of stems');
+    expect(stem.out.split('\n')[0]).toBe('// max/plantarium/stem: Creates a stem');
+    expect(stem.out).toContain(
+      '  // The amount of stems to produce\n  amount: integer = 1 in 1..1000,'
+    );
+    expect(stem.out).toContain('  thickness: float = 20cm,\n');
+    expect(stem.out).toContain('  taper: float = 1 in 0..1, // hidden\n');
+    expect(stem.out).toMatch(/\) -> path$/);
 
     const meshes = JSON.parse((await run('nodes', '--type', 'geometry', '--json')).out);
     expect(meshes.map((n: { id: string }) => n.id)).toContain('max/myzel/hyphae_to_mesh');
-    expect(meshes.find((n: { id: string }) => n.id === 'max/core/output').system).toBe('core');
+    expect(meshes.find((n: { id: string }) => n.id === 'max/core/output')).toMatchObject({
+      system: 'core',
+      name: 'output',
+      signature: 'output(input: geometry)'
+    });
 
     expect((await run('nodes', 'stme')).code).toBe(1);
   });
@@ -203,6 +213,63 @@ describe('nodarium', () => {
     expect(out).toBe(
       'plant:3:12: error unknown-input: noise has no input strenght, did you mean "strength"?'
     );
+  });
+
+  it('sets the inputs of a text by the names of its bindings', async () => {
+    const text =
+      'nodarium 19\nlet stems = stem(length: 50cm, thickness: 2cm, amount: random_int(2, 3))\n'
+      + '  |> noise(strength: 0.01)\n  |> gravity(strength: 0.1)\noutput(to_geometry(stems))\n';
+    const plant = join(dir, 'named.nds');
+    await writeFile(plant, text);
+    const printed = (...sets: string[]) =>
+      run('run', plant, '--print-graph', ...sets.flatMap((s) => ['--set', s]));
+    const graph = JSON.parse(
+      (await printed('stems.length=0.2', 'stems.amount=4', 'resolution.curve=8')).out
+    );
+    const stem = graph.nodes.find((n: { type: string }) => n.type === 'max/plantarium/stem');
+    expect(stem.props).toMatchObject({ length: 0.2, amount: 4 });
+    expect(graph.settings['resolution.curve']).toBe(8);
+    expect(graph.settings['stems.length']).toBeUndefined();
+    expect(stderr.join('\n')).toContain(
+      'named: --set stems.amount replaces the edge from random_int'
+    );
+
+    const gravity = graph.nodes.find((n: { type: string }) => n.type === 'max/plantarium/gravity');
+    expect(
+      JSON.parse((await printed(`${gravity.id}.strength=0.5`)).out).nodes
+        .find((n: { id: number }) => n.id === gravity.id).props.strength
+    ).toBe(0.5);
+
+    const twice = await printed('stems.strength=0.5');
+    expect(twice.code).toBe(1);
+    expect(twice.err).toContain('stems<.strength (noise)');
+    const noise = JSON.parse((await printed('stems<.strength=0.5')).out).nodes
+      .find((n: { type: string }) => n.type === 'max/plantarium/noise');
+    expect(noise.props.strength).toBe(0.5);
+    expect((await printed('stems.lenght=1')).err).toContain(
+      'stems (stem, noise, gravity) has no input lenght'
+    );
+  });
+
+  it('sets the inputs of a node bound to several names and of a group node', async () => {
+    const plant = join(dir, 'tuple.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\n\ngroup Stipe(age: float = 1 in 0..1, places: points) '
+        + '-> (stipe: path, strands: path) {\n'
+        + '  let stipe = places |> stem(length: 10cm * age, thickness: 1cm)\n'
+        + '  return (stipe, stipe |> strands(amount: 8))\n}\n\n'
+        + 'let (stipe, strands) = Stipe(age: 0.5, places: spiral(amount: 3).points)\n'
+        + 'output(to_geometry(join(stipe, strands)))\n'
+    );
+    const printed = (set: string) => run('run', plant, '--print-graph', '--set', set);
+    const instanceOf = (out: string) =>
+      JSON.parse(out).nodes.find((n: { type: string }) => n.type === '__internal/group/instance');
+    expect(instanceOf((await printed('stipe.age=0.9')).out).props.age).toBe(0.9);
+    expect(instanceOf((await printed('strands.age=0.2')).out).props.age).toBe(0.2);
+    const wrong = await printed('stipe.agee=1');
+    expect(wrong.code).toBe(1);
+    expect(wrong.err).toContain('stipe (Stipe) has no input agee');
   });
 
   it('runs a graph without positions and prints its size', async () => {
