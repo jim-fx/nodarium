@@ -3,8 +3,6 @@ import {
   applySets,
   FileNodeRegistry,
   findNodes,
-  formatNode,
-  formatNodeList,
   type Graph,
   GRAPH_LINK_BASE,
   type GraphSets,
@@ -12,7 +10,6 @@ import {
   type NodeDefinition,
   nodesDir,
   nodesOfType,
-  nodeSystem,
   parseSets,
   placeNodes,
   RENDER_VIEWS,
@@ -37,7 +34,14 @@ import {
   runSettings,
   stringifyGraph
 } from './graph-commands';
-import { checkSource, type GraphSource, type Issue, readGraphSource } from './graph-input';
+import {
+  checkSource,
+  type GraphSource,
+  type Issue,
+  namedSets,
+  readGraphSource
+} from './graph-input';
+import { nodeJson, nodeListText, nodesText } from './node-text';
 import { instancerLine, probeGraph, probeLines } from './probe';
 import { OutsideRootError, PathRule } from './root';
 
@@ -76,7 +80,8 @@ export const USAGE = `Usage: nodarium <command> [options]
   --seed n       the seed of the random nodes, 1 by default
   --time t       sets the setting time.t, from 0 to 1
   --set k=v      sets a setting (resolution.curve=16) or the input of a node (4.length=0.3,
-                 77.curve=0,0,1,1, 6.face=path), in place of an edge that goes into it
+                 77.curve=0,0,1,1, 6.face=path), in place of an edge that goes into it; in a
+                 text the node may be named by its binding (stems.amount=8)
   --timings      the ms and output bytes of every node
   --print-graph  prints the graph with the changes of --set instead of running it
   --write file   writes the graph of --print-graph, print or compile into a new file instead
@@ -149,6 +154,15 @@ type Options = {
 };
 
 class CliError extends Error {}
+
+/** A graph that can run, with the settings of --set for it */
+type Prepared = { name: string; graph: Graph; settings: Record<string, unknown> };
+
+/** A line of applySets with the name a --set gave in place of the id it stands for */
+function namesOf(line: string, props: { node: number; input: string; key?: string }[]) {
+  const named = props.find((p) => p.key && line.startsWith(`--set ${p.node}.${p.input} `));
+  return named ? line.replace(`--set ${named.node}.${named.input}`, `--set ${named.key}`) : line;
+}
 
 async function readStdinText() {
   const chunks: Buffer[] = [];
@@ -281,11 +295,12 @@ class Cli {
         return found;
       });
     }
+    const all = (await this.allNodes()).values();
     if (this.options.json) {
-      const withSystem = nodes.map((node) => ({ ...node, system: nodeSystem(node.id) }));
-      this.print(JSON.stringify(withSystem, null, 2));
-    } else if (names.length) this.print(nodes.map((node) => formatNode(node)).join('\n\n'));
-    else this.print(formatNodeList(nodes));
+      const every = [...all];
+      this.print(JSON.stringify(nodes.map((node) => nodeJson(node, every)), null, 2));
+    } else if (names.length) this.print(nodesText(nodes, all));
+    else this.print(nodeListText(nodes, all));
   }
 
   /** The graph of a target with the nodes changed by --set and its issues */
@@ -298,11 +313,21 @@ class Cli {
       return;
     }
     const { name } = source;
-    const setProps = (json: unknown) => {
-      for (const line of applySets(json, this.sets.props)) console.error(`${name}: ${line}`);
+    const definitions = await this.allNodes();
+    let settings = this.sets.settings;
+    const setProps = (json: unknown, paths?: Map<number, string>) => {
+      let props: (GraphSets['props'][number] & { key?: string })[] = this.sets.props;
+      if (paths) {
+        const named = namedSets(settings, json as Graph, paths, definitions);
+        settings = named.settings;
+        props = [...props, ...named.props];
+      }
+      const lines = applySets(json, props);
+      for (const line of lines) console.error(`${name}: ${namesOf(line, props)}`);
     };
     try {
-      return { name, source, ...checkSource(source, await this.allNodes(), setProps) };
+      const checked = checkSource(source, definitions, setProps);
+      return { name, source, settings, ...checked };
     } catch (error) {
       this.fail(name, (error as Error).message);
       return;
@@ -325,12 +350,13 @@ class Cli {
       this.fail(name, error, issues);
       return;
     }
-    return { name, graph: loaded.graph! };
+    return { name, graph: loaded.graph!, settings: loaded.settings };
   }
 
-  private settings(graph: Graph) {
+  /** The settings of a run: those of the graph, of --set and of --time */
+  private settings({ graph, settings }: Prepared) {
     const time = this.options.time === undefined ? {} : { 'time.t': Number(this.options.time) };
-    return runSettings(graph, { ...this.sets.settings, ...time }, Number(this.options.seed));
+    return runSettings(graph, { ...settings, ...time }, Number(this.options.seed));
   }
 
   docs(topics: string[]) {
@@ -378,18 +404,18 @@ class Cli {
       if (!prepared) continue;
       const { name } = prepared;
       if (write !== undefined) {
-        const text = stringifyGraph(printedGraph(prepared.graph, this.sets.settings)) + '\n';
+        const text = stringifyGraph(printedGraph(prepared.graph, prepared.settings)) + '\n';
         await this.writeOut(name, write, text);
         continue;
       }
       if (this.options['print-graph']) {
-        this.print(stringifyGraph(printedGraph(prepared.graph, this.sets.settings)));
+        this.print(stringifyGraph(printedGraph(prepared.graph, prepared.settings)));
         continue;
       }
 
       let ran;
       try {
-        ran = await runGraph(this.registry, prepared.graph, this.settings(prepared.graph), {
+        ran = await runGraph(this.registry, prepared.graph, this.settings(prepared), {
           timings: this.options.timings
         });
       } catch (error) {
@@ -453,7 +479,7 @@ class Cli {
       }
       let text;
       try {
-        const settings = { ...graph.settings, ...this.sets.settings };
+        const settings = { ...graph.settings, ...loaded.settings };
         text = printGraph({ ...graph, settings }, definitions);
       } catch (error) {
         if (!(error instanceof PrintError)) throw error;
@@ -476,7 +502,7 @@ class Cli {
       }
       const prepared = await this.prepare(target, loaded);
       if (!prepared) continue;
-      const text = stringifyGraph(printedGraph(prepared.graph, this.sets.settings)) + '\n';
+      const text = stringifyGraph(printedGraph(prepared.graph, prepared.settings)) + '\n';
       if (write !== undefined) await this.writeOut(prepared.name, write, text);
       else this.print(text.trimEnd());
     }
@@ -529,7 +555,7 @@ class Cli {
       report = await probeGraph(
         this.registry,
         prepared.graph,
-        this.settings(prepared.graph),
+        this.settings(prepared),
         Number(id)
       );
     } catch (error) {
@@ -581,7 +607,7 @@ class Cli {
         rendered = await renderGraph(
           this.registry,
           prepared.graph,
-          this.settings(prepared.graph),
+          this.settings(prepared),
           options
         );
       } catch (error) {
@@ -611,19 +637,20 @@ class Cli {
 
   /** A row per time, a column per seed, the --time and --seed of the command for the one missing */
   private async renderSheet(
-    { name, graph }: { name: string; graph: Graph },
+    prepared: Prepared,
     screenshot: string,
     options: RenderGraphOptions,
     seeds?: number[],
     times?: number[]
   ) {
+    const { name, graph } = prepared;
     const timeList = times
       ?? [this.options.time === undefined ? undefined : Number(this.options.time)];
     const seedList = seeds ?? [Number(this.options.seed)];
     const runs = timeList.flatMap((time) => seedList.map((seed) => ({ seed, time })));
     let rendered;
     try {
-      rendered = await renderGraphSheet(this.registry, graph, this.settings(graph), runs, {
+      rendered = await renderGraphSheet(this.registry, graph, this.settings(prepared), runs, {
         ...options,
         columns: seeds ? seedList.length : timeList.length
       });
@@ -651,7 +678,7 @@ class Cli {
       const prepared = await this.prepare(target);
       if (!prepared) continue;
       const { name } = prepared;
-      const link = await linkGraph(prepared.graph, name, this.sets.settings, base);
+      const link = await linkGraph(prepared.graph, name, prepared.settings, base);
       this.print(this.options.json ? { name, link, length: link.length } : link);
     }
   }

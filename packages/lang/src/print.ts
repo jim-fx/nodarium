@@ -302,6 +302,21 @@ export function printGraph(
   return formatProgram(program, { width: options.width });
 }
 
+/**
+ * The value of an input as the text writes it: an option as a word, a color in hex, a length in
+ * `lengthUnit` and an angle in deg
+ */
+export function valueExpr(value: unknown, input: NodeInput, lengthUnit: Unit = 'cm'): Expr {
+  const context: Context = {
+    definitions: new Map(),
+    groups: new Map(),
+    lengthUnit: LENGTH_UNITS[lengthUnit] ?? LENGTH_UNITS.cm,
+    reserved: new Set(),
+    names: undefined
+  };
+  return new Printer({ nodes: [], edges: [] }, context).literal(value, input, inputDim(input));
+}
+
 function printContext(
   graph: Graph,
   definitions: Map<string, NodeDefinition>,
@@ -951,7 +966,7 @@ class Printer {
     return this.literal(this.prop(node, key), input, dim);
   }
 
-  private literal(value: unknown, input: NodeInput, dim: Dim): Expr {
+  literal(value: unknown, input: NodeInput, dim: Dim): Expr {
     switch (input.type) {
       case 'select': {
         const options = input.options ?? [];

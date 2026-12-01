@@ -27,6 +27,7 @@ export {
 export { formatNumber, formatProgram, formatSource, type Formatted } from './format';
 export { parse };
 export { PrintError, printGraph, type PrintOptions } from './print';
+export { callName, nodeSignature, nodeSignatureLine } from './signature';
 
 export type Compiled = {
   /** the graph, also when the text has errors: what could be compiled of it */
