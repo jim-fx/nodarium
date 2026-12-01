@@ -134,6 +134,25 @@ describe('printGraph', () => {
     expect(names).toEqual(['frond_stems', 'fronds', 'frond_stems2', 'frond_leaves']);
   });
 
+  it('keeps the names it is given while they are free', () => {
+    const text = `nodarium ${CURRENT_GRAPH_VERSION}\n`
+      + 'frame "Fronds" brown {\n'
+      + '  let a = stem(length: random(1, 2) * time)\n'
+      + '  let b = a |> branch(length: 1cm)\n'
+      + '  let c = a |> noise()\n'
+      + '  debug(b)\n'
+      + '}\n'
+      + 'output(to_geometry(join(b, c)))';
+    const result = compileGraph(text, definitions);
+    const kept = new Map([...result.paths].map(([id, path]) => [id, path]));
+    // `stem` names a node, no binding may take it
+    for (const [id, path] of kept) if (path === 'c') kept.set(id, 'stem');
+    const printed = printGraph(result.graph, definitions, { names: (id) => kept.get(id) });
+    const names = [...printed.matchAll(/let ([a-z_0-9]+)/g)].map((m) => m[1]);
+    expect(names).toEqual(['a', 'b', 'fronds']);
+    expect(printed).toContain('debug(b)');
+  });
+
   it('prints the frames in reading order, then the free nodes, then the output', () => {
     const fern = template('fern');
     const reversed = { ...fern, frames: [...fern.frames!].reverse() };

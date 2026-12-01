@@ -25,6 +25,11 @@ import { CLAMP_CURVE, GROUP_TYPES, groupLabel, SUGAR, withDebugNode } from './lo
 export type PrintOptions = {
   /** the column the lines are kept within, 100 by default */
   width?: number;
+  /**
+   * The name a node of the graph (`group` undefined) or of a group was bound to in the text it
+   * came from; its binding keeps that name while no other binding has it
+   */
+  names?: (id: number, group?: number) => string | undefined;
 };
 
 /** Thrown for a graph the text can't hold yet */
@@ -268,6 +273,7 @@ type Context = {
   lengthUnit: { unit: Unit; factor: number };
   /** names no binding gets */
   reserved: Set<string>;
+  names: PrintOptions['names'];
 };
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -282,7 +288,7 @@ export function printGraph(
   options: PrintOptions = {}
 ): string {
   const migrated = migrateGraph(graph);
-  const context = printContext(migrated, withDebugNode(definitions));
+  const context = printContext(migrated, withDebugNode(definitions), options.names);
   const root = new Printer(migrated, context);
   const program: Program = {
     version: { value: CURRENT_GRAPH_VERSION, span: SPAN },
@@ -296,7 +302,11 @@ export function printGraph(
   return formatProgram(program, { width: options.width });
 }
 
-function printContext(graph: Graph, definitions: Map<string, NodeDefinition>): Context {
+function printContext(
+  graph: Graph,
+  definitions: Map<string, NodeDefinition>,
+  names?: PrintOptions['names']
+): Context {
   const definitionList = [...definitions.values()];
   const reserved = new Set([
     ...KEYWORDS,
@@ -346,7 +356,8 @@ function printContext(graph: Graph, definitions: Map<string, NodeDefinition>): C
     definitions,
     groups,
     lengthUnit: LENGTH_UNITS[graph.meta?.unit ?? 'cm'] ?? LENGTH_UNITS.cm,
-    reserved
+    reserved,
+    names
   };
 }
 
@@ -797,6 +808,10 @@ class Printer {
     const labelOf = (binding: Binding) =>
       binding.frame === undefined ? undefined : frameLabels.get(binding.frame);
     const bound = order.map((node) => this.bindings.get(node.id)!).filter(Boolean);
+    for (const binding of bound) {
+      const kept = this.context.names?.(binding.node.id, this.group?.group.id);
+      if (kept && IDENTIFIER.test(kept) && !taken.has(kept)) binding.name = unique(kept);
+    }
     // first the frames name what they end in, then the rest is named
     const finals = new Set<number>();
     for (const binding of bound) {
@@ -807,6 +822,7 @@ class Printer {
         continue;
       }
       finals.add(frame!);
+      if (binding.name) continue;
       const noun = this.noun(node);
       binding.name = unique(
         taken.has(label) && singular(noun) === singular(label) ? noun : label

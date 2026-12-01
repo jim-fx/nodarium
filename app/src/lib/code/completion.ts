@@ -55,6 +55,8 @@ export function nodscriptCompletion(definitions: () => NodeDefinition[]) {
     for (const name of VALUES) options.push({ label: name, type: 'constant' });
     if (where.depth === 0) {
       for (const name of STATEMENT_KEYWORDS) options.push({ label: name, type: 'keyword' });
+    } else if (where.inBody) {
+      options.push({ label: 'let', type: 'keyword' });
     }
     return { from, options, validFor: /^[A-Za-z0-9_.]*$/ };
   };

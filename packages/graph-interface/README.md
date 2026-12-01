@@ -159,7 +159,7 @@ The colour is the one the link is drawn with; it also replaces the colour of a b
 
 `bind:this` gives the component with:
 
-- `manager`, the `GraphManager`: `serialize()` returns the graph as it is now, `load(graph)` opens another graph, `createNode()`, `createEdge()`, `removeNode()`, `undo()`, `redo()`, `settings` and `setSetting()` for the settings the nodes of the graph declare (`collectSettings()` reads them from definitions), `status` (`loading`, `idle`, `error`). It is an event emitter of `save`, `result` and `usage`.
+- `manager`, the `GraphManager`: `serialize()` returns the graph as it is now, `load(graph)` opens another graph, `setGraph(graph)` changes the open one into `graph` as one undo step (for another editor of the graph, like a text), `createNode()`, `createEdge()`, `removeNode()`, `undo()`, `redo()`, `settings` and `setSetting()` for the settings the nodes of the graph declare (`collectSettings()` reads them from definitions), `status` (`loading`, `idle`, `error`). It is an event emitter of `save`, `result` and `usage`.
 - `state`, the `GraphState` of the UI: selection, active node, camera. `state.centerNode()` frames the graph, the editor does it on its own only for nodes it placed. The camera of every graph id is kept in `localStorage`.
 - `keymap`, the shortcuts of the editor, to list them in a help.
 

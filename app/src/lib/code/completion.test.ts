@@ -77,6 +77,13 @@ describe('nodscript completion', () => {
     expect(labels(at('stem(le¦'))).not.toContain('let');
   });
 
+  it('offers let in the body of a frame or a group, not in meta or settings', () => {
+    expect(labels(at('frame "Stems" green {\n  l¦'))).toContain('let');
+    expect(labels(at('group G() -> (p: path) {\n  l¦'))).toContain('let');
+    expect(labels(at('frame "Stems" {\n  l¦'))).not.toContain('frame');
+    expect(labels(at('settings {\n  l¦'))).not.toContain('let');
+  });
+
   it('stays quiet in a comment, a string, a unit and without a word', () => {
     expect(at('// st¦')).toBeNull();
     expect(at('frame "st¦')).toBeNull();

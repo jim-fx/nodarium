@@ -1762,3 +1762,31 @@ describe('buildPending', () => {
     expect(manager.buildPending).toBe(false);
   });
 });
+
+describe('setGraph', () => {
+  it('changes the graph in one undo step and places the nodes without a position', () => {
+    const registry = createMockNodeRegistry([mockFloatOutputNode, mockFloatInputNode]);
+    const manager = new GraphManager(registry);
+    const a = manager.createNode({ type: 'test/node/output', position: [0, 0], props: {} });
+    const b = manager.createNode({ type: 'test/node/input', position: [40, 0], props: {} });
+    assert.isDefined(a);
+    assert.isDefined(b);
+    manager.createEdge(a, 0, b, 'value');
+    const before = manager.serialize();
+
+    const graph = manager.serialize();
+    graph.nodes[1].props = { value: 2 };
+    graph.nodes.push({ id: 7, type: 'test/node/output', props: {} });
+    graph.edges = [[7, 0, b.id, 'value']];
+    graph.nodes = graph.nodes.filter((n) => n.id !== a.id);
+    manager.setGraph(graph);
+
+    expect(manager.nodes.has(a.id)).toBe(false);
+    expect(manager.getNode(b.id)?.props).toEqual({ value: 2 });
+    expect(manager.getNode(7)?.position).toEqual([10, 0]);
+    expect(manager.edges.map((e) => [e[0].id, e[2].id])).toEqual([[7, b.id]]);
+
+    manager.undo();
+    expect(manager.serialize()).toEqual(before);
+  });
+});
