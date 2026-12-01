@@ -16,7 +16,7 @@ for (const diagnostic of compiled.diagnostics) {
 if (compiled.ok) await runtime.execute(compiled.graph, compiled.graph.settings);
 ```
 
-`compileGraph()` gives the graph also when the text has errors, what could be compiled of it, with `diagnostics`, a `sourceMap` from every node id to the range of the text it came from and `ok`. Once the text has no errors of its own, the graph is checked with `validateGraph()` of the runtime; those issues come with the range of the node they are about and the codes of `GraphIssueCode`, the mistakes of the text with those of `DiagnosticCode`. `{ validate: false }` leaves the check out. `isGraphText()` tells a text from JSON, `lineColumn()` turns an offset into a line and a column, and `fingerprint()` and `compareFingerprints()` compare two graphs by what they build, not by their ids.
+`compileGraph()` gives the graph also when the text has errors, what could be compiled of it, with `diagnostics`, a `sourceMap` from every node id to the range of the text it came from and `ok`. Once the text has no errors of its own, the graph is checked with `validateGraph()` of the runtime; those issues come with the range of the node they are about and the codes of `GraphIssueCode`, the mistakes of the text with those of `DiagnosticCode`. `{ validate: false }` leaves the check out. `isGraphText()` tells a text from JSON, `lineColumn()` turns an offset into a line and a column, and `fingerprint()` and `compareFingerprints()` compare two graphs by what they build, not by their ids. `nodeLines()` gives the line and hash of every node they compare, to match the nodes of two graphs.
 
 ```ts
 import { formatSource, printGraph } from '@nodarium/lang';

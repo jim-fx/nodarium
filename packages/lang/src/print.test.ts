@@ -157,6 +157,23 @@ describe('printGraph', () => {
     );
   });
 
+  it('drops props of inputs a node no longer has, they build nothing', () => {
+    const old = graph([
+      { id: 1, type: 'max/core/output' },
+      { id: 2, type: 'max/plantarium/to_geometry' },
+      { id: 3, type: 'max/plantarium/stem' },
+      { id: 4, type: 'max/plantarium/gravity', props: { depth: 1, mode: 1, elasticity: 0.5 } }
+    ], [[3, 0, 4, 'plant'], [4, 0, 2, 'input'], [2, 0, 1, 'input']]);
+    const text = printGraph(old, definitions);
+    expect(body(text)).toBe(
+      'let stems = stem() |> gravity(elasticity: 0.5)\noutput(to_geometry(stems))'
+    );
+    expect(compareFingerprints(
+      fingerprint(old, definitions),
+      fingerprint(compiled(text), definitions)
+    )).toEqual([]);
+  });
+
   it('keeps a node that leads nowhere', () => {
     const text = printGraph(
       graph([

@@ -158,4 +158,4 @@ The text is the graph without the editor: it holds what the graph builds, not ho
 - A length is written in the unit of the project, an angle in `deg` when that is exact and in `rad` otherwise; in a product the unit goes on one factor, a number when there is one. Colours are hex, options and flags are words.
 - The frames come in reading order, by the position of their nodes, then the bindings without a frame, then `output`.
 
-Compiling a printed graph builds the same (`fingerprint` doesn't change), with other ids and so other random values, and printing what it compiles to gives the same text again.
+Compiling a printed graph builds the same (`fingerprint` doesn't change), with other ids and so other random values, and printing what it compiles to gives the same text again. A prop of an input the node no longer has, left by an old version, is not printed; it builds nothing. `packages/cli/src/round-trips.test.ts` checks this for every template, migration fixture and test graph of the app, and builds both with the ids of the original to compare the results; graphs with groups are skipped until they can be printed.
