@@ -1,5 +1,8 @@
 import {
+  ANGLE_INPUTS,
   CURRENT_GRAPH_VERSION,
+  DEBUG_NODE,
+  debugNode,
   findNodes,
   FRAME_COLORS,
   type FrameColor,
@@ -13,6 +16,7 @@ import {
   inputAccepts,
   type NodeDefinition,
   type NodeInput,
+  RADIANS_VERSION,
   type SerializedNode
 } from '@nodarium/runtime';
 import type { CallExpr, Expr, Param, Program, Statement } from './ast';
@@ -52,6 +56,22 @@ const UNIT_VALUES: Record<Unit, { factor: number; dim: Dim; divide?: boolean }> 
 const CONSTANTS: Record<string, number> = { pi: Math.PI, tau: 2 * Math.PI, golden: 2.3998 };
 
 const MATH = 'max/core/math';
+const CURVE = 'max/core/curve';
+
+/** Helpers that expand to value nodes, with their arguments; docs/LANGUAGE.md "Helpers" */
+export const SUGAR: Record<string, string[]> = {
+  lerp: ['a', 'b', 't'],
+  clamp: ['x', 'min', 'max']
+};
+
+/** The curve a clamp reads its value through: a straight line, which holds x between 0 and 1 */
+export const CLAMP_CURVE = [0, 0, 1, 1];
+
+/** The definitions with the debug node, which the app and the runtime bring along */
+export function withDebugNode(definitions: Map<string, NodeDefinition>) {
+  if (definitions.has(DEBUG_NODE)) return definitions;
+  return new Map([...definitions, [DEBUG_NODE, debugNode as unknown as NodeDefinition]]);
+}
 const OPS = { '+': 0, '-': 1, '*': 2, '/': 3 } as const;
 
 /** Inputs of value nodes that pass a unit on to what the node gives: `random(4cm, 7cm)` is a length */
@@ -188,13 +208,17 @@ class Lowerer {
   private groups = new Map<string, GroupState>();
   private groupOfCall = new Map<NodeDefinition, GroupState>();
   private definitionMap: Map<string, NodeDefinition>;
+  private definitions: NodeDefinition[];
+  /** the graph version the text is written for */
+  private version = CURRENT_GRAPH_VERSION;
 
   private get bindings() {
     return this.scope.bindings;
   }
 
-  constructor(private definitions: NodeDefinition[], private diagnostics: Diagnostic[]) {
-    this.definitionMap = new Map(definitions.map((d) => [d.id as string, d]));
+  constructor(definitions: NodeDefinition[], private diagnostics: Diagnostic[]) {
+    this.definitionMap = withDebugNode(new Map(definitions.map((d) => [d.id as string, d])));
+    this.definitions = [...this.definitionMap.values()];
   }
 
   private error(code: DiagnosticCode, message: string, span: Span, suggestion?: string): Val {
@@ -210,15 +234,18 @@ class Lowerer {
 
   program(program: Program): Lowered {
     const version = program.version;
-    if (version && version.value !== CURRENT_GRAPH_VERSION) {
-      this.diagnostics.push({
-        severity: 'warning',
-        code: 'version',
-        message:
-          `the text is compiled with the nodes of version ${CURRENT_GRAPH_VERSION}, not ${version.value}; older texts aren't migrated yet`,
-        span: version.span,
-        suggestion: `nodarium ${CURRENT_GRAPH_VERSION}`
-      });
+    if (version) {
+      const { value, span } = version;
+      if (Number.isInteger(value) && value >= 0 && value <= CURRENT_GRAPH_VERSION) {
+        this.version = value;
+      } else {
+        this.error(
+          'version',
+          `there is no graph version ${value}, the versions go from 0 to ${CURRENT_GRAPH_VERSION}`,
+          span,
+          `nodarium ${CURRENT_GRAPH_VERSION}`
+        );
+      }
     }
     for (const statement of program.statements) {
       if (statement.kind === 'group') this.declareGroup(statement);
@@ -232,7 +259,7 @@ class Lowerer {
 
     const graph: Graph = {
       id: 0,
-      version: CURRENT_GRAPH_VERSION,
+      version: this.version,
       nodes: this.root.nodes,
       edges: this.root.edges,
       groups: [...this.groups.values()].map((g) => g.definition)
@@ -871,15 +898,139 @@ class Lowerer {
       const value = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
       return { kind: 'number', value, dim };
     }
+    const spans = expr.kind === 'binary' ? [expr.left.span, expr.right.span] : undefined;
+    return this.mathNode(op, left, right, expr.span, path, frame, dim, spans);
+  }
+
+  /** A math node of `left op right` that gives `dim`, also when both are numbers */
+  private mathNode(
+    op: '+' | '-' | '*' | '/',
+    left: Val,
+    right: Val,
+    span: Span,
+    path: string,
+    frame: FrameState | undefined,
+    dim: Dim,
+    spans = [span, span]
+  ): Val {
     const definition = this.definitionMap.get(MATH);
-    if (!definition) return this.error('unknown-node', `the catalog has no ${MATH}`, expr.span);
-    const node = this.addNode(MATH, path, expr.span, frame);
+    if (!definition) return this.error('unknown-node', `the catalog has no ${MATH}`, span);
+    const node = this.addNode(MATH, path, span, frame);
     node.props!.op_type = OPS[op];
-    for (const [key, value] of [['a', left], ['b', right]] as const) {
-      const span = expr.kind === 'binary' ? (key === 'a' ? expr.left : expr.right).span : expr.span;
-      this.assign(node, key, definition.inputs![key], value, span, true);
-    }
+    this.assign(node, 'a', definition.inputs!.a, left, spans[0], true);
+    this.assign(node, 'b', definition.inputs!.b, right, spans[1], true);
     return this.nodeVal(node, dim);
+  }
+
+  /**
+   * `lerp(a, b, t)` and `clamp(x, min, max)`, which expand to value nodes: lerp to
+   * `a + (b - a) * t`, clamp to a straight curve from min to max read at
+   * `(x - min) / (max - min)`. Their nodes have the name path of the helper and a word for each
+   * part; the printer finds them by their shape and writes the helper again, so the parts are
+   * made also where numbers could be folded.
+   */
+  private sugar(call: CallExpr, path: string, frame?: FrameState, piped?: Expr): Val {
+    const name = (call.callee as Extract<Expr, { kind: 'name' }>).name;
+    const keys = SUGAR[name];
+    const signature = `${name}(${keys.join(', ')})`;
+    const given = new Map<string, { value: Expr | Val; span: Span }>();
+    if (piped) given.set(keys[0], { value: piped, span: piped.span });
+    let next = 0;
+    for (const arg of call.args) {
+      let key = arg.name;
+      if (key === undefined) {
+        while (next < keys.length && given.has(keys[next])) next++;
+        if (next >= keys.length) {
+          this.error('too-many-arguments', `${signature} takes no more arguments`, arg.span);
+          continue;
+        }
+        key = keys[next++];
+      } else if (!keys.includes(key)) {
+        this.error(
+          'unknown-input',
+          `${signature} has no input ${key}${didYouMean(key, keys)}`,
+          arg.nameSpan ?? arg.span,
+          closest(key, keys)
+        );
+        continue;
+      }
+      this.take(given, key, { value: arg.value, span: arg.span }, name);
+    }
+    const missing = keys.filter((key) => !given.has(key));
+    if (missing.length) {
+      return this.error(
+        'missing-argument',
+        `${signature} needs ${missing.join(' and ')}`,
+        call.span
+      );
+    }
+    const math = this.definitionMap.get(MATH);
+    if (!math) return this.error('unknown-node', `the catalog has no ${MATH}`, call.span);
+    const values: Val[] = [];
+    for (const key of keys) {
+      const { value: expr, span } = given.get(key)!;
+      const value = this.expression(expr as Expr, `${path}.${key}`, frame);
+      if (value.kind === 'error') return value;
+      if (value.kind !== 'number' && value.kind !== 'node') {
+        return this.error(
+          'wrong-type',
+          `${name} ${key} takes a number, not ${describeVal(value)}`,
+          span
+        );
+      }
+      if (value.kind === 'node' && !inputAccepts(math.inputs!.a, value.type)) {
+        return this.error(
+          'wrong-type',
+          `${name} ${key} takes a number, ${shortName(value.definition.id)} gives ${value.type}`,
+          span
+        );
+      }
+      values.push(value);
+    }
+    const plain = values.every((v) => v.kind === 'number');
+    const number = (v: Val) => (v as Extract<Val, { kind: 'number' }>).value;
+    const { span } = call;
+    // every argument but the t of lerp has the unit of what the helper gives
+    const dims = new Set(values.slice(0, name === 'lerp' ? 2 : 3).map(valDim).filter(Boolean));
+    const dim = dims.size > 1 ? null : [...dims][0];
+    if (dim === null) return this.error('wrong-unit', `${name} mixes lengths and angles`, span);
+    if (name === 'lerp') {
+      const [a, b, t] = values;
+      if (valDim(t)) {
+        return this.error(
+          'wrong-unit',
+          'lerp t has no unit, it goes from 0 at a to 1 at b',
+          given.get('t')!.span
+        );
+      }
+      if (plain) {
+        return { kind: 'number', value: number(a) + (number(b) - number(a)) * number(t), dim };
+      }
+      const range = this.mathNode('-', b, a, span, `${path}.range`, frame, dim);
+      const step = this.mathNode('*', range, t, span, `${path}.step`, frame, dim);
+      return this.mathNode('+', a, step, span, path, frame, dim);
+    }
+    const [x, min, max] = values;
+    if (min.kind === 'number' && max.kind === 'number' && number(min) === number(max)) {
+      return this.error('wrong-type', 'clamp min and max are the same number', span);
+    }
+    if (plain) {
+      const [low, high] = [number(min), number(max)].sort((p, q) => p - q);
+      return { kind: 'number', value: Math.min(Math.max(number(x), low), high), dim };
+    }
+    const curve = this.definitionMap.get(CURVE);
+    if (!curve) return this.error('unknown-node', `the catalog has no ${CURVE}`, span);
+    const offset = this.mathNode('-', x, min, span, `${path}.offset`, frame, dim);
+    const range: Val = min.kind === 'number' && max.kind === 'number'
+      ? { kind: 'number', value: number(max) - number(min), dim }
+      : this.mathNode('-', max, min, span, `${path}.range`, frame, dim);
+    const value = this.mathNode('/', offset, range, span, `${path}.value`, frame, undefined);
+    const node = this.addNode(CURVE, path, span, frame);
+    node.props!.curve = [...CLAMP_CURVE];
+    this.assign(node, 'value', curve.inputs!.value, value, span, true);
+    this.assign(node, 'min', curve.inputs!.min, min, given.get('min')!.span, true);
+    this.assign(node, 'max', curve.inputs!.max, max, given.get('max')!.span, true);
+    return this.nodeVal(node, dim, curve);
   }
 
   /** The unit of `a op b`, null when it has none (a length times a length) */
@@ -973,6 +1124,13 @@ class Lowerer {
           path,
           frame
         );
+      }
+    }
+
+    if (call.callee.kind === 'name' && Object.hasOwn(SUGAR, call.callee.name)) {
+      const word = call.callee.name;
+      if (!this.bindings.has(word) && !this.groups.has(word)) {
+        return this.sugar(call, path, frame, piped);
       }
     }
 
@@ -1132,6 +1290,11 @@ class Lowerer {
     return this.expression(value, path, frame);
   }
 
+  /** The factor the migration to radians scales an input by, in a text from before it */
+  private oldAngle(node: SerializedNode, key: string): number | undefined {
+    return this.version < RADIANS_VERSION ? ANGLE_INPUTS[node.type]?.[key] : undefined;
+  }
+
   /** Sets an input to a value or links the node of the value into it */
   private assign(
     node: SerializedNode,
@@ -1160,6 +1323,14 @@ class Lowerer {
     }
     switch (value.kind) {
       case 'node': {
+        if (value.dim === 'angle' && this.oldAngle(node, key)) {
+          this.error(
+            'wrong-unit',
+            `in a text of version ${this.version} ${what} takes degrees as plain numbers, the migration to radians would convert a node with an angle unit twice; write the angles without a unit, or the text for version ${RADIANS_VERSION}`,
+            span
+          );
+          return;
+        }
         if (input.internal) {
           this.error('not-linkable', `${what} takes a value written on the node, not a node`, span);
           return;
@@ -1190,7 +1361,9 @@ class Lowerer {
       }
       case 'number':
         if (input.type === 'float' || input.type === 'seed') {
-          node.props![key] = value.value;
+          // the migration to radians converts the old degrees, so 45deg stays 45 degrees
+          const factor = value.dim === 'angle' ? this.oldAngle(node, key) : undefined;
+          node.props![key] = factor ? Number((value.value / factor).toPrecision(12)) : value.value;
           return;
         }
         if (input.type === 'integer' || input.type === 'select') {

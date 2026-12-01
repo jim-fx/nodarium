@@ -1,4 +1,4 @@
-import type { Graph } from '@nodarium/runtime';
+import { CURRENT_GRAPH_VERSION, type Graph } from '@nodarium/runtime';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,7 +6,8 @@ import {
   compileGraph,
   fingerprint,
   formatDiagnostic,
-  isGraphText
+  isGraphText,
+  printGraph
 } from './index';
 import { allDefinitions } from './lang-test-utils';
 
@@ -397,6 +398,173 @@ describe('compileGraph', () => {
       expect(messages('frame "F" {\n  group G() {}\n}')).toEqual([
         't:2:3: error syntax: a group is defined outside of every block'
       ]);
+    });
+  });
+
+  describe('the version header', () => {
+    it('migrates a text of an older version: angles before 14 were degrees', () => {
+      const old = stem('', 'nodarium 13').graph;
+      const text = (version: number, angle: string) =>
+        compile(
+          `nodarium ${version}\nlet s = stem() |> branch(angle: ${angle}, rotation: 10)\n`
+            + 'output(to_geometry(s))'
+        );
+      expect(old.version).toBe(CURRENT_GRAPH_VERSION);
+      const v13 = text(13, '30');
+      expect(v13.messages).toEqual([]);
+      expect(v13.graph.version).toBe(CURRENT_GRAPH_VERSION);
+      const branch = nodeOf(v13.graph, 'plantarium/branch');
+      expect(branch.props!.angle).toBeCloseTo(Math.PI / 6, 6);
+      expect(branch.props!.rotation).toBeCloseTo(Math.PI / 18, 6);
+      // a unit says what a value is in every version
+      const unit = nodeOf(text(13, '30deg').graph, 'plantarium/branch');
+      expect(unit.props!.angle).toBeCloseTo(Math.PI / 6, 6);
+      const today = nodeOf(text(CURRENT_GRAPH_VERSION, '30').graph, 'plantarium/branch');
+      expect(today.props!.angle).toBe(30);
+    });
+
+    it('runs the migrations whose effect lives in values: to_geometry bakes before 17', () => {
+      const bake = (version: number) =>
+        nodeOf(stem('', `nodarium ${version}`).graph, 'plantarium/to_geometry').props!.bake;
+      expect(bake(16)).toBe(1);
+      expect(bake(17)).toBeUndefined();
+    });
+
+    it('keeps the ids and the names of the nodes a migration leaves', () => {
+      const { graph, paths, sourceMap } = stem('length: 0.4', 'nodarium 16');
+      const node = nodeOf(graph, 'plantarium/stem');
+      expect(paths.get(node.id)).toBe('s');
+      expect(sourceMap.get(node.id)).toBeDefined();
+    });
+
+    it('refuses an angle node into an old angle input, the migration would convert it twice', () => {
+      expect(
+        compile(
+          'nodarium 13\nlet s = stem() |> branch(angle: random(10deg, 20deg))\noutput(to_geometry(s))'
+        ).messages
+      ).toEqual([
+        't:2:26: error wrong-unit: in a text of version 13 branch angle takes degrees as plain '
+        + 'numbers, the migration to radians would convert a node with an angle unit twice; write '
+        + 'the angles without a unit, or the text for version 14'
+      ]);
+    });
+
+    it('refuses a version that does not exist', () => {
+      expect(stem('', `nodarium ${CURRENT_GRAPH_VERSION + 1}`).messages).toEqual([
+        `t:1:10: error version: there is no graph version ${
+          CURRENT_GRAPH_VERSION + 1
+        }, the versions go from 0 to ${CURRENT_GRAPH_VERSION}`
+      ]);
+    });
+
+    it.each(['fern', 'daisy', 'porcini'])(
+      'compiles and migrates the text of the %s written for every older version',
+      (id) => {
+        const text = printGraph(template(id), definitions).replace(/^nodarium \d+/, '');
+        for (let version = 0; version < CURRENT_GRAPH_VERSION; version++) {
+          // before 14 an angle node with a unit is refused, the migration would scale it again
+          const errors = compile(`nodarium ${version}${text}`).diagnostics.filter((d) =>
+            d.severity === 'error' && !(version < 14 && d.code === 'wrong-unit')
+          );
+          expect(errors.map((d) => `${version}: ${d.message}`)).toEqual([]);
+        }
+      }
+    );
+  });
+
+  describe('helpers', () => {
+    const value = (expr: string) => compile(`output(to_geometry(stem(length: ${expr})))`);
+
+    it('expands lerp(a, b, t) to a + (b - a) * t, a made once', () => {
+      const { graph, paths, messages } = value('lerp(random(1cm, 2cm), 5cm, time)');
+      expect(messages).toEqual([]);
+      const named = new Map(graph.nodes.map((n) => [paths.get(n.id), n]));
+      const [add, step, range] = ['.length', '.length.step', '.length.range'].map((p) =>
+        named.get(`_output.input.input${p}`)!
+      );
+      expect([add, step, range].map((n) => n.props!.op_type)).toEqual([0, 2, 1]);
+      expect(range.props!.a).toBe(0.05);
+      const random = named.get('_output.input.input.length.a')!;
+      expect(random.type).toBe('max/core/random');
+      expect(linksInto(graph, add)).toEqual(['a<-random.0', 'b<-math.0']);
+      expect(linksInto(graph, range)).toEqual(['b<-random.0']);
+      expect(linksInto(graph, step)).toEqual(['a<-math.0', 'b<-time.0']);
+    });
+
+    it('expands clamp(x, min, max) to a straight curve read at (x - min) / (max - min)', () => {
+      const { graph, paths, messages } = value('clamp(time * 3cm, 1cm, 2cm)');
+      expect(messages).toEqual([]);
+      const curve = nodeOf(graph, 'core/curve');
+      expect(paths.get(curve.id)).toBe('_output.input.input.length');
+      expect(curve.props).toEqual({ curve: [0, 0, 1, 1], min: 0.01, max: 0.02 });
+      const divide = graph.nodes.find((n) => n.props?.op_type === 3)!;
+      expect(divide.props!.b).toBeCloseTo(0.01, 12);
+      expect(linksInto(graph, curve)).toEqual(['value<-math.0']);
+    });
+
+    it('folds a helper of numbers, and pipes into its first argument', () => {
+      expect(nodeOf(value('lerp(1, 3, 0.25)').graph, 'plantarium/stem').props!.length).toBe(1.5);
+      expect(nodeOf(value('clamp(5, 3, 1)').graph, 'plantarium/stem').props!.length).toBe(3);
+      const piped = value('time |> clamp(0.2, 0.8)');
+      expect(piped.messages).toEqual([]);
+      expect(nodeOf(piped.graph, 'core/curve').props).toMatchObject({ min: 0.2, max: 0.8 });
+    });
+
+    it('reports the mistakes of a helper', () => {
+      expect(value('lerp(1, 2)').messages).toEqual([
+        't:1:33: error missing-argument: lerp(a, b, t) needs t'
+      ]);
+      expect(value('lerp(1, 2, time, 4)').messages).toEqual([
+        't:1:50: error too-many-arguments: lerp(a, b, t) takes no more arguments'
+      ]);
+      expect(value('clamp(time, mni: 1, max: 2)').messages).toEqual([
+        't:1:45: error unknown-input: clamp(x, min, max) has no input mni, did you mean "min"?',
+        't:1:33: error missing-argument: clamp(x, min, max) needs min'
+      ]);
+      expect(value('lerp(1cm, 2deg, time)').messages).toEqual([
+        't:1:33: error wrong-unit: lerp mixes lengths and angles'
+      ]);
+      expect(value('lerp(1cm, 2cm, time * 1cm)').messages).toEqual([
+        't:1:48: error wrong-unit: lerp t has no unit, it goes from 0 at a to 1 at b'
+      ]);
+      expect(value('clamp(time, 1, 1)').messages).toEqual([
+        't:1:33: error wrong-type: clamp min and max are the same number'
+      ]);
+    });
+
+    it('lets a binding or a group take the name of a helper', () => {
+      const group = compile(
+        'group lerp() -> (p: path) {\n  return stem()\n}\noutput(to_geometry(lerp()))'
+      );
+      expect(group.messages).toEqual([]);
+    });
+  });
+
+  it('makes debug(x) a debug node', () => {
+    const { graph, messages } = compile(
+      'let s = stem()\ndebug(s |> gravity())\noutput(to_geometry(s))'
+    );
+    expect(messages).toEqual([]);
+    const debug = graph.nodes.find((n) => n.type === '__internal/node/debug')!;
+    expect(linksInto(graph, debug)).toEqual(['input<-gravity.0']);
+  });
+
+  describe('ambiguous names', () => {
+    const twoJoins = new Map(definitions);
+    twoJoins.set('max/myzel/join', {
+      ...definitions.get('max/plantarium/join')!,
+      id: 'max/myzel/join'
+    });
+
+    it('refuses a short name two collections have, with the qualified names as the fix', () => {
+      const text = 'output(to_geometry(join(stem(), stem())))';
+      const compiled = compileGraph(text, twoJoins);
+      expect(compiled.diagnostics.map((d) => formatDiagnostic('t', text, d))).toEqual([
+        't:1:20: error ambiguous-node: join is plantarium.join or myzel.join, write one of them'
+      ]);
+      expect(compiled.diagnostics[0].suggestion).toBe('plantarium.join');
+      const qualified = 'output(to_geometry(myzel.join(stem(), stem())))';
+      expect(compileGraph(qualified, twoJoins).diagnostics).toEqual([]);
     });
   });
 

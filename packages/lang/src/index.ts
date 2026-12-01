@@ -1,4 +1,10 @@
-import { type Graph, type NodeDefinition, validateGraph } from '@nodarium/runtime';
+import {
+  CURRENT_GRAPH_VERSION,
+  type Graph,
+  migrateGraph,
+  type NodeDefinition,
+  validateGraph
+} from '@nodarium/runtime';
 import type { Program } from './ast';
 import type { Diagnostic, Span } from './diagnostics';
 import { lower } from './lower';
@@ -62,7 +68,22 @@ export function compileGraph(
 ): Compiled {
   const diagnostics: Diagnostic[] = [];
   const program: Program = parse(text, diagnostics);
-  const { graph, sourceMap, paths } = lower(program, [...definitions.values()], diagnostics);
+  const lowered = lower(program, [...definitions.values()], diagnostics);
+  const { sourceMap, paths } = lowered;
+  let graph = lowered.graph;
+  // a text of an older version is that graph, the migrations turn it into one of today
+  if ((graph.version ?? CURRENT_GRAPH_VERSION) < CURRENT_GRAPH_VERSION) {
+    try {
+      graph = migrateGraph(graph);
+    } catch (error) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'version',
+        message: `the migration from version ${graph.version} failed: ${(error as Error).message}`,
+        span: program.version?.span ?? { start: 0, end: 0 }
+      });
+    }
+  }
   // the graph says more about the mistakes of the text only once the text has none of its own
   if (validate && !diagnostics.some((d) => d.severity === 'error')) {
     for (const issue of validateGraph(graph, definitions)) {

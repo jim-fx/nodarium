@@ -27,11 +27,13 @@ export {
   MAX_GRAPH_LINK_BYTES
 } from './graph-link';
 export {
+  ANGLE_INPUTS,
   CURRENT_GRAPH_VERSION,
   GraphVersionError,
   migrateGraph,
   type Migration,
-  MIGRATIONS
+  MIGRATIONS,
+  RADIANS_VERSION
 } from './graph-migrations';
 export { KEEP_INSTANCES, RELEASE_INSTANCES_OVER } from './instances';
 export { offsetPosition, type PlacedNode, placeNodes, type PlaceOptions } from './place-nodes';

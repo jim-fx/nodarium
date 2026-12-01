@@ -20,6 +20,10 @@ import { strandsTubeOnly } from './strands-tube-only';
 import { toGeometryBake } from './to-geometry-bake';
 
 export * from './helpers';
+export { ANGLE_INPUTS } from './radians';
+
+/** From this version on every angle is radians, before it the ANGLE_INPUTS took degrees or turns */
+export const RADIANS_VERSION = 14;
 
 const log = createLogger('graph-migrations');
 
@@ -149,7 +153,7 @@ export const MIGRATIONS: Migration[] = [
     migrate: membraneSkirts
   },
   {
-    version: 14,
+    version: RADIANS_VERSION,
     description:
       'every angle is in radians: the angles and rotations of branch, branch_from_points, trunk_kink, instance, instance_from_points and points_on_path, the opening of umbel, the fan of stem and the angles of leaf_growth took degrees, the amount of deform turns',
     migrate: radians

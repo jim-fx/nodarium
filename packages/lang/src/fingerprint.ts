@@ -9,6 +9,7 @@ import {
   type NodeInput
 } from '@nodarium/runtime';
 import { hashString53 } from '@nodarium/utils';
+import { withDebugNode } from './lower';
 
 const ALPHA = 'max/core/alpha';
 /** Nodes that read alpha when nothing is linked into their value */
@@ -64,7 +65,10 @@ class Lines {
   private groupLines = new Map<number, Line & { nodes: Map<number, Line> }>();
   private visiting = new Set<number>();
 
-  constructor(graph: Graph, private definitions: Map<string, NodeDefinition>) {
+  private definitions: Map<string, NodeDefinition>;
+
+  constructor(graph: Graph, definitions: Map<string, NodeDefinition>) {
+    this.definitions = withDebugNode(definitions);
     this.groups = new Map();
     for (const group of graph.groups ?? []) {
       if (!this.groups.has(group.id)) this.groups.set(group.id, group);

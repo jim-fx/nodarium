@@ -1,5 +1,6 @@
 import {
   CURRENT_GRAPH_VERSION,
+  DEBUG_NODE,
   findNodes,
   type Frame,
   getOutputLabel,
@@ -19,7 +20,7 @@ import type { Arg, CallExpr, Entry, Expr, Param, Program, Statement } from './as
 import type { Span } from './diagnostics';
 import { formatProgram } from './format';
 import type { Unit } from './lexer';
-import { GROUP_TYPES, groupLabel } from './lower';
+import { CLAMP_CURVE, GROUP_TYPES, groupLabel, SUGAR, withDebugNode } from './lower';
 
 export type PrintOptions = {
   /** the column the lines are kept within, 100 by default */
@@ -52,6 +53,7 @@ const VALUE_NODES = new Set([
 const WORD_NODES = new Set(['max/core/time', 'max/core/alpha', 'max/plantarium/path_info']);
 
 const ALPHA = 'max/core/alpha';
+const MATH = 'max/core/math';
 const READS_ALPHA = new Set(['max/core/curve', 'max/core/wave']);
 const OUTPUT = 'max/core/output';
 const TO_GEOMETRY = 'max/plantarium/to_geometry';
@@ -82,7 +84,8 @@ const KEYWORDS = [
   'golden',
   'time',
   'alpha',
-  'path'
+  'path',
+  ...Object.keys(SUGAR)
 ];
 
 /** What the generator at the head of a chain makes */
@@ -103,6 +106,11 @@ const NOUNS: Record<string, string> = {
 /** A node that ends its level: the output of the graph or of a group */
 function isEnd(node: SerializedNode) {
   return node.type === OUTPUT || node.type === GROUP_OUTPUT;
+}
+
+/** A node written as a statement of its own, like the output: `debug(stems)` */
+function isStatement(node: SerializedNode) {
+  return node.type === OUTPUT || node.type === DEBUG_NODE;
 }
 
 function shortName(type: string) {
@@ -274,7 +282,7 @@ export function printGraph(
   options: PrintOptions = {}
 ): string {
   const migrated = migrateGraph(graph);
-  const context = printContext(migrated, definitions);
+  const context = printContext(migrated, withDebugNode(definitions));
   const root = new Printer(migrated, context);
   const program: Program = {
     version: { value: CURRENT_GRAPH_VERSION, span: SPAN },
@@ -480,8 +488,11 @@ class Printer {
   /** The input of `reader` that `a |> reader(…)` feeds, when the link from `source` is that one */
   private pipes(source: SerializedNode, output: number, reader: SerializedNode, key: string) {
     if (VALUE_NODES.has(reader.type) || VALUE_NODES.has(source.type)) return false;
-    // output(to_geometry(plant)) ends a graph, not a chain
-    if (reader.type === OUTPUT || reader.type === TO_GEOMETRY || reader.type === GROUP_OUTPUT) {
+    // output(to_geometry(plant)) and debug(plant) end a graph, not a chain
+    if (
+      reader.type === OUTPUT || reader.type === TO_GEOMETRY || reader.type === GROUP_OUTPUT
+      || reader.type === DEBUG_NODE
+    ) {
       return false;
     }
     const type = this.outputType(source, output);
@@ -524,7 +535,10 @@ class Printer {
    */
   private needsBinding(node: SerializedNode) {
     const uses = this.uses.get(node.id) ?? [];
-    if (isEnd(node) || node.type === GROUP_INPUT || (this.isWord(node) && uses.length)) {
+    if (
+      isEnd(node) || node.type === DEBUG_NODE || node.type === GROUP_INPUT
+      || (this.isWord(node) && uses.length)
+    ) {
       return false;
     }
     if (!this.inline(node)) return true;
@@ -557,7 +571,7 @@ class Printer {
     this.name(order);
 
     const statementOf = (node: SerializedNode): Statement => {
-      if (node.type === OUTPUT) return { kind: 'expr', value: this.nodeExpr(node), span: SPAN };
+      if (isStatement(node)) return { kind: 'expr', value: this.nodeExpr(node), span: SPAN };
       if (node.type === GROUP_OUTPUT) return this.return(node);
       const binding = this.bindings.get(node.id)!;
       return {
@@ -569,11 +583,14 @@ class Printer {
       };
     };
 
+    // a debug node stands in the frame it is in, the output after every frame
+    const frameOfStatement = (node: SerializedNode) =>
+      node.type === DEBUG_NODE ? this.frameKey(node) : this.bindings.get(node.id)?.frame;
     const statements: Statement[] = [];
     for (const frame of this.frameOrder()) {
-      const body = order.filter((n) => this.bindings.get(n.id)?.frame === frame.id).map(
-        statementOf
-      );
+      const body = order.filter((n) =>
+        (this.bindings.has(n.id) || n.type === DEBUG_NODE) && frameOfStatement(n) === frame.id
+      ).map(statementOf);
       if (!body.length) continue;
       this.string(frame.label, 'the label of a frame');
       statements.push({ kind: 'frame', label: frame.label, color: frame.color, body, span: SPAN });
@@ -581,6 +598,11 @@ class Printer {
     for (const node of order) {
       const binding = this.bindings.get(node.id);
       if (binding && binding.frame === undefined) statements.push(statementOf(node));
+    }
+    for (const node of order) {
+      if (node.type === DEBUG_NODE && this.frameKey(node) === undefined) {
+        statements.push(statementOf(node));
+      }
     }
     for (const node of order) if (node.type === OUTPUT) statements.push(statementOf(node));
     if (this.group?.group.outputs?.length) {
@@ -717,7 +739,7 @@ class Printer {
         const link = this.linked(node, key);
         if (link) visit(this.byId.get(link[0])!);
       }
-      if (isEnd(node) || this.bindings.has(node.id)) order.push(node);
+      if (isEnd(node) || node.type === DEBUG_NODE || this.bindings.has(node.id)) order.push(node);
     };
     for (const node of nodes) if (isEnd(node)) visit(node);
     const ends = nodes.filter((n) => !seen.has(n.id) && !this.uses.has(n.id));
@@ -868,6 +890,8 @@ class Printer {
     const parts = type.split('/');
     const all = [...this.definitions.values()];
     for (let k = 1; k <= parts.length; k++) {
+      // lerp and clamp are helpers, a node of that name is written with its collection
+      if (k === 1 && Object.hasOwn(SUGAR, parts.at(-1)!)) continue;
       const found = findNodes(all, parts.slice(-k).join('/'));
       if (found.length === 1 && found[0].id === type) {
         return parts.slice(-k).slice(1).reduce((e, part) => field(e, part), name(parts.at(-k)!));
@@ -1073,6 +1097,8 @@ class Printer {
         }
         break;
       case 'max/core/math': {
+        const lerp = this.lerp(node, dims);
+        if (lerp) return lerp;
         const op = OPS[Number(this.prop(node, 'op_type'))];
         if (op && (this.linked(node, 'a') || this.linked(node, 'b'))) {
           const b = this.input(node, 'b', dims.b);
@@ -1091,6 +1117,8 @@ class Printer {
           ...this.args(node, inputDims, new Set(['min', 'max']))
         ]);
       case 'max/core/curve': {
+        const clamp = this.clamp(node, dims);
+        if (clamp) return clamp;
         const args: Arg[] = [];
         const input = this.definition(node).inputs!.curve;
         if (this.written(node, 'curve', input)) {
@@ -1150,6 +1178,72 @@ class Printer {
     }
     const callExpr = call(this.calleeOf(node), args);
     return piped ? { kind: 'pipe', value: piped, call: callExpr, span: SPAN } : callExpr;
+  }
+
+  /**
+   * The math node of `op` linked into `key` of `node`, when it is written nowhere else: a part of
+   * a helper
+   */
+  private part(node: SerializedNode, key: string, op: (typeof OPS)[number]) {
+    const link = this.linked(node, key);
+    if (!link || link[1] !== 0) return undefined;
+    const source = this.byId.get(link[0])!;
+    if (source.type !== MATH || OPS[Number(this.prop(source, 'op_type'))] !== op) return undefined;
+    return this.bindings.has(source.id) || !this.inline(source) ? undefined : source;
+  }
+
+  /** Whether two inputs get the same: a link from the same output, or the same value */
+  private same(a: SerializedNode, aKey: string, b: SerializedNode, bKey: string) {
+    const fromA = this.linked(a, aKey);
+    const fromB = this.linked(b, bKey);
+    if (fromA || fromB) return !!fromA && !!fromB && fromA[0] === fromB[0] && fromA[1] === fromB[1];
+    return round10(Number(this.prop(a, aKey))) === round10(Number(this.prop(b, bKey)));
+  }
+
+  /** `a + (b - a) * t` as `lerp(a, b, t)`, the shape the helper compiles to */
+  private lerp(node: SerializedNode, dims: Record<string, Dim>): Expr | undefined {
+    if (OPS[Number(this.prop(node, 'op_type'))] !== '+') return undefined;
+    const step = this.part(node, 'b', '*');
+    const range = step && this.part(step, 'a', '-');
+    if (!step || !range || !this.same(range, 'b', node, 'a')) return undefined;
+    // of numbers alone the helper compiles to a number
+    const linked = [[node, 'a'], [range, 'a'], [step, 'b']] as const;
+    if (!linked.some(([n, key]) => this.linked(n, key))) return undefined;
+    return call(name('lerp'), [
+      arg(this.input(node, 'a', dims.a)),
+      arg(this.input(range, 'a', dims.a)),
+      arg(this.input(step, 'b', undefined))
+    ]);
+  }
+
+  /** A straight curve read at `(x - min) / (max - min)` as `clamp(x, min, max)` */
+  private clamp(node: SerializedNode, dims: Record<string, Dim>): Expr | undefined {
+    const curve = this.definition(node).inputs!.curve;
+    if (!sameValue(this.prop(node, 'curve'), CLAMP_CURVE, curve)) return undefined;
+    const value = this.part(node, 'value', '/');
+    const offset = value && this.part(value, 'a', '-');
+    if (!value || !offset || !this.same(offset, 'b', node, 'min')) return undefined;
+    const range = this.part(value, 'b', '-');
+    if (range) {
+      if (!this.same(range, 'a', node, 'max') || !this.same(range, 'b', node, 'min')) {
+        return undefined;
+      }
+    } else {
+      if (this.linked(value, 'b') || this.linked(node, 'min') || this.linked(node, 'max')) {
+        return undefined;
+      }
+      const [min, max] = [Number(this.prop(node, 'min')), Number(this.prop(node, 'max'))];
+      if (min === max || round10(Number(this.prop(value, 'b'))) !== round10(max - min)) {
+        return undefined;
+      }
+    }
+    const linked = [[offset, 'a'], [node, 'min'], [node, 'max']] as const;
+    if (!linked.some(([n, key]) => this.linked(n, key))) return undefined;
+    return call(name('clamp'), [
+      arg(this.input(offset, 'a', dims.min)),
+      arg(this.input(node, 'min', dims.min)),
+      arg(this.input(node, 'max', dims.max))
+    ]);
   }
 
   /** The inputs written without their name, in the order of the node */
