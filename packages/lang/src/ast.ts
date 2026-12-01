@@ -19,9 +19,36 @@ export type CallExpr = Extract<Expr, { kind: 'call' }>;
 
 export type Arg = { name?: string; nameSpan?: Span; value: Expr; span: Span };
 
+/** A parameter of a group: an input of the group node */
+export type Param = {
+  name: string;
+  type: string;
+  typeSpan: Span;
+  value?: Expr;
+  min?: Expr;
+  max?: Expr;
+  /** the `//` lines right above the parameter, joined by spaces */
+  description?: string;
+  span: Span;
+};
+
+/** An output of a group */
+export type GroupResult = { name: string; type: string; typeSpan: Span; span: Span };
+
 export type Statement =
   | { kind: 'let'; names: { name: string; span: Span }[]; tuple: boolean; value: Expr; span: Span }
   | { kind: 'expr'; value: Expr; span: Span }
+  | {
+    kind: 'group';
+    name: string;
+    nameSpan: Span;
+    params: Param[];
+    results: GroupResult[];
+    body: Statement[];
+    span: Span;
+  }
+  /** the outputs of the group it stands in, in the order of its results */
+  | { kind: 'return'; values: Expr[]; span: Span }
   | {
     kind: 'frame';
     label: string;

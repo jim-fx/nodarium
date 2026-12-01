@@ -30,7 +30,7 @@ In this repository it is `pnpm nodarium` in the root, with the nodes of `app/sta
 | `render <graph...>`            | front, side and top view in one PNG, `<out>/<name>.png`, and a line with its size                                                                       |
 | `format <graph...> [--check]`  | places the nodes without a position in columns, like loading the graph does, and writes them into the file                                              |
 | `link <graph...> [--base url]` | prints a link that opens the graph in the app as a new project, `https://nodes.max-richter.dev` by default                                              |
-| `print <graph>`                | the graph as Nodscript text, `--write file.nds` into a new file; a graph with groups can't be printed yet                                               |
+| `print <graph>`                | the graph as Nodscript text, its groups included, `--write file.nds` into a new file                                                                    |
 | `fmt <file.nds...>`            | formats a text, `--write` rewrites the file, `--check` exits with 1 when it isn't formatted                                                             |
 | `compile <file.nds>`           | the JSON graph of a text, `--write file.json` into a new file                                                                                           |
 | `docs [topic]`                 | the guides that come with the package, see [Docs](#docs); a list of them without a topic                                                                |

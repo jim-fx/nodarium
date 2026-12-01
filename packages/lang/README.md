@@ -25,7 +25,7 @@ const text = printGraph(graph, definitions); // a graph as text; compiling it bu
 const { text: formatted, ok } = formatSource(text); // any text in the one style, comments kept
 ```
 
-`printGraph()` throws a `PrintError` for a graph it can't hold yet, one with groups. `formatSource()` gives a text with a syntax error back as it is, with its `diagnostics` and `ok: false`.
+`printGraph()` throws a `PrintError` for a graph the text can't hold, like one with a node the catalog doesn't have or a group node of a group the graph doesn't have. `formatSource()` gives a text with a syntax error back as it is, with its `diagnostics` and `ok: false`.
 
 ## License
 

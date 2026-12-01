@@ -11,7 +11,13 @@ export {
   lineColumn,
   type Span
 } from './diagnostics';
-export { compareFingerprints, type Fingerprint, fingerprint, nodeLines } from './fingerprint';
+export {
+  compareFingerprints,
+  type Fingerprint,
+  fingerprint,
+  groupLines,
+  nodeLines
+} from './fingerprint';
 export { formatNumber, formatProgram, formatSource, type Formatted } from './format';
 export { parse };
 export { PrintError, printGraph, type PrintOptions } from './print';

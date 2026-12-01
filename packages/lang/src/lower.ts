@@ -6,12 +6,16 @@ import {
   getOutputLabel,
   getOutputType,
   type Graph,
+  GROUP_INPUT,
+  GROUP_INSTANCE,
+  GROUP_OUTPUT,
+  type GroupDefinition,
   inputAccepts,
   type NodeDefinition,
   type NodeInput,
   type SerializedNode
 } from '@nodarium/runtime';
-import type { CallExpr, Expr, Program, Statement } from './ast';
+import type { CallExpr, Expr, Param, Program, Statement } from './ast';
 import {
   closest,
   type Diagnostic,
@@ -92,6 +96,71 @@ type Binding = {
 
 type FrameState = { id: number; label: string; color?: FrameColor; nodes: number[] };
 
+type GroupStatement = Extract<Statement, { kind: 'group' }>;
+
+/** The types a parameter or a result of a group can have, `any` is the `*` of the graph */
+export const GROUP_TYPES = [
+  'float',
+  'integer',
+  'boolean',
+  'color',
+  'vec3',
+  'curve',
+  'shape',
+  'seed',
+  'geometry',
+  'path',
+  'points',
+  'force',
+  'pattern',
+  'any'
+];
+
+type GroupState = {
+  statement: GroupStatement;
+  definition: GroupDefinition;
+  /** the group node as a call sees it: the inputs of the group, the outputs named by its results */
+  call: NodeDefinition;
+  /** the Group Input node as the parameters see it, an output per parameter */
+  input: NodeDefinition;
+  inputId?: number;
+  outputId?: number;
+};
+
+/** The graph or a group: what its statements make and the names they see */
+type Scope = {
+  nodes: SerializedNode[];
+  edges: Graph['edges'];
+  bindings: Map<string, Binding>;
+  frames: FrameState[];
+  anonymous: Map<string, number>;
+  group?: GroupState;
+};
+
+function newScope(group?: GroupState): Scope {
+  return {
+    nodes: [],
+    edges: [],
+    bindings: new Map(),
+    frames: [],
+    anonymous: new Map(),
+    ...(group && { group })
+  };
+}
+
+/** The label of an input or an output from its name: `length_open` is "Length open" */
+function labelOf(name: string) {
+  const words = name.replace(/_+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The name of a group from its name in the text: `BirchLeaf` is "Birch leaf" */
+export function groupLabel(name: string) {
+  const words = name.replace(/_+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').trim();
+  return words.charAt(0).toUpperCase()
+    + words.slice(1).replace(/ ([A-Z])(?![A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`);
+}
+
 export type Lowered = {
   graph: Graph;
   /** the text each node came from */
@@ -110,15 +179,19 @@ export function lower(
 }
 
 class Lowerer {
-  private nodes: SerializedNode[] = [];
-  private edges: Graph['edges'] = [];
   private usedIds = new Set<number>();
+  private usedGroupIds = new Set<number>();
   private sourceMap = new Map<number, Span>();
   private paths = new Map<number, string>();
-  private bindings = new Map<string, Binding>();
-  private frames: FrameState[] = [];
-  private anonymous = new Map<string, number>();
+  private root = newScope();
+  private scope = this.root;
+  private groups = new Map<string, GroupState>();
+  private groupOfCall = new Map<NodeDefinition, GroupState>();
   private definitionMap: Map<string, NodeDefinition>;
+
+  private get bindings() {
+    return this.scope.bindings;
+  }
 
   constructor(private definitions: NodeDefinition[], private diagnostics: Diagnostic[]) {
     this.definitionMap = new Map(definitions.map((d) => [d.id as string, d]));
@@ -147,29 +220,258 @@ class Lowerer {
         suggestion: `nodarium ${CURRENT_GRAPH_VERSION}`
       });
     }
-    for (const statement of program.statements) this.declare(statement);
-    for (const statement of program.statements) this.statement(statement);
+    for (const statement of program.statements) {
+      if (statement.kind === 'group') this.declareGroup(statement);
+      else this.declare(statement);
+    }
+    for (const statement of program.statements) {
+      if (statement.kind === 'group') this.group(statement);
+      else this.statement(statement);
+    }
+    this.checkGroupCycles();
 
     const graph: Graph = {
       id: 0,
       version: CURRENT_GRAPH_VERSION,
-      nodes: this.nodes,
-      edges: this.edges,
-      groups: []
+      nodes: this.root.nodes,
+      edges: this.root.edges,
+      groups: [...this.groups.values()].map((g) => g.definition)
     };
     const meta = this.meta(program);
     if (meta) graph.meta = meta;
     const settings = this.settings(program);
     if (settings) graph.settings = settings;
-    if (this.frames.length) {
-      graph.frames = this.frames.map(({ id, label, color, nodes }) => ({
-        id,
-        label,
-        ...(color && { color }),
-        nodes
-      }));
-    }
+    const frames = frameList(this.root);
+    if (frames) graph.frames = frames;
     return { graph, sourceMap: this.sourceMap, paths: this.paths };
+  }
+
+  // ---- groups
+
+  /** The head of a group: its inputs and outputs, which calls before its body need */
+  private declareGroup(statement: GroupStatement) {
+    const { name } = statement;
+    if (this.groups.has(name)) {
+      this.error(
+        'duplicate-binding',
+        `there are two groups ${name}, rename one`,
+        statement.nameSpan
+      );
+      return;
+    }
+    const inputs: NonNullable<GroupDefinition['inputs']> = {};
+    for (const param of statement.params) {
+      if (Object.hasOwn(inputs, param.name)) {
+        this.error('duplicate-binding', `${name} has two parameters ${param.name}`, param.span);
+        continue;
+      }
+      const input = this.groupInput(name, param);
+      if (input) inputs[param.name] = input;
+    }
+    const outputs: NonNullable<GroupDefinition['outputs']> = statement.results.map((result) => ({
+      type: this.groupType(result.type, result.typeSpan) ?? '*',
+      label: labelOf(result.name)
+    }));
+    let id = hashPath(`(group)${name}`);
+    while (this.usedGroupIds.has(id)) id++;
+    this.usedGroupIds.add(id);
+    const definition: GroupDefinition = {
+      id,
+      name: groupLabel(name),
+      nodes: [],
+      edges: [],
+      inputs,
+      outputs
+    };
+    const node = (outs: NodeDefinition['outputs']) =>
+      ({ id: `group/${name}`, inputs, outputs: outs }) as unknown as NodeDefinition;
+    const group: GroupState = {
+      statement,
+      definition,
+      call: node(outputs.map((o, i) => ({ type: o.type, label: statement.results[i].name }))),
+      input: node(Object.entries(inputs).map(([key, input]) => ({ type: input.type, label: key })))
+    };
+    this.groups.set(name, group);
+    this.groupOfCall.set(group.call, group);
+  }
+
+  private groupType(type: string, span: Span) {
+    if (GROUP_TYPES.includes(type)) return type === 'any' ? '*' : type;
+    this.error(
+      'wrong-type',
+      `there is no type ${type}, the types are ${GROUP_TYPES.join(', ')}${
+        didYouMean(type, GROUP_TYPES)
+      }`,
+      span,
+      closest(type, GROUP_TYPES)
+    );
+    return undefined;
+  }
+
+  /** The input of a group a parameter stands for, its unit from the values written on it */
+  private groupInput(group: string, param: Param): NodeInput | undefined {
+    const type = this.groupType(param.type, param.typeSpan);
+    if (!type) return undefined;
+    const written: ['value' | 'min' | 'max', Expr][] = [];
+    if (param.value) written.push(['value', param.value]);
+    if (param.min && param.max) written.push(['min', param.min], ['max', param.max]);
+    let dim: Dim;
+    const values: ['value' | 'min' | 'max', Val, Span][] = [];
+    for (const [key, expr] of written) {
+      if (!isConstant(expr)) {
+        this.error(
+          'not-linkable',
+          `the ${key === 'value' ? 'default' : key} of ${param.name} is a value, not a node`,
+          expr.span
+        );
+        continue;
+      }
+      const val = this.expression(expr, '', undefined);
+      if (val.kind === 'error') continue;
+      const valueDim = valDim(val);
+      if (valueDim && dim && valueDim !== dim) {
+        this.error('wrong-unit', `${param.name} mixes lengths and angles`, expr.span);
+        continue;
+      }
+      dim ??= valueDim;
+      values.push([key, val, expr.span]);
+    }
+    // only numbers have a unit, a unit on another value is reported where it is written
+    if (type !== 'float' && type !== 'vec3') dim = undefined;
+    const unit = dim === 'length' ? 'm' : dim === 'angle' ? 'rad' : undefined;
+    const input: Record<string, unknown> = {
+      type,
+      label: labelOf(param.name),
+      ...(param.description && { description: param.description }),
+      ...(unit && { unit })
+    };
+    const holder: SerializedNode = { id: 0, type: group as SerializedNode['type'], props: {} };
+    for (const [key, val, span] of values) {
+      const target = key === 'value'
+        ? { type, unit }
+        : { type: type === 'integer' ? type : 'float', unit };
+      this.assign(holder, param.name, target as NodeInput, val, span, false);
+      const value = holder.props![param.name];
+      delete holder.props![param.name];
+      if (value === undefined) continue;
+      input[key] = type === 'boolean' && key === 'value' ? value === 1 : value;
+    }
+    return input as NodeInput;
+  }
+
+  /** The body of a group: its nodes between its Group Input and its Group Output node */
+  private group(statement: GroupStatement) {
+    const group = this.groups.get(statement.name);
+    if (group?.statement !== statement) return;
+    const outer = this.scope;
+    const scope = newScope(group);
+    this.scope = scope;
+    group.inputId = this.addNode(GROUP_INPUT, '(input)', statement.nameSpan).id;
+    group.outputId = this.addNode(GROUP_OUTPUT, '(output)', statement.nameSpan).id;
+    for (const inner of statement.body) this.declare(inner);
+    for (const param of statement.params) {
+      const binding = scope.bindings.get(param.name);
+      if (binding) {
+        this.error(
+          'duplicate-binding',
+          `${param.name} is a parameter of ${statement.name}, rename the binding`,
+          binding.span
+        );
+      }
+    }
+    for (const inner of statement.body) this.statement(inner);
+    if (!returnsOf(statement.body).length && statement.results.length) {
+      this.error(
+        'return',
+        `${statement.name} returns nothing, end it with return (${
+          statement.results.map((r) => r.name).join(', ')
+        })`,
+        statement.nameSpan
+      );
+    }
+    group.definition.nodes = scope.nodes;
+    group.definition.edges = scope.edges;
+    const frames = frameList(scope);
+    if (frames) group.definition.frames = frames;
+    this.scope = outer;
+  }
+
+  private return(statement: Extract<Statement, { kind: 'return' }>, frame?: FrameState) {
+    const group = this.scope.group;
+    if (!group) {
+      this.error('return', 'return stands only in a group', statement.span);
+      return;
+    }
+    const { name, results, body } = group.statement;
+    if (returnsOf(body)[0] !== statement) {
+      this.error('return', `${name} returns twice`, statement.span);
+      return;
+    }
+    if (statement.values.length !== results.length) {
+      this.error(
+        'return',
+        `${name} has ${results.length} result${results.length === 1 ? '' : 's'} (${
+          results.map((r) => r.name).join(', ')
+        }), the return gives ${statement.values.length}`,
+        statement.span
+      );
+      return;
+    }
+    statement.values.forEach((expr, i) => {
+      const result = results[i];
+      const path = results.length === 1 ? 'return' : `return.${i}`;
+      const value = this.expression(expr, path, frame);
+      if (value.kind === 'error') return;
+      if (value.kind !== 'node') {
+        this.error('return', `the result ${result.name} is the output of a node`, expr.span);
+        return;
+      }
+      const type = group.definition.outputs![i].type;
+      if (!inputAccepts({ type }, value.type)) {
+        this.error(
+          'wrong-type',
+          `the result ${result.name} is a ${type}, ${
+            shortName(value.definition.id)
+          } gives ${value.type}`,
+          expr.span
+        );
+        return;
+      }
+      this.scope.edges.push([value.id, value.output, group.outputId!, `out_${i}`]);
+    });
+  }
+
+  /** A group used inside itself never ends, the runtime refuses it */
+  private checkGroupCycles() {
+    const byId = new Map([...this.groups.values()].map((g) => [g.definition.id, g]));
+    const done = new Set<number>();
+    const onPath = new Set<number>();
+    const cycles = (group: GroupState): boolean => {
+      const { id } = group.definition;
+      if (onPath.has(id)) return true;
+      if (done.has(id)) return false;
+      onPath.add(id);
+      for (const node of group.definition.nodes) {
+        const inner = node.type === GROUP_INSTANCE
+          ? byId.get(node.props!.groupId as number)
+          : undefined;
+        if (inner && cycles(inner)) return true;
+      }
+      onPath.delete(id);
+      done.add(id);
+      return false;
+    };
+    for (const group of this.groups.values()) {
+      onPath.clear();
+      if (cycles(group)) {
+        this.error(
+          'cycle',
+          `${group.statement.name} is used inside itself, a group can't hold itself`,
+          group.statement.nameSpan
+        );
+        return;
+      }
+    }
   }
 
   private meta(program: Program) {
@@ -216,12 +518,12 @@ class Lowerer {
         }
       }
       const state: FrameState = {
-        id: this.frames.length + 1,
+        id: this.scope.frames.length + 1,
         label: statement.label,
         color,
         nodes: []
       };
-      this.frames.push(state);
+      this.scope.frames.push(state);
       frameOf.set(statement, state);
       for (const inner of statement.body) this.declare(inner, state);
       return;
@@ -241,6 +543,10 @@ class Lowerer {
     if (statement.kind === 'frame') {
       const state = frameOf.get(statement)!;
       for (const inner of statement.body) this.statement(inner, state);
+    } else if (statement.kind === 'return') {
+      this.return(statement, frame);
+    } else if (statement.kind === 'group') {
+      this.error('syntax', 'a group is defined outside of every block', statement.nameSpan);
     } else if (statement.kind === 'let') {
       for (const { name } of statement.names) {
         const binding = this.bindings.get(name);
@@ -248,8 +554,8 @@ class Lowerer {
       }
     } else {
       const base = `_${callName(statement.value) ?? 'value'}`;
-      const count = (this.anonymous.get(base) ?? 0) + 1;
-      this.anonymous.set(base, count);
+      const count = (this.scope.anonymous.get(base) ?? 0) + 1;
+      this.scope.anonymous.set(base, count);
       this.expression(statement.value, count === 1 ? base : `${base}#${count}`, frame);
     }
   }
@@ -297,20 +603,29 @@ class Lowerer {
     return { ...value, output: index, type: getOutputType(outputs[index])! };
   }
 
+  /**
+   * A node with the id of its name path. Inside a group the path starts with the name of the
+   * group, and no id is taken twice in the whole graph, the groups' nodes included.
+   */
   private addNode(type: string, path: string, span: Span, frame?: FrameState): SerializedNode {
-    let id = hashPath(path);
+    const group = this.scope.group;
+    const fullPath = group ? `${group.statement.name}/${path}` : path;
+    let id = hashPath(fullPath);
     while (this.usedIds.has(id)) id++;
     this.usedIds.add(id);
     const node: SerializedNode = { id, type: type as SerializedNode['type'], props: {} };
-    this.nodes.push(node);
+    this.scope.nodes.push(node);
     this.sourceMap.set(id, span);
-    this.paths.set(id, path);
+    this.paths.set(id, fullPath);
     frame?.nodes.push(id);
     return node;
   }
 
-  private nodeVal(node: SerializedNode, dim: Dim = undefined): Val {
-    const definition = this.definitionMap.get(node.type)!;
+  private nodeVal(
+    node: SerializedNode,
+    dim: Dim = undefined,
+    definition = this.definitionMap.get(node.type)!
+  ): Val {
     return {
       kind: 'node',
       id: node.id,
@@ -406,9 +721,29 @@ class Lowerer {
     return { kind: 'list', values, dim };
   }
 
+  /**
+   * The output of the Group Input node a parameter of the group around stands for. It has no
+   * unit: groups scale an angle into a strength or divide by a radius, which a unit would refuse.
+   */
+  private param(name: string): Val | undefined {
+    const group = this.scope.group;
+    const inputs = group?.definition.inputs ?? {};
+    if (group?.inputId === undefined || !Object.hasOwn(inputs, name)) return undefined;
+    return {
+      kind: 'node',
+      id: group.inputId,
+      output: Object.keys(inputs).indexOf(name),
+      type: inputs[name].type,
+      dim: undefined,
+      definition: group.input
+    };
+  }
+
   private name(expr: Extract<Expr, { kind: 'name' }>, path: string, frame?: FrameState): Val {
     const binding = this.bindings.get(expr.name);
     if (binding) return this.binding(binding, expr.span);
+    const param = this.param(expr.name);
+    if (param) return param;
     if (expr.name in CONSTANTS) {
       return { kind: 'number', value: CONSTANTS[expr.name], dim: undefined };
     }
@@ -432,7 +767,13 @@ class Lowerer {
         `${expr.name}()`
       );
     }
-    const names = [...this.bindings.keys(), ...Object.keys(CONSTANTS), 'time', 'alpha'];
+    const names = [
+      ...this.bindings.keys(),
+      ...Object.keys(this.scope.group?.definition.inputs ?? {}),
+      ...Object.keys(CONSTANTS),
+      'time',
+      'alpha'
+    ];
     return this.error(
       'unknown-name',
       `there is no ${expr.name}, no let binds it${didYouMean(expr.name, names)}`,
@@ -463,7 +804,7 @@ class Lowerer {
 
   private field(expr: Extract<Expr, { kind: 'field' }>, path: string, frame?: FrameState): Val {
     const target = expr.target;
-    if (target.kind === 'name' && !this.bindings.has(target.name)) {
+    if (target.kind === 'name' && !this.bindings.has(target.name) && !this.param(target.name)) {
       const selector = target.name === 'path'
         ? { type: 'max/plantarium/path_info', input: 'info' }
         : target.name === 'alpha'
@@ -595,6 +936,8 @@ class Lowerer {
       );
       return undefined;
     }
+    const group = this.groups.get(name);
+    if (group) return group.call;
     const found = findNodes(this.definitions, name);
     if (found.length === 1) return found[0];
     const written = name.replace(/\//g, '.');
@@ -700,7 +1043,9 @@ class Lowerer {
       this.take(assigned, arg.name, { value: arg.value, span: arg.span }, name);
     }
 
-    const node = this.addNode(definition.id, path, call.span, frame);
+    const group = this.groupOfCall.get(definition);
+    const node = this.addNode(group ? GROUP_INSTANCE : definition.id, path, call.span, frame);
+    if (group) node.props!.groupId = group.definition.id;
     let dim: Dim;
     let mixed = false;
     const unitInputs = UNIT_INPUTS[definition.id] ?? [];
@@ -719,7 +1064,7 @@ class Lowerer {
         dim = valueDim;
       }
     }
-    return mixed ? ERROR : this.nodeVal(node, dim);
+    return mixed ? ERROR : this.nodeVal(node, dim, definition);
   }
 
   /** Whether an expression is a value written on a node, not a node: a number, list or color */
@@ -840,7 +1185,7 @@ class Lowerer {
           );
           return;
         }
-        this.edges.push([value.id, value.output, node.id, key]);
+        this.scope.edges.push([value.id, value.output, node.id, key]);
         return;
       }
       case 'number':
@@ -914,6 +1259,50 @@ class Lowerer {
 }
 
 const frameOf = new WeakMap<Statement, FrameState>();
+
+function frameList(scope: Scope) {
+  if (!scope.frames.length) return undefined;
+  return scope.frames.map(({ id, label, color, nodes }) => ({
+    id,
+    label,
+    ...(color && { color }),
+    nodes
+  }));
+}
+
+/** The return statements of a group, also those inside its frames */
+function returnsOf(body: Statement[]): Extract<Statement, { kind: 'return' }>[] {
+  return body.flatMap((statement) =>
+    statement.kind === 'return'
+      ? [statement]
+      : statement.kind === 'frame'
+      ? returnsOf(statement.body)
+      : []
+  );
+}
+
+/** Whether an expression is a value written as it is, which a parameter can have as its default */
+function isConstant(expr: Expr): boolean {
+  switch (expr.kind) {
+    case 'number':
+    case 'color':
+    case 'string':
+      return true;
+    case 'list':
+      return expr.items.every(isConstant);
+    case 'name':
+      return expr.name in CONSTANTS || expr.name === 'true' || expr.name === 'false';
+    case 'negate':
+      return isConstant(expr.value);
+    case 'binary':
+      return isConstant(expr.left) && isConstant(expr.right);
+    case 'call':
+      return expr.callee.kind === 'name' && expr.callee.name === 'vec3' && expr.args.length === 3
+        && expr.args.every((a) => !a.name && isPlainNumber(a.value));
+    default:
+      return false;
+  }
+}
 
 function isExpr(value: Expr | Val): value is Expr {
   return 'span' in value;

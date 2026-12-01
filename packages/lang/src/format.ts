@@ -1,4 +1,4 @@
-import type { Arg, CallExpr, Entry, Expr, Program, Statement } from './ast';
+import type { Arg, CallExpr, Entry, Expr, Param, Program, Statement } from './ast';
 import type { Diagnostic } from './diagnostics';
 import { parse } from './parser';
 
@@ -161,11 +161,10 @@ class Formatter {
       const text = this.statement(statement, indent);
       const trailing = this.trailing(statement.span.end);
       if (previous) {
+        const block = top && (isBlock(previous.statement) || isBlock(statement));
         const blank = this.source
-          ? this.blankBetween(previous.statement.span.end, statement.span.start)
-            || (top && (previous.statement.kind === 'frame' || statement.kind === 'frame'))
-          : top && (previous.statement.kind === 'frame' || statement.kind === 'frame')
-            || previous.text.includes('\n') || text.includes('\n');
+          ? this.blankBetween(previous.statement.span.end, statement.span.start) || block
+          : block || previous.text.includes('\n') || text.includes('\n');
         if (blank) out += '\n';
       }
       out += `${lead}${text}${trailing}\n`;
@@ -189,7 +188,72 @@ class Formatter {
       }
       case 'expr':
         return indent + this.expr(statement.value, indent, indent.length);
+      case 'return':
+        return this.return(statement, indent);
+      case 'group':
+        return this.group(statement, indent);
     }
+  }
+
+  private return(statement: Extract<Statement, { kind: 'return' }>, indent: string) {
+    const { values } = statement;
+    if (values.length === 1) {
+      const prefix = `${indent}return `;
+      return prefix + this.expr(values[0], indent, prefix.length);
+    }
+    const flat = `${indent}return (${values.map((v) => this.flat(v)).join(', ')})`;
+    if (flat.length <= this.width && !this.hasComment(statement.span.start, statement.span.end)) {
+      return flat;
+    }
+    const inner = indent + INDENT;
+    const lines = values.map((value) => {
+      const lead = this.leading(value.span.start, inner);
+      return `${lead}${inner}${this.expr(value, inner, inner.length, 1)},${
+        this.trailing(value.span.end)
+      }\n`;
+    });
+    return `${indent}return (\n${lines.join('')}${
+      this.leading(statement.span.end, inner)
+    }${indent})`;
+  }
+
+  private group(statement: Extract<Statement, { kind: 'group' }>, indent: string) {
+    const inner = indent + INDENT;
+    const results = statement.results.length
+      ? ` -> (${statement.results.map((r) => `${r.name}: ${r.type}`).join(', ')})`
+      : '';
+    const params = statement.params.map((p) => this.param(p));
+    const head = `${indent}group ${statement.name}(`;
+    const flat = `${head}${params.join(', ')})${results} {`;
+    const end = statement.params.at(-1)?.span.end ?? statement.nameSpan.end;
+    const described = statement.params.some((p) => p.description);
+    const fits = flat.length <= this.width
+      && !this.hasComment(statement.nameSpan.start, end)
+      && (this.source ? true : !described);
+    let out: string;
+    if (fits) out = flat;
+    else {
+      const lines = statement.params.map((param, i) => {
+        // printed text has no source, its descriptions become the comments
+        const lead = this.source
+          ? this.leading(param.span.start, inner)
+          : param.description
+          ? commentLines(param.description, inner, this.width)
+          : '';
+        return `${lead}${inner}${params[i]},${this.trailing(param.span.end)}\n`;
+      });
+      out = `${head}\n${lines.join('')}${indent})${results} {`;
+    }
+    const body = this.statements(statement.body, inner, false);
+    const rest = this.leading(statement.span.end, inner);
+    return `${out}\n${body}${rest}${indent}}`;
+  }
+
+  private param(param: Param) {
+    let text = `${param.name}: ${param.type}`;
+    if (param.value) text += ` = ${this.flat(param.value)}`;
+    if (param.min && param.max) text += ` in ${this.flat(param.min)}..${this.flat(param.max)}`;
+    return text;
   }
 
   // ---- expressions
@@ -381,6 +445,24 @@ class Formatter {
     lines.push(line);
     return `[${lines.join(`\n${align}`)}]`;
   }
+}
+
+function isBlock(statement: Statement) {
+  return statement.kind === 'frame' || statement.kind === 'group';
+}
+
+/** A text as `//` lines within the width, the words split at single spaces */
+function commentLines(text: string, indent: string, width: number) {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line && indent.length + 3 + line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines.map((l) => `${indent}// ${l}\n`).join('');
 }
 
 function operandStrength(expr: Expr) {

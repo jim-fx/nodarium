@@ -18,6 +18,7 @@ export type DiagnosticCode =
   | 'duplicate-binding'
   | 'cycle'
   | 'unknown-output'
+  | 'return'
   | 'version';
 
 /** A mistake in the text, with the range it is about */

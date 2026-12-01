@@ -94,6 +94,40 @@ describe('formatSource', () => {
       .toBe('let a = 1\n\nlet b = 2\nlet c = 3\n\nframe "F" {\n  let d = 4\n}\n\nlet e = 5\n');
   });
 
+  it('writes a group on one line when it fits, one parameter per line with its comment when not', () => {
+    expect(fmt('group G( a:float=1 in 0..1 , p :path)->( out:path ){\nreturn p|>gravity( )\n}'))
+      .toBe(
+        'group G(a: float = 1 in 0..1, p: path) -> (out: path) {\n'
+          + '  return p |> gravity()\n'
+          + '}\n'
+      );
+    const text = 'group G(\n'
+      + '  // how old\n'
+      + '  a: float = 1 in 0..1, // the age\n'
+      + '  p: path,\n'
+      + ') -> (out: path, rest: path) {\n'
+      + '  return (p |> gravity(), p)\n'
+      + '}\n';
+    expect(fmt(text)).toBe(text);
+    expect(
+      fmt(
+        'group G(a: float = 1, b: float = 2) -> (x: path, y: path) {\n  return (stem(), stem())\n}',
+        22
+      )
+    )
+      .toBe(
+        'group G(\n'
+          + '  a: float = 1,\n'
+          + '  b: float = 2,\n'
+          + ') -> (x: path, y: path) {\n'
+          + '  return (\n'
+          + '    stem(),\n'
+          + '    stem(),\n'
+          + '  )\n'
+          + '}\n'
+      );
+  });
+
   it('wraps a long list of points after its bracket', () => {
     expect(fmt('let l = shape([50,100, 45.04,94, 42.56,84, 45.66,74, 41.32,64, 50,0])', 50)).toBe(
       'let l = shape([50,100, 45.04,94, 42.56,84,\n'
