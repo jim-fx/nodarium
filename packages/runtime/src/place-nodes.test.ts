@@ -42,6 +42,43 @@ describe('placeNodes', () => {
     expect(result.nodes.map((node) => node.position)).toEqual([[70, 50], [70, 75], [100, 50]]);
   });
 
+  it('puts a new node among placed ones left of the node it feeds, below what is there', () => {
+    const result = placeNodes(
+      graph(
+        [
+          { id: 1, type: 'a/b/stem', position: [-30, 0] },
+          { id: 2, type: 'a/b/float', position: [-60, 0] },
+          { id: 3, type: 'a/b/output', position: [0, 0] },
+          { id: 4, type: 'a/b/float' },
+          { id: 5, type: 'a/b/random' }
+        ],
+        [[2, 0, 1, 'length'], [1, 0, 3, 'input'], [4, 0, 1, 'thickness'], [5, 0, 4, 'value']]
+      ),
+      { height: () => 20 }
+    );
+    expect(result.nodes.map((node) => node.position)).toEqual([
+      [-30, 0],
+      [-60, 0],
+      [0, 0],
+      [-60, 25],
+      [-90, 25]
+    ]);
+  });
+
+  it('puts a new node that feeds nothing right of what it reads', () => {
+    const result = placeNodes(
+      graph(
+        [
+          { id: 1, type: 'a/b/stem' },
+          { id: 2, type: 'a/b/to_geometry', position: [0, 0] },
+          { id: 3, type: 'a/b/output' }
+        ],
+        [[1, 0, 2, 'plant'], [2, 0, 3, 'input']]
+      )
+    );
+    expect(result.nodes.map((node) => node.position)).toEqual([[-30, 0], [0, 0], [30, 0]]);
+  });
+
   it('places the nodes of the groups and leaves the graph it was given alone', () => {
     const input = graph([{ id: 1, type: 'a/b/output', position: [0, 0] }]);
     input.groups = [{ id: 5, nodes: [{ id: 1, type: 'a/b/float' }], edges: [] }];
