@@ -140,6 +140,7 @@ describe('printGraph', () => {
       + '  let a = stem(length: random(1, 2) * time)\n'
       + '  let b = a |> branch(length: 1cm)\n'
       + '  let c = a |> noise()\n'
+      + '  debug(b)\n'
       + '}\n'
       + 'output(to_geometry(join(b, c)))';
     const result = compileGraph(text, definitions);
@@ -148,7 +149,8 @@ describe('printGraph', () => {
     for (const [id, path] of kept) if (path === 'c') kept.set(id, 'stem');
     const printed = printGraph(result.graph, definitions, { names: (id) => kept.get(id) });
     const names = [...printed.matchAll(/let ([a-z_0-9]+)/g)].map((m) => m[1]);
-    expect(names).toEqual(['a', 'b', 'frond_stems']);
+    expect(names).toEqual(['a', 'b', 'fronds']);
+    expect(printed).toContain('debug(b)');
   });
 
   it('prints the frames in reading order, then the free nodes, then the output', () => {
