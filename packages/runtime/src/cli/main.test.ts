@@ -119,6 +119,30 @@ describe('nodarium', () => {
     expect(json.issues[0].suggestion).toBe('length');
   });
 
+  it('checks, runs and renders a graph written as text, its mistakes at their line', async () => {
+    const text = 'nodarium 19\nlet stems = stem(length: 50cm, thickness: 2cm)\n'
+      + '  |> noise(strength: 0.01)\noutput(to_geometry(stems))\n';
+    const plant = join(dir, 'plant.nds');
+    await writeFile(plant, text);
+    expect(await run('check', plant)).toMatchObject({ code: 0, out: 'plant: no issues' });
+    const summary = JSON.parse((await run('run', plant, '--json')).out);
+    expect(summary.height).toBeCloseTo(0.5, 1);
+    const printed = JSON.parse((await run('run', plant, '--print-graph')).out);
+    expect(printed.nodes.map((n: { type: string }) => n.type).sort()).toEqual([
+      'max/core/output',
+      'max/plantarium/noise',
+      'max/plantarium/stem',
+      'max/plantarium/to_geometry'
+    ]);
+
+    await writeFile(plant, text.replace('strength', 'strenght'));
+    const { code, out } = await run('check', plant);
+    expect(code).toBe(1);
+    expect(out).toBe(
+      'plant:3:12: error unknown-input: noise has no input strenght, did you mean "strength"?'
+    );
+  });
+
   it('runs a graph without positions and prints its size', async () => {
     const graph = await file('hand.json', handWritten);
     const { code, out } = await run('run', graph, '--json', '--timings');
@@ -307,6 +331,7 @@ describe('nodarium', () => {
     expect(list.code).toBe(0);
     expect(list.out.split('\n').map((line) => line.split(' ')[0])).toEqual([
       'graphs',
+      'language',
       'plant-templates',
       'core',
       'plantarium',
@@ -511,6 +536,14 @@ describe('nodarium', () => {
     it('reads a graph from stdin', async () => {
       vi.spyOn(process, 'stdin', 'get').mockReturnValue(
         Readable.from([Buffer.from(JSON.stringify(handWritten))]) as unknown as typeof process.stdin
+      );
+      expect(await inRoot('check', '-')).toMatchObject({ code: 0, out: 'stdin: no issues' });
+    });
+
+    it('reads a graph written as text from stdin', async () => {
+      const text = '// a stem\nnodarium 19\noutput(to_geometry(stem()))\n';
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(
+        Readable.from([Buffer.from(text)]) as unknown as typeof process.stdin
       );
       expect(await inRoot('check', '-')).toMatchObject({ code: 0, out: 'stdin: no issues' });
     });

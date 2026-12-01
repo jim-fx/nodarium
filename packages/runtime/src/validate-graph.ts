@@ -20,6 +20,7 @@ import {
 } from '@nodarium/types';
 import { debugNode } from './debug-node';
 import { CURRENT_GRAPH_VERSION, migrateGraph } from './graph-migrations';
+import type { DiagnosticCode } from './lang/diagnostics';
 
 export type GraphIssueCode =
   | 'unknown-node-type'
@@ -46,7 +47,8 @@ export type GraphIssueCode =
 export type GraphIssue = {
   /** a graph with an error doesn't build what it says, one with a warning does */
   severity: 'error' | 'warning';
-  code: GraphIssueCode;
+  /** what validateGraph finds, or a mistake of the text of a graph written in the language */
+  code: GraphIssueCode | DiagnosticCode;
   /** like `noise#2 has no input "strenght", did you mean "strength"?` */
   message: string;
   /** the node the issue is about, inside the group `groupId` if that is set */
@@ -58,6 +60,9 @@ export type GraphIssue = {
   edge?: SerializedEdge;
   /** what to write instead: a name, a node type or a value */
   suggestion?: string;
+  /** where in the text of a graph written in the language, counted from 1 */
+  line?: number;
+  column?: number;
 };
 
 const OUTPUT = 'max/core/output';

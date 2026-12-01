@@ -28,7 +28,7 @@ pnpm bootstrap --reuse-nodes   # in a worktree: copies app/static/nodes from the
 
 `pnpm qa` runs `pnpm lint`, `pnpm format:check`, `pnpm check` and `pnpm test:unit`, about 25 s in all. The unit tests alone take about 1 s for the runtime, 6 s for the app and 7 s for `packages/ui`, whose component tests run in a headless Firefox (once: `pnpm -C packages/ui exec playwright install firefox`). CI (`.gitea/workflows/release.yaml`, on every push and pull request) runs the same steps, then builds the app with `pnpm build` and runs the Playwright test (`pnpm test:e2e`). On every push, `.gitea/workflows/benchmark.yaml` also runs `pnpm -C app bench` (about 45 s on a desktop) and stores the numbers in the repository `max/nodarium-benchmarks`.
 
-To look at a graph without a browser, use `pnpm nodarium` in the root (`packages/runtime/src/cli.ts`, the `nodarium` command of `@nodarium/runtime`). It takes a template id, the path of a graph or project file, or `-` for stdin, prints JSON with `--json` and exits with 1 on an error:
+To look at a graph without a browser, use `pnpm nodarium` in the root (`packages/runtime/src/cli.ts`, the `nodarium` command of `@nodarium/runtime`). It takes a template id, the path of a graph or project file, a graph written as text (`.nds`, [docs/LANGUAGE.md](docs/LANGUAGE.md)), or `-` for stdin, prints JSON with `--json` and exits with 1 on an error:
 
 ```bash
 pnpm nodarium nodes                  # every node: its signature and the first sentence of its description
@@ -62,6 +62,7 @@ To measure: `pnpm -C app bench` runs whole graphs (the six of CI, or the templat
 ## Where the knowledge is
 
 - `docs/GRAPHS.md`: how to write a graph by hand
+- `docs/LANGUAGE.md`: a graph as text, the `.nds` files every command takes; the compiler is `packages/runtime/src/lang`
 - `docs/ARCHITECTURE.md`: nodes and their systems (core, plantarium, myzel), the runtime, migrations, how the app is put together, the key types
 - `docs/ABI.md`: how the runtime and a node's wasm talk to each other
 - `docs/NODE_DEFINITION.md` and `docs/DEVELOPING_NODES.md`: writing a node

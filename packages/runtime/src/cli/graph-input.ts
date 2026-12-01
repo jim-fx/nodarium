@@ -5,6 +5,7 @@ import { basename, resolve } from 'node:path';
 // the package itself, so the bundle of the command line reads the templates of dist/templates
 import { loadTemplate, templates, unlistedTemplates } from '@nodarium/runtime/templates';
 import { decodeGraph, graphLinkData } from '../graph-link';
+import { compileGraph, isGraphText, lineColumn, withNames } from '../lang';
 import { parseProjectFile } from '../project-file';
 import { type GraphIssue, validateGraph } from '../validate-graph';
 
@@ -17,8 +18,10 @@ export type GraphSource = {
   name: string;
   /** the file it was read from */
   file?: string;
-  /** the parsed JSON: a project file or a bare graph */
+  /** the parsed JSON: a project file or a bare graph, the compiled graph of a text */
   json: unknown;
+  /** the text of a graph written in the language (docs/LANGUAGE.md), compiled by checkSource */
+  text?: string;
 };
 
 async function readStdin() {
@@ -70,13 +73,21 @@ export async function readGraphSource(
   target: string,
   resolvePath: (path: string) => string = resolve
 ): Promise<GraphSource> {
-  if (target === '-') return { name: 'stdin', json: parseJson(await readStdin(), 'stdin') };
+  if (target === '-') {
+    const input = await readStdin();
+    if (isGraphText(input)) return { name: 'stdin', json: undefined, text: input };
+    return { name: 'stdin', json: parseJson(input, 'stdin') };
+  }
   const linked = await linkSource(target);
   if (linked) return linked;
   const file = resolvePath(target);
   if (existsSync(file)) {
+    const content = await readFile(file, 'utf8');
+    if (file.endsWith('.nds') || isGraphText(content)) {
+      return { name: basename(file).replace(/\.nds$/, ''), file, json: undefined, text: content };
+    }
     const name = basename(file).replace(/(\.nodarium)?\.json$/, '');
-    return { name, file, json: parseJson(await readFile(file, 'utf8'), target) };
+    return { name, file, json: parseJson(content, target) };
   }
   return templateSource(target, `there is no file ${target} and no template of that id`);
 }
@@ -87,6 +98,7 @@ export async function readGraphSource(
  */
 export async function graphSourceOf(graph: unknown): Promise<GraphSource> {
   if (typeof graph !== 'string') return { name: graphName(graph) ?? 'graph', json: graph };
+  if (isGraphText(graph)) return { name: 'graph', json: undefined, text: graph };
   if (/^\s*[[{]/.test(graph)) {
     const json = parseJson(graph, 'the graph');
     return { name: graphName(json) ?? 'graph', json };
@@ -203,6 +215,43 @@ export function valuesAsNumbers(written: unknown, definitions: Map<string, NodeD
       }
     }
   }
+}
+
+/**
+ * Checks a graph source like {@link checkGraph}. A text is compiled first, its graph becomes the
+ * `json` of the source, and every issue gets the line and column of the text it is about.
+ * `beforeCheck` changes the graph as it is written before it is checked, like `--set` does.
+ */
+export function checkSource(
+  source: GraphSource,
+  definitions: Map<string, NodeDefinition>,
+  beforeCheck?: (json: unknown) => void
+): CheckedGraph {
+  if (source.text === undefined) {
+    beforeCheck?.(source.json);
+    return checkGraph(source.json, definitions);
+  }
+  const text = source.text;
+  const compiled = compileGraph(text, definitions, { validate: false });
+  const at = (offset: number) => {
+    const { line, column } = lineColumn(text, offset);
+    return { line, column };
+  };
+  const issues: GraphIssue[] = compiled.diagnostics.map(({ span, ...diagnostic }) => ({
+    ...diagnostic,
+    ...at(span.start)
+  }));
+  if (!compiled.ok) return { issues, ok: false };
+  source.json = compiled.graph;
+  beforeCheck?.(source.json);
+  const checked = checkGraph(source.json, definitions);
+  for (const issue of checked.issues) {
+    const span = (issue.nodeId !== undefined && compiled.sourceMap.get(issue.nodeId))
+      || (issue.edge && compiled.sourceMap.get(issue.edge[2]));
+    if (span) Object.assign(issue, at(span.start));
+    issue.message = withNames(issue.message, compiled.paths);
+  }
+  return { ...checked, issues: [...issues, ...checked.issues] };
 }
 
 /**

@@ -1,0 +1,312 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`parse > binds * tighter than +, and |> looser than both 1`] = `
+{
+  "diagnostics": [],
+  "program": {
+    "meta": [],
+    "settings": [],
+    "statements": [
+      {
+        "kind": "let",
+        "names": [
+          {
+            "name": "x",
+          },
+        ],
+        "tuple": false,
+        "value": {
+          "call": {
+            "args": [],
+            "callee": {
+              "kind": "name",
+              "name": "g",
+            },
+            "kind": "call",
+          },
+          "kind": "pipe",
+          "value": {
+            "call": {
+              "args": [
+                {
+                  "value": {
+                    "kind": "number",
+                    "value": 1,
+                  },
+                },
+                {
+                  "name": "k",
+                  "value": {
+                    "kind": "number",
+                    "value": 2,
+                  },
+                },
+              ],
+              "callee": {
+                "kind": "name",
+                "name": "f",
+              },
+              "kind": "call",
+            },
+            "kind": "pipe",
+            "value": {
+              "kind": "binary",
+              "left": {
+                "kind": "name",
+                "name": "a",
+              },
+              "op": "+",
+              "right": {
+                "kind": "binary",
+                "left": {
+                  "kind": "name",
+                  "name": "b",
+                },
+                "op": "*",
+                "right": {
+                  "kind": "negate",
+                  "value": {
+                    "kind": "name",
+                    "name": "c",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`parse > reads the header, meta, settings, frames and bindings 1`] = `
+{
+  "diagnostics": [],
+  "program": {
+    "meta": [
+      {
+        "key": "title",
+        "value": {
+          "kind": "string",
+          "value": "Daisy",
+        },
+      },
+      {
+        "key": "unit",
+        "value": {
+          "kind": "name",
+          "name": "cm",
+        },
+      },
+    ],
+    "settings": [
+      {
+        "key": "time.t",
+        "value": {
+          "kind": "number",
+          "value": 1,
+        },
+      },
+      {
+        "key": "resolution.curve",
+        "value": {
+          "kind": "number",
+          "value": 24,
+        },
+      },
+    ],
+    "statements": [
+      {
+        "body": [
+          {
+            "kind": "let",
+            "names": [
+              {
+                "name": "stems",
+              },
+              {
+                "name": "points",
+              },
+            ],
+            "tuple": true,
+            "value": {
+              "args": [
+                {
+                  "value": {
+                    "args": [
+                      {
+                        "name": "length",
+                        "value": {
+                          "kind": "number",
+                          "unit": "cm",
+                          "value": 40,
+                        },
+                      },
+                    ],
+                    "callee": {
+                      "kind": "name",
+                      "name": "stem",
+                    },
+                    "kind": "call",
+                  },
+                },
+              ],
+              "callee": {
+                "kind": "name",
+                "name": "trunk_kink",
+              },
+              "kind": "call",
+            },
+          },
+        ],
+        "color": "brown",
+        "kind": "frame",
+        "label": "Stems",
+      },
+      {
+        "kind": "expr",
+        "value": {
+          "args": [
+            {
+              "value": {
+                "args": [
+                  {
+                    "value": {
+                      "kind": "name",
+                      "name": "stems",
+                    },
+                  },
+                ],
+                "callee": {
+                  "kind": "name",
+                  "name": "to_geometry",
+                },
+                "kind": "call",
+              },
+            },
+          ],
+          "callee": {
+            "kind": "name",
+            "name": "output",
+          },
+          "kind": "call",
+        },
+      },
+    ],
+    "version": {
+      "value": 19,
+    },
+  },
+}
+`;
+
+exports[`parse > reads units, colors, lists, fields and qualified names 1`] = `
+{
+  "diagnostics": [],
+  "program": {
+    "meta": [],
+    "settings": [],
+    "statements": [
+      {
+        "kind": "let",
+        "names": [
+          {
+            "name": "x",
+          },
+        ],
+        "tuple": false,
+        "value": {
+          "args": [
+            {
+              "value": {
+                "kind": "binary",
+                "left": {
+                  "field": "length",
+                  "kind": "field",
+                  "target": {
+                    "kind": "name",
+                    "name": "path",
+                  },
+                },
+                "op": "*",
+                "right": {
+                  "kind": "number",
+                  "unit": "mm",
+                  "value": 2.5,
+                },
+              },
+            },
+            {
+              "value": {
+                "hex": "58802E",
+                "kind": "color",
+              },
+            },
+            {
+              "value": {
+                "items": [
+                  {
+                    "kind": "number",
+                    "value": 0,
+                  },
+                  {
+                    "kind": "number",
+                    "value": 0,
+                  },
+                  {
+                    "kind": "number",
+                    "value": 1,
+                  },
+                  {
+                    "kind": "number",
+                    "value": 1,
+                  },
+                ],
+                "kind": "list",
+              },
+            },
+            {
+              "value": {
+                "field": "points",
+                "kind": "field",
+                "target": {
+                  "args": [
+                    {
+                      "value": {
+                        "kind": "number",
+                        "value": 1,
+                      },
+                    },
+                  ],
+                  "callee": {
+                    "kind": "name",
+                    "name": "node",
+                  },
+                  "kind": "call",
+                },
+              },
+            },
+            {
+              "value": {
+                "kind": "number",
+                "unit": "turn",
+                "value": 0.001,
+              },
+            },
+          ],
+          "callee": {
+            "field": "join",
+            "kind": "field",
+            "target": {
+              "kind": "name",
+              "name": "plantarium",
+            },
+          },
+          "kind": "call",
+        },
+      },
+    ],
+  },
+}
+`;

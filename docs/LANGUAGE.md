@@ -1,0 +1,138 @@
+# Nodscript (draft)
+
+**Status: compiling works, printing a graph as text and groups don't yet.** The plan is in [GRAPH_LANGUAGE_PLAN.md](../GRAPH_LANGUAGE_PLAN.md). `packages/runtime/src/lang/examples` holds the fern, the daisy and the Arnica as text; each compiles to the graph of its template.
+
+Nodscript is a text form of a Nodarium graph, written to be easy for a person or an LLM to write and to read. A `.nds` file compiles to the same JSON graph that [GRAPHS.md](./GRAPHS.md) describes, and every graph will print as a `.nds` file. Compiling is exact. Printing loses what the text doesn't hold (see "What the text doesn't hold" below).
+
+Every command of `nodarium` takes a `.nds` file, or text that starts with `nodarium <version>` on stdin; so does every tool of `nodarium mcp` that takes a graph:
+
+```bash
+pnpm nodarium check plant.nds          # the mistakes, as plant:12:5: error unknown-input: …
+pnpm nodarium render plant.nds         # screenshots/plant.png
+pnpm -s nodarium run plant.nds --print-graph > plant.json   # the JSON it compiles to
+```
+
+## A plant
+
+```
+nodarium 19
+settings { resolution.curve: 16 }
+
+let stems = stem(length: 40cm, thickness: 1cm) |> gravity(strength: 0.3)
+let leaves = stems |> instance(geometry: leaf(size: 10cm), amount: 8, size: 0.5)
+
+output(to_geometry(leaves))
+```
+
+This is the plant of [GRAPHS.md](./GRAPHS.md), 6 nodes and 5 edges, without one id.
+
+## The file
+
+- `nodarium 19` on the first line: the version of the graph format the text is written for. A file of an older version is compiled for that version and then migrated like a JSON graph. Without it, the text is compiled for the current version.
+- `meta { title: "Daisy", unit: cm }`: the `meta` of the graph.
+- `settings { time.t: 1, resolution.curve: 40 }`: the `settings` of the graph.
+- Then the statements, in any order. A binding can be used before the line that makes it, but a cycle is an error.
+- `// comment` until the end of the line.
+
+## Nodes and links
+
+A call is a node. Its name is the last part of the node's id (`stem` for `max/plantarium/stem`). A name that more than one collection has is written with the collection (`plantarium.join`) or the full id (`max/plantarium/join`). `nodarium nodes` lists the names and the inputs.
+
+Arguments are named after the inputs of the node, or positional in the order of the node's inputs. Named arguments may follow positional ones. An input that is left out keeps its default. A node given positionally skips the inputs that take only a value written on the node, like the points of a `curve`: `curve(time, max: 2)` reads `time`, `curve([0,0, 1,1], time)` has both.
+
+```
+let crown = spiral(amount: random_int(17, 27), height: 5.44cm)
+let fronds = branch_from_points(points: crown, length: 30cm, taper: 0.6)
+```
+
+`let name = …` gives a node a name. Every use of the name is a link from that node. A node used once can stay where it is used, without a name: `instance(geometry: leaf(size: 10cm))` is the link from the `leaf` to the `geometry` of the `instance`.
+
+`a |> f(…)` passes `a` to the **main input** of `f`: the first input of `f` that takes the type of `a`. A chain of nodes that change paths reads from top to bottom:
+
+```
+let fronds = branch_from_points(points: crown)
+  |> noise(scale: 10.47, strength: 0.0076)
+  |> gravity(strength: 0.5)
+  |> set_color(#58802E)
+```
+
+A node with several outputs gives them by label or by number: `let (stipe, strands) = Stipe(age: 0.5)`, `path_info(...).length`, `node(...).1`.
+
+## Values
+
+| write                           | means                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `0.3`, `-2`, `17`               | a number                                                                                      |
+| `12cm`, `4mm`, `0.4m`           | a length, stored in meters; only on an input with the unit `m`                                |
+| `45deg`, `0.8rad`, `1turn`      | an angle, stored in radians; only on an input with the unit `rad`, or as a factor: `x * 1deg` |
+| `#F9BF0F`                       | a color                                                                                       |
+| `[0,0, 0.5,1, 1,0.4]`           | the points of a `curve` or a `shape`, x and y in turn                                         |
+| `vec3(0, 2mm, 0)`               | a vector                                                                                      |
+| `true`, `false`                 | a boolean                                                                                     |
+| `multiply`, `"parent position"` | an option of a `select`, by name                                                              |
+| `uniform`                       | a boolean input named alone is `true`: `random(0.8, 1.2, uniform, once)`                      |
+| `pi`, `tau`, `golden`           | 3.1416, 6.2832 and the golden angle 2.3998                                                    |
+
+A number without a unit on a length is meters, and on an angle radians, as in the JSON. A unit goes through the value nodes and the arithmetic to the input: `random(4cm, 7cm) * growth` is a length, `curve(min: 3deg, max: 80deg)` an angle. A length on an angle, or a length on an input without a unit like `strength`, is an error; so are a length times a length and a length plus an angle.
+
+## Expressions
+
+The value nodes of [CORE.md](./CORE.md) are written as expressions:
+
+| write                                         | node                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| `a + b`, `a - b`, `a * b`, `a / b`, `-a`      | `math`; arithmetic on plain numbers is done when compiling                 |
+| `random(0.8, 1.2)`, `random_int(3, 8)`        | `random`, `random_int`, with `uniform`, `per_path`, `once`, `per_instance` |
+| `round(x)`                                    | `round`                                                                    |
+| `curve([0,0, 1,1], x, min: 0, max: 2)`        | `curve`, read at `x`; without `x` at alpha                                 |
+| `wave(shape: tooth, count: 8)`                | `wave`                                                                     |
+| `alpha`, `alpha.across`, `alpha.vein`         | `alpha` with its `direction`                                               |
+| `path.position`, `path.length`, `path.age`, … | `path_info` with its `info`                                                |
+| `time`                                        | `time`                                                                     |
+| `mix_color(#3E682A, #4C6E2E, factor: alpha)`  | `mix_color`                                                                |
+
+```
+size: curve([0,0.6, 0.5,1, 1,0.2], max: 1.5) * random(0.34, 0.56)
+angle: (curve([0,0, 1,1], min: 40, max: 80) + random(-8, 8)) * 1deg
+```
+
+## Frames
+
+```
+frame "Leaflets" green {
+  let leaflet = leaf(shape([50,100, 45,94, 43,84, 50,0]), size: 12cm)
+}
+```
+
+Every node a statement in the block makes belongs to the frame, also the nodes written inside its arguments. A frame holds no other frame. The colors are those of [GRAPHS.md](./GRAPHS.md): `gray`, `green`, `brown`, `blue`, `red`, `violet`.
+
+## Groups
+
+```
+group Stipe(
+  // 0 = not come up yet, about 0.3 = a domed button, 1 = an old funnel
+  age: float = 1 in 0..1,
+  radius: float = 3cm,
+  color: color = #E8B04A,
+) -> (stipe: path, strands: path) {
+  let stipe = stem(length: radius * 2 * age)
+  …
+  return (stipe, strands)
+}
+
+let (stipe, strands) = Stipe(age: random(0.3, 1, per_path))
+```
+
+A group is a function: its parameters are the inputs of the group node, with the type, the default, `in min..max` for the slider and the comment above as the description. Its results are the outputs. A call is a group node.
+
+## What the text doesn't hold
+
+The text is the graph without the editor: it holds what the graph builds, not how the editor shows it. Printing a graph drops:
+
+- **node ids.** A node's id comes from its place in the text, its binding and the argument it sits in. So reordering lines doesn't change the plant. Renaming a binding gives its nodes new ids, and with them new random values. Printing an existing graph and compiling it again gives the same nodes and links, but with new ids, and so other random values.
+- **positions**: a compiled graph is laid out by frame when it is loaded.
+- **muted nodes**: printed as if they were not muted.
+- **hidden inputs**: the text doesn't know which inputs the editor hides. Every input is written the same way, and `exposed` is not printed.
+- comments, names and the line breaks of the text, when a graph is printed that wasn't compiled from text.
+- values that a link replaces, and values equal to the default.
+- an `alpha` linked into the `value` of a `curve` or `wave`, which reads alpha anyway.

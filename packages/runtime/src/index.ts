@@ -21,6 +21,18 @@ export {
   MIGRATIONS
 } from './graph-migrations';
 export { KEEP_INSTANCES, RELEASE_INSTANCES_OVER } from './instances';
+export {
+  compareFingerprints,
+  type Compiled,
+  compileGraph,
+  type Diagnostic,
+  type DiagnosticCode,
+  type Fingerprint,
+  fingerprint,
+  formatDiagnostic,
+  isGraphText,
+  type Span
+} from './lang';
 export { offsetPosition, type PlacedNode, placeNodes, type PlaceOptions } from './place-nodes';
 export { graphFileJsonSchema, parseProjectFile } from './project-file';
 export { FetchNodeRegistry } from './registry/fetch-node-registry';

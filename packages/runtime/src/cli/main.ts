@@ -27,7 +27,7 @@ import {
 } from './graph-commands';
 import {
   applySets,
-  checkGraph,
+  checkSource,
   type GraphSets,
   type GraphSource,
   parseSets,
@@ -56,8 +56,9 @@ export const USAGE = `Usage: nodarium <command> [options]
   docs [topic]                 the guides that come with the package, a list without a topic
   mcp                          starts an MCP server on stdio with these commands as tools
 
-  <graph>        a template id (fern, porcini, ...), the path of a graph or of a
-                 .nodarium.json project, a link of the app, or - for stdin
+  <graph>        a template id (fern, porcini, ...), the path of a graph, of a
+                 .nodarium.json project or of a text (.nds, docs/LANGUAGE.md), a link of
+                 the app, or - for stdin
   --json         prints JSON
   --root dir     keeps every path inside dir: relative paths start there, a path that
                  leads outside is refused, and so are --nodes and mcp
@@ -279,13 +280,15 @@ class Cli {
       return;
     }
     const { name } = source;
+    const setProps = (json: unknown) => {
+      for (const line of applySets(json, this.sets.props)) console.error(`${name}: ${line}`);
+    };
     try {
-      for (const line of applySets(source.json, this.sets.props)) console.error(`${name}: ${line}`);
+      return { name, source, ...checkSource(source, await this.allNodes(), setProps) };
     } catch (error) {
       this.fail(name, (error as Error).message);
       return;
     }
-    return { name, source, ...checkGraph(source.json, await this.allNodes()) };
   }
 
   /**
@@ -565,6 +568,13 @@ class Cli {
         source = await this.read(target);
       } catch (error) {
         this.fail(targetName(target), error instanceof Error ? error.message : String(error));
+        continue;
+      }
+      if (source.text !== undefined) {
+        this.fail(
+          source.name,
+          'a text has no positions, the app places its nodes when it loads it'
+        );
         continue;
       }
       const written = writtenGraph(source.json) as Graph;

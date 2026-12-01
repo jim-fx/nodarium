@@ -1,0 +1,985 @@
+import {
+  FRAME_COLORS,
+  type FrameColor,
+  getOutputLabel,
+  getOutputType,
+  type Graph,
+  inputAccepts,
+  type NodeDefinition,
+  type NodeInput,
+  type SerializedNode
+} from '@nodarium/types';
+import { findNodes } from '../catalog';
+import { CURRENT_GRAPH_VERSION } from '../graph-migrations';
+import type { CallExpr, Expr, Program, Statement } from './ast';
+import {
+  closest,
+  type Diagnostic,
+  type DiagnosticCode,
+  didYouMean,
+  type Span
+} from './diagnostics';
+import type { Unit } from './lexer';
+
+/** What a length or an angle is measured in; a value without one fits both and plain inputs */
+type Dim = 'length' | 'angle' | undefined;
+
+type Val =
+  | { kind: 'number'; value: number; dim: Dim }
+  | { kind: 'list'; values: number[]; dim: Dim }
+  | { kind: 'color'; rgb: number[] }
+  | { kind: 'bool'; value: boolean }
+  | { kind: 'string'; value: string }
+  | { kind: 'node'; id: number; output: number; type: string; dim: Dim; definition: NodeDefinition }
+  /** a mistake already reported, it reports nothing more where it is used */
+  | { kind: 'error' };
+
+const ERROR: Val = { kind: 'error' };
+
+const UNIT_VALUES: Record<Unit, { factor: number; dim: Dim; divide?: boolean }> = {
+  mm: { factor: 1000, dim: 'length', divide: true },
+  cm: { factor: 100, dim: 'length', divide: true },
+  m: { factor: 1, dim: 'length' },
+  deg: { factor: Math.PI / 180, dim: 'angle' },
+  rad: { factor: 1, dim: 'angle' },
+  turn: { factor: 2 * Math.PI, dim: 'angle' }
+};
+
+const CONSTANTS: Record<string, number> = { pi: Math.PI, tau: 2 * Math.PI, golden: 2.3998 };
+
+const MATH = 'max/core/math';
+const OPS = { '+': 0, '-': 1, '*': 2, '/': 3 } as const;
+
+/** Inputs of value nodes that pass a unit on to what the node gives: `random(4cm, 7cm)` is a length */
+const UNIT_INPUTS: Record<string, string[]> = {
+  'max/core/math': ['a', 'b'],
+  'max/core/random': ['min', 'max'],
+  'max/core/curve': ['min', 'max'],
+  'max/core/float': ['value'],
+  'max/core/vec3': ['x', 'y', 'z']
+};
+
+const DIM_NAMES = { length: 'a length', angle: 'an angle' } as const;
+
+function inputDim(input: NodeInput): Dim {
+  const unit = 'unit' in input ? input.unit : undefined;
+  return unit === 'm' ? 'length' : unit === 'rad' ? 'angle' : undefined;
+}
+
+function shortName(id: string) {
+  return id.split('/').pop() ?? id;
+}
+
+/** A node id from the name path of the node: 31 bits, clear of the small ids of written graphs */
+function hashPath(path: string) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < path.length; i++) {
+    hash ^= path.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return 1_000_000 + ((hash >>> 0) % 2_000_000_000);
+}
+
+type Binding = {
+  name: string;
+  span: Span;
+  statement: Extract<Statement, { kind: 'let' }>;
+  index: number;
+  frame?: FrameState;
+  state: 'new' | 'busy' | 'done';
+  value?: Val;
+};
+
+type FrameState = { id: number; label: string; color?: FrameColor; nodes: number[] };
+
+export type Lowered = {
+  graph: Graph;
+  /** the text each node came from */
+  sourceMap: Map<number, Span>;
+  /** the name path of each node, which its id is made of */
+  paths: Map<number, string>;
+};
+
+/** Turns a parsed program into a graph, every mistake becomes a diagnostic */
+export function lower(
+  program: Program,
+  definitions: NodeDefinition[],
+  diagnostics: Diagnostic[]
+): Lowered {
+  return new Lowerer(definitions, diagnostics).program(program);
+}
+
+class Lowerer {
+  private nodes: SerializedNode[] = [];
+  private edges: Graph['edges'] = [];
+  private usedIds = new Set<number>();
+  private sourceMap = new Map<number, Span>();
+  private paths = new Map<number, string>();
+  private bindings = new Map<string, Binding>();
+  private frames: FrameState[] = [];
+  private anonymous = new Map<string, number>();
+  private definitionMap: Map<string, NodeDefinition>;
+
+  constructor(private definitions: NodeDefinition[], private diagnostics: Diagnostic[]) {
+    this.definitionMap = new Map(definitions.map((d) => [d.id as string, d]));
+  }
+
+  private error(code: DiagnosticCode, message: string, span: Span, suggestion?: string): Val {
+    this.diagnostics.push({
+      severity: 'error',
+      code,
+      message,
+      span,
+      ...(suggestion && { suggestion })
+    });
+    return ERROR;
+  }
+
+  program(program: Program): Lowered {
+    const version = program.version;
+    if (version && version.value !== CURRENT_GRAPH_VERSION) {
+      this.diagnostics.push({
+        severity: 'warning',
+        code: 'version',
+        message:
+          `the text is compiled with the nodes of version ${CURRENT_GRAPH_VERSION}, not ${version.value}; older texts aren't migrated yet`,
+        span: version.span,
+        suggestion: `nodarium ${CURRENT_GRAPH_VERSION}`
+      });
+    }
+    for (const statement of program.statements) this.declare(statement);
+    for (const statement of program.statements) this.statement(statement);
+
+    const graph: Graph = {
+      id: 0,
+      version: CURRENT_GRAPH_VERSION,
+      nodes: this.nodes,
+      edges: this.edges,
+      groups: []
+    };
+    const meta = this.meta(program);
+    if (meta) graph.meta = meta;
+    const settings = this.settings(program);
+    if (settings) graph.settings = settings;
+    if (this.frames.length) {
+      graph.frames = this.frames.map(({ id, label, color, nodes }) => ({
+        id,
+        label,
+        ...(color && { color }),
+        nodes
+      }));
+    }
+    return { graph, sourceMap: this.sourceMap, paths: this.paths };
+  }
+
+  private meta(program: Program) {
+    if (!program.meta.length) return undefined;
+    const meta: Record<string, string> = {};
+    for (const { key, value, span } of program.meta) {
+      if (value.kind === 'string') meta[key] = value.value;
+      else if (value.kind === 'name') meta[key] = value.name;
+      else this.error('wrong-type', `meta ${key} is a word or a text in quotes`, span);
+    }
+    return meta as Graph['meta'];
+  }
+
+  private settings(program: Program) {
+    if (!program.settings.length) return undefined;
+    const settings: Record<string, unknown> = {};
+    for (const { key, value, span } of program.settings) {
+      const val = this.expression(value, `settings.${key}`, undefined);
+      if (val.kind === 'number') settings[key] = val.value;
+      else if (val.kind === 'bool') settings[key] = val.value;
+      else if (val.kind === 'string') settings[key] = val.value;
+      else if (val.kind !== 'error') {
+        this.error('wrong-type', `the setting ${key} takes a number`, span);
+      }
+    }
+    return settings;
+  }
+
+  private declare(statement: Statement, frame?: FrameState) {
+    if (statement.kind === 'frame') {
+      let color: FrameColor | undefined;
+      if (statement.color !== undefined) {
+        if ((FRAME_COLORS as readonly string[]).includes(statement.color)) {
+          color = statement.color as FrameColor;
+        } else {
+          this.error(
+            'wrong-type',
+            `a frame is ${FRAME_COLORS.join(', ')}, not ${statement.color}${
+              didYouMean(statement.color, FRAME_COLORS)
+            }`,
+            statement.colorSpan!,
+            closest(statement.color, FRAME_COLORS)
+          );
+        }
+      }
+      const state: FrameState = {
+        id: this.frames.length + 1,
+        label: statement.label,
+        color,
+        nodes: []
+      };
+      this.frames.push(state);
+      frameOf.set(statement, state);
+      for (const inner of statement.body) this.declare(inner, state);
+      return;
+    }
+    if (statement.kind !== 'let') return;
+    statement.names.forEach(({ name, span }, index) => {
+      const earlier = this.bindings.get(name);
+      if (earlier) {
+        this.error('duplicate-binding', `${name} is bound twice, rename one of them`, span);
+        return;
+      }
+      this.bindings.set(name, { name, span, statement, index, frame, state: 'new' });
+    });
+  }
+
+  private statement(statement: Statement, frame?: FrameState) {
+    if (statement.kind === 'frame') {
+      const state = frameOf.get(statement)!;
+      for (const inner of statement.body) this.statement(inner, state);
+    } else if (statement.kind === 'let') {
+      for (const { name } of statement.names) {
+        const binding = this.bindings.get(name);
+        if (binding?.statement === statement) this.binding(binding, statement.span);
+      }
+    } else {
+      const base = `_${callName(statement.value) ?? 'value'}`;
+      const count = (this.anonymous.get(base) ?? 0) + 1;
+      this.anonymous.set(base, count);
+      this.expression(statement.value, count === 1 ? base : `${base}#${count}`, frame);
+    }
+  }
+
+  private binding(binding: Binding, use: Span): Val {
+    if (binding.state === 'done') return binding.value!;
+    if (binding.state === 'busy') {
+      return this.error('cycle', `${binding.name} uses itself, a graph has no cycles`, use);
+    }
+    binding.state = 'busy';
+    const { statement } = binding;
+    let value: Val;
+    if (!statement.tuple) {
+      value = this.expression(statement.value, binding.name, binding.frame);
+    } else {
+      const path = statement.names.map((n) => n.name).join(',');
+      // the node is made once, the other names of the tuple take it from the first
+      const first = this.bindings.get(statement.names[0].name);
+      const node =
+        first && first !== binding && first.state === 'done' && first.value?.kind === 'node'
+          ? { ...first.value, output: 0 }
+          : this.expression(statement.value, path, binding.frame);
+      value = this.output(node, binding.index, statement.span, binding.name);
+    }
+    binding.state = 'done';
+    binding.value = value;
+    return value;
+  }
+
+  private output(value: Val, index: number, span: Span, name: string): Val {
+    if (value.kind === 'error') return value;
+    if (value.kind !== 'node') {
+      return this.error('wrong-type', `${name} takes an output of a node`, span);
+    }
+    const outputs = value.definition.outputs ?? [];
+    if (index >= outputs.length) {
+      return this.error(
+        'unknown-output',
+        `${shortName(value.definition.id)} has ${outputs.length} output${
+          outputs.length === 1 ? '' : 's'
+        }`,
+        span
+      );
+    }
+    return { ...value, output: index, type: getOutputType(outputs[index])! };
+  }
+
+  private addNode(type: string, path: string, span: Span, frame?: FrameState): SerializedNode {
+    let id = hashPath(path);
+    while (this.usedIds.has(id)) id++;
+    this.usedIds.add(id);
+    const node: SerializedNode = { id, type: type as SerializedNode['type'], props: {} };
+    this.nodes.push(node);
+    this.sourceMap.set(id, span);
+    this.paths.set(id, path);
+    frame?.nodes.push(id);
+    return node;
+  }
+
+  private nodeVal(node: SerializedNode, dim: Dim = undefined): Val {
+    const definition = this.definitionMap.get(node.type)!;
+    return {
+      kind: 'node',
+      id: node.id,
+      output: 0,
+      type: getOutputType(definition.outputs?.[0]) ?? '',
+      dim,
+      definition
+    };
+  }
+
+  /** A node of the catalog that every graph has, made by a word like `time` */
+  private builtin(
+    type: string,
+    path: string,
+    span: Span,
+    frame: FrameState | undefined,
+    props = {}
+  ) {
+    if (!this.definitionMap.has(type)) {
+      return this.error('unknown-node', `the catalog has no ${type}`, span);
+    }
+    const node = this.addNode(type, path, span, frame);
+    Object.assign(node.props!, props);
+    return this.nodeVal(node);
+  }
+
+  expression(expr: Expr, path: string, frame: FrameState | undefined): Val {
+    switch (expr.kind) {
+      case 'number': {
+        if (!expr.unit) return { kind: 'number', value: expr.value, dim: undefined };
+        const unit = UNIT_VALUES[expr.unit];
+        const value = unit.divide ? expr.value / unit.factor : expr.value * unit.factor;
+        return { kind: 'number', value, dim: unit.dim };
+      }
+      case 'color':
+        return {
+          kind: 'color',
+          rgb: [0, 2, 4].map((i) => parseInt(expr.hex.slice(i, i + 2), 16))
+        };
+      case 'string':
+        return { kind: 'string', value: expr.value };
+      case 'list':
+        return this.list(expr, path, frame);
+      case 'name':
+        return this.name(expr, path, frame);
+      case 'field':
+        return this.field(expr, path, frame);
+      case 'negate': {
+        const value = this.expression(expr.value, `${path}.b`, frame);
+        if (value.kind === 'number') return { ...value, value: -value.value };
+        return this.math(
+          '-',
+          { kind: 'number', value: 0, dim: undefined },
+          value,
+          expr,
+          path,
+          frame
+        );
+      }
+      case 'binary': {
+        const left = this.expression(expr.left, `${path}.a`, frame);
+        const right = this.expression(expr.right, `${path}.b`, frame);
+        return this.math(expr.op, left, right, expr, path, frame);
+      }
+      case 'call':
+        return this.call(expr, path, frame);
+      case 'pipe':
+        return this.call(expr.call, path, frame, expr.value);
+    }
+  }
+
+  private list(expr: Extract<Expr, { kind: 'list' }>, path: string, frame?: FrameState): Val {
+    const values: number[] = [];
+    let dim: Dim;
+    for (const [i, item] of expr.items.entries()) {
+      const value = this.expression(item, `${path}.${i}`, frame);
+      if (value.kind === 'error') return value;
+      if (value.kind !== 'number') {
+        return this.error(
+          'wrong-type',
+          'a list holds plain numbers, like [0,0, 0.5,1, 1,0]',
+          item.span
+        );
+      }
+      if (value.dim) {
+        if (dim && dim !== value.dim) {
+          return this.error('wrong-unit', 'the list mixes lengths and angles', item.span);
+        }
+        dim = value.dim;
+      }
+      values.push(value.value);
+    }
+    return { kind: 'list', values, dim };
+  }
+
+  private name(expr: Extract<Expr, { kind: 'name' }>, path: string, frame?: FrameState): Val {
+    const binding = this.bindings.get(expr.name);
+    if (binding) return this.binding(binding, expr.span);
+    if (expr.name in CONSTANTS) {
+      return { kind: 'number', value: CONSTANTS[expr.name], dim: undefined };
+    }
+    if (expr.name === 'true' || expr.name === 'false') {
+      return { kind: 'bool', value: expr.name === 'true' };
+    }
+    if (expr.name === 'time') return this.builtin('max/core/time', path, expr.span, frame);
+    if (expr.name === 'alpha') return this.builtin('max/core/alpha', path, expr.span, frame);
+    if (expr.name === 'path') {
+      return this.error(
+        'unknown-name',
+        'path is read by a field, like path.length or path.position',
+        expr.span
+      );
+    }
+    if (findNodes(this.definitions, expr.name).length) {
+      return this.error(
+        'unknown-name',
+        `${expr.name} is a node, call it: ${expr.name}(…)`,
+        expr.span,
+        `${expr.name}()`
+      );
+    }
+    const names = [...this.bindings.keys(), ...Object.keys(CONSTANTS), 'time', 'alpha'];
+    return this.error(
+      'unknown-name',
+      `there is no ${expr.name}, no let binds it${didYouMean(expr.name, names)}`,
+      expr.span,
+      closest(expr.name, names)
+    );
+  }
+
+  /** The option of a select input by its name, `parent_position` for "parent position" */
+  private option(input: NodeInput, name: string) {
+    if (input.type !== 'select') return undefined;
+    const options = input.options ?? [];
+    const index = options.findIndex((o) => {
+      const label = typeof o === 'string' ? o : o.label;
+      return label === name || label.replace(/ /g, '_') === name;
+    });
+    if (index < 0) return undefined;
+    const option = options[index];
+    return typeof option === 'string' ? index : option.value;
+  }
+
+  private optionNames(input: NodeInput) {
+    if (input.type !== 'select') return [];
+    return (input.options ?? []).map((o) =>
+      (typeof o === 'string' ? o : o.label).replace(/ /g, '_')
+    );
+  }
+
+  private field(expr: Extract<Expr, { kind: 'field' }>, path: string, frame?: FrameState): Val {
+    const target = expr.target;
+    if (target.kind === 'name' && !this.bindings.has(target.name)) {
+      const selector = target.name === 'path'
+        ? { type: 'max/plantarium/path_info', input: 'info' }
+        : target.name === 'alpha'
+        ? { type: 'max/core/alpha', input: 'direction' }
+        : undefined;
+      if (selector) {
+        const input = this.definitionMap.get(selector.type)?.inputs?.[selector.input];
+        if (!input) {
+          return this.error('unknown-node', `the catalog has no ${selector.type}`, expr.span);
+        }
+        const option = this.option(input, expr.field);
+        if (option === undefined) {
+          const names = this.optionNames(input);
+          return this.error(
+            'unknown-name',
+            `${target.name} has no ${expr.field}, it has ${names.join(', ')}${
+              didYouMean(expr.field, names)
+            }`,
+            expr.span,
+            closest(expr.field, names)
+          );
+        }
+        // along is what alpha gives without a field, the node is written without the option
+        const props = option === 0 ? {} : { [selector.input]: option };
+        return this.builtin(selector.type, path, expr.span, frame, props);
+      }
+    }
+    const value = this.expression(target, path, frame);
+    if (value.kind === 'error') return value;
+    if (value.kind !== 'node') {
+      return this.error('unknown-output', `.${expr.field} reads an output of a node`, expr.span);
+    }
+    const outputs = value.definition.outputs ?? [];
+    const index = /^[0-9]+$/.test(expr.field)
+      ? Number(expr.field)
+      : outputs.findIndex((o) => getOutputLabel(o) === expr.field);
+    if (index < 0 || index >= outputs.length) {
+      const labels = outputs.map((o, i) => getOutputLabel(o) ?? String(i));
+      return this.error(
+        'unknown-output',
+        `${shortName(value.definition.id)} has no output ${expr.field}, it has ${
+          labels.join(', ')
+        }`,
+        expr.span
+      );
+    }
+    return { ...value, output: index, type: getOutputType(outputs[index])! };
+  }
+
+  private math(
+    op: '+' | '-' | '*' | '/',
+    left: Val,
+    right: Val,
+    expr: Expr,
+    path: string,
+    frame?: FrameState
+  ): Val {
+    if (left.kind === 'error' || right.kind === 'error') return ERROR;
+    const dim = this.combine(op, valDim(left), valDim(right), expr.span);
+    if (dim === null) return ERROR;
+    if (left.kind === 'number' && right.kind === 'number') {
+      const a = left.value;
+      const b = right.value;
+      const value = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
+      return { kind: 'number', value, dim };
+    }
+    const definition = this.definitionMap.get(MATH);
+    if (!definition) return this.error('unknown-node', `the catalog has no ${MATH}`, expr.span);
+    const node = this.addNode(MATH, path, expr.span, frame);
+    node.props!.op_type = OPS[op];
+    for (const [key, value] of [['a', left], ['b', right]] as const) {
+      const span = expr.kind === 'binary' ? (key === 'a' ? expr.left : expr.right).span : expr.span;
+      this.assign(node, key, definition.inputs![key], value, span, true);
+    }
+    return this.nodeVal(node, dim);
+  }
+
+  /** The unit of `a op b`, null when it has none (a length times a length) */
+  private combine(op: '+' | '-' | '*' | '/', a: Dim, b: Dim, span: Span): Dim | null {
+    if (op === '+' || op === '-') {
+      if (a && b && a !== b) {
+        this.error('wrong-unit', `${DIM_NAMES[a]} ${op} ${DIM_NAMES[b]}`, span);
+        return null;
+      }
+      return a ?? b;
+    }
+    if (op === '*') {
+      if (a && b) {
+        this.error(
+          'wrong-unit',
+          `${DIM_NAMES[a]} times ${DIM_NAMES[b]} has no unit of an input`,
+          span
+        );
+        return null;
+      }
+      return a ?? b;
+    }
+    if (b && a !== b) {
+      this.error('wrong-unit', `dividing by ${DIM_NAMES[b]} gives no unit of an input`, span);
+      return null;
+    }
+    return a === b ? undefined : a;
+  }
+
+  private nodeName(callee: Expr): string | undefined {
+    if (callee.kind === 'name') return callee.name;
+    if (callee.kind === 'field') {
+      const target = this.nodeName(callee.target);
+      return target === undefined ? undefined : `${target}/${callee.field}`;
+    }
+    return undefined;
+  }
+
+  private resolve(call: CallExpr): NodeDefinition | undefined {
+    const name = this.nodeName(call.callee);
+    if (name === undefined) {
+      this.error(
+        'unknown-node',
+        'only a node can be called, like stem(length: 40cm)',
+        call.callee.span
+      );
+      return undefined;
+    }
+    if (this.bindings.has(name)) {
+      this.error(
+        'unknown-node',
+        `${name} is a value, not a node; pipe it: ${name} |> …`,
+        call.callee.span
+      );
+      return undefined;
+    }
+    const found = findNodes(this.definitions, name);
+    if (found.length === 1) return found[0];
+    const written = name.replace(/\//g, '.');
+    if (found.length > 1) {
+      const names = found.map((d) => d.id.split('/').slice(1).join('.'));
+      this.error(
+        'ambiguous-node',
+        `${written} is ${names.join(' or ')}, write one of them`,
+        call.callee.span,
+        names[0]
+      );
+      return undefined;
+    }
+    const names = [...new Set(this.definitions.map((d) => shortName(d.id)))];
+    this.error(
+      'unknown-node',
+      `there is no node ${written}${
+        didYouMean(shortName(name), names)
+      }; \`nodarium nodes\` lists them`,
+      call.callee.span,
+      closest(shortName(name), names)
+    );
+    return undefined;
+  }
+
+  private call(call: CallExpr, path: string, frame?: FrameState, piped?: Expr): Val {
+    // a vector of plain numbers is a value, not a node
+    if (call.callee.kind === 'name' && call.callee.name === 'vec3' && !piped) {
+      const plain = call.args.every((arg) => !arg.name && isPlainNumber(arg.value));
+      if (call.args.length === 3 && plain) {
+        return this.list(
+          { kind: 'list', items: call.args.map((a) => a.value), span: call.span },
+          path,
+          frame
+        );
+      }
+    }
+
+    const pipedValue = piped && this.expression(piped, `${path}<`, frame);
+    const definition = this.resolve(call);
+    if (!definition) return ERROR;
+    const inputs = Object.entries(definition.inputs ?? {}).filter(([, input]) =>
+      input.type !== 'creator'
+    );
+    const assigned = new Map<string, { value: Expr | Val; span: Span }>();
+    const name = shortName(definition.id);
+
+    if (pipedValue && piped) {
+      if (pipedValue.kind === 'error') return ERROR;
+      const type = pipedValue.kind === 'node' ? pipedValue.type : undefined;
+      const target = type
+        && inputs.find(([, input]) => !input.internal && inputAccepts(input, type));
+      if (!target) {
+        const takes = inputs.filter(([, i]) => !i.internal).map(([k, i]) => `${k}: ${i.type}`);
+        return this.error(
+          'no-pipe-input',
+          `${name} has no input that takes ${type ? `a ${type}` : 'a plain value'} (${
+            takes.join(', ')
+          })`,
+          piped.span
+        );
+      }
+      assigned.set(target[0], { value: pipedValue, span: piped.span });
+    }
+
+    const positional = inputs.filter(([key]) => !assigned.has(key));
+    let next = 0;
+    for (const arg of call.args) {
+      if (arg.name === undefined) {
+        // a boolean input named alone is true: random(0, 1, uniform)
+        const flag = arg.value.kind === 'name' ? definition.inputs?.[arg.value.name] : undefined;
+        if (flag?.type === 'boolean' && arg.value.kind === 'name') {
+          this.take(assigned, arg.value.name, {
+            value: { kind: 'bool', value: true },
+            span: arg.span
+          }, name);
+          continue;
+        }
+        // a node skips the inputs that take only a value written on the node: curve(time)
+        const node = !this.isPlainValue(arg.value);
+        while (
+          next < positional.length
+          && (assigned.has(positional[next][0]) || (node && positional[next][1].internal))
+        ) next++;
+        if (next >= positional.length) {
+          this.error('too-many-arguments', `${name} takes no more arguments`, arg.span);
+          continue;
+        }
+        this.take(assigned, positional[next][0], { value: arg.value, span: arg.span }, name);
+        next++;
+        continue;
+      }
+      if (!definition.inputs?.[arg.name] || definition.inputs[arg.name].type === 'creator') {
+        const keys = inputs.map(([key]) => key);
+        this.error(
+          'unknown-input',
+          `${name} has no input ${arg.name}${didYouMean(arg.name, keys)}`,
+          arg.nameSpan ?? arg.span,
+          closest(arg.name, keys)
+        );
+        continue;
+      }
+      this.take(assigned, arg.name, { value: arg.value, span: arg.span }, name);
+    }
+
+    const node = this.addNode(definition.id, path, call.span, frame);
+    let dim: Dim;
+    let mixed = false;
+    const unitInputs = UNIT_INPUTS[definition.id] ?? [];
+    for (const [key, { value, span }] of assigned) {
+      const input = definition.inputs![key];
+      const val = this.argument(node, key, input, value, `${path}.${key}`, frame);
+      if (!val) continue;
+      const passes = unitInputs.includes(key);
+      this.assign(node, key, input, val, span, passes);
+      const valueDim = valDim(val);
+      if (passes && valueDim) {
+        if (dim && dim !== valueDim) {
+          this.error('wrong-unit', `${name} mixes lengths and angles`, span);
+          mixed = true;
+        }
+        dim = valueDim;
+      }
+    }
+    return mixed ? ERROR : this.nodeVal(node, dim);
+  }
+
+  /** Whether an expression is a value written on a node, not a node: a number, list or color */
+  private isPlainValue(expr: Expr, seen = new Set<string>()): boolean {
+    if (expr.kind === 'list' || expr.kind === 'color' || expr.kind === 'string') return true;
+    if (expr.kind === 'name') {
+      const binding = this.bindings.get(expr.name);
+      if (!binding) return expr.name in CONSTANTS || expr.name === 'true' || expr.name === 'false';
+      if (binding.statement.tuple || seen.has(expr.name)) return false;
+      return this.isPlainValue(binding.statement.value, seen.add(expr.name));
+    }
+    if (expr.kind === 'number') return true;
+    if (expr.kind === 'negate') return this.isPlainValue(expr.value, seen);
+    if (expr.kind === 'binary') {
+      return this.isPlainValue(expr.left, seen) && this.isPlainValue(expr.right, seen);
+    }
+    return false;
+  }
+
+  private take(
+    assigned: Map<string, { value: Expr | Val; span: Span }>,
+    key: string,
+    entry: { value: Expr | Val; span: Span },
+    name: string
+  ) {
+    if (assigned.has(key)) {
+      this.error('argument-twice', `${name} gets ${key} twice`, entry.span);
+      return;
+    }
+    assigned.set(key, entry);
+  }
+
+  /** The value of an argument; select and boolean inputs read a bare word as an option or flag */
+  private argument(
+    node: SerializedNode,
+    key: string,
+    input: NodeInput,
+    value: Expr | Val,
+    path: string,
+    frame?: FrameState
+  ): Val | undefined {
+    if (!isExpr(value)) return value;
+    if (input.type === 'select') {
+      const word = value.kind === 'name'
+        ? value.name
+        : value.kind === 'string'
+        ? value.value
+        : undefined;
+      if (word !== undefined) {
+        const option = this.option(input, word);
+        if (option !== undefined) {
+          node.props![key] = option;
+          return undefined;
+        }
+        const names = this.optionNames(input);
+        this.error(
+          'wrong-type',
+          `${shortName(node.type)} ${key} is one of ${names.join(', ')}${didYouMean(word, names)}`,
+          value.span,
+          closest(word, names)
+        );
+        return undefined;
+      }
+    }
+    return this.expression(value, path, frame);
+  }
+
+  /** Sets an input to a value or links the node of the value into it */
+  private assign(
+    node: SerializedNode,
+    key: string,
+    input: NodeInput,
+    value: Val,
+    span: Span,
+    passesUnit: boolean
+  ) {
+    if (value.kind === 'error') return;
+    const name = shortName(node.type);
+    const what = `${name} ${key}`;
+    if (!passesUnit) {
+      const dim = valDim(value);
+      const wanted = inputDim(input);
+      if (dim && dim !== wanted) {
+        this.error(
+          'wrong-unit',
+          wanted
+            ? `${what} is ${DIM_NAMES[wanted]}, it got ${DIM_NAMES[dim]}`
+            : `${what} has no unit, it got ${DIM_NAMES[dim]}; write the plain number`,
+          span
+        );
+        return;
+      }
+    }
+    switch (value.kind) {
+      case 'node': {
+        if (input.internal) {
+          this.error('not-linkable', `${what} takes a value written on the node, not a node`, span);
+          return;
+        }
+        if (input.setting) {
+          this.error(
+            'not-linkable',
+            `${what} is the setting ${input.setting}, set it in settings { }`,
+            span
+          );
+          return;
+        }
+        if (input.type === 'select' || input.type === 'boolean' || input.type === 'seed') {
+          this.error('not-linkable', `${what} is a ${input.type}, it takes no node`, span);
+          return;
+        }
+        if (!inputAccepts(input, value.type)) {
+          const takes = [input.type, ...(input.accepts ?? [])].join(' or ');
+          this.error(
+            'wrong-type',
+            `${what} takes ${takes}, ${shortName(value.definition.id)} gives ${value.type}`,
+            span
+          );
+          return;
+        }
+        this.edges.push([value.id, value.output, node.id, key]);
+        return;
+      }
+      case 'number':
+        if (input.type === 'float' || input.type === 'seed') {
+          node.props![key] = value.value;
+          return;
+        }
+        if (input.type === 'integer' || input.type === 'select') {
+          if (!Number.isInteger(value.value)) {
+            this.error(
+              'wrong-type',
+              `${what} is a whole number, not ${value.value}`,
+              span,
+              String(Math.round(value.value))
+            );
+            return;
+          }
+          node.props![key] = value.value;
+          return;
+        }
+        if (input.type === 'boolean' && (value.value === 0 || value.value === 1)) {
+          node.props![key] = value.value;
+          return;
+        }
+        break;
+      case 'bool':
+        if (input.type === 'boolean') {
+          node.props![key] = value.value ? 1 : 0;
+          return;
+        }
+        break;
+      case 'color':
+        if (input.type === 'color') {
+          node.props![key] = value.rgb;
+          return;
+        }
+        break;
+      case 'list':
+        if (input.type === 'vec3') {
+          if (value.values.length !== 3) {
+            this.error(
+              'wrong-type',
+              `${what} is a vector of 3 numbers, like vec3(0, 1cm, 0)`,
+              span
+            );
+            return;
+          }
+          node.props![key] = value.values;
+          return;
+        }
+        if (input.type === 'curve' || input.type === 'shape') {
+          if (value.values.length % 2) {
+            this.error(
+              'wrong-type',
+              `${what} is points, x and y in turn, the list has an odd length`,
+              span
+            );
+            return;
+          }
+          node.props![key] = value.values;
+          return;
+        }
+        break;
+    }
+    this.error(
+      'wrong-type',
+      `${what} takes ${describeInput(input)}, not ${describeVal(value)}`,
+      span
+    );
+  }
+}
+
+const frameOf = new WeakMap<Statement, FrameState>();
+
+function isExpr(value: Expr | Val): value is Expr {
+  return 'span' in value;
+}
+
+function valDim(value: Val): Dim {
+  return value.kind === 'number' || value.kind === 'list' || value.kind === 'node'
+    ? value.dim
+    : undefined;
+}
+
+/** Whether an expression is a plain number, made without any node */
+function isPlainNumber(expr: Expr): boolean {
+  if (expr.kind === 'number') return true;
+  if (expr.kind === 'negate') return isPlainNumber(expr.value);
+  if (expr.kind === 'name') return expr.name in CONSTANTS;
+  if (expr.kind === 'binary') return isPlainNumber(expr.left) && isPlainNumber(expr.right);
+  return false;
+}
+
+function callName(expr: Expr): string | undefined {
+  if (expr.kind === 'pipe') return callName(expr.call);
+  if (expr.kind === 'call') {
+    const callee = expr.callee;
+    return callee.kind === 'name'
+      ? callee.name
+      : callee.kind === 'field'
+      ? callee.field
+      : undefined;
+  }
+  return undefined;
+}
+
+function describeInput(input: NodeInput) {
+  switch (input.type) {
+    case 'float':
+      return 'a number or a value node';
+    case 'integer':
+      return 'a whole number';
+    case 'color':
+      return 'a color like #58802E or mix_color(…)';
+    case 'vec3':
+      return 'a vector like vec3(0, 1cm, 0)';
+    case 'curve':
+    case 'shape':
+      return 'points like [0,0, 0.5,1, 1,0]';
+    case 'boolean':
+      return 'true or false';
+    default:
+      return `a ${input.type}`;
+  }
+}
+
+function describeVal(value: Val) {
+  switch (value.kind) {
+    case 'number':
+      return `the number ${value.value}`;
+    case 'list':
+      return 'a list';
+    case 'color':
+      return 'a color';
+    case 'bool':
+      return String(value.value);
+    case 'string':
+      return `"${value.value}"`;
+    default:
+      return value.kind;
+  }
+}

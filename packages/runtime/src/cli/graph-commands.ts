@@ -48,7 +48,10 @@ function round(v: number) {
 
 /** An issue per line: `<name>: <severity> <code>: <message>` */
 export function issueLines(name: string, issues: GraphIssue[]) {
-  return issues.map((issue) => `${name}: ${issue.severity} ${issue.code}: ${issue.message}`);
+  return issues.map((issue) => {
+    const at = issue.line === undefined ? '' : `:${issue.line}:${issue.column}`;
+    return `${name}${at}: ${issue.severity} ${issue.code}: ${issue.message}`;
+  });
 }
 
 /** What `check` prints for a graph without --json */
