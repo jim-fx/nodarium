@@ -662,30 +662,10 @@ export class GraphManager extends EventEmitter<{
       return;
     }
 
-    // a graph written by hand may leave out the positions of its nodes
-    const placed = placeNodes(graph, {
-      height: (node) => {
-        const type = this.registry.getNode(node.type);
-        return type ? getNodeHeight(type) : 20;
-      }
-    });
-    const wasPlaced = placed !== graph;
-    if (wasPlaced) {
-      graph = placed;
-      this.groups = $state.snapshot(placed.groups);
-    }
-
-    // an edge into a hidden input that is not exposed would end where no socket is drawn
-    const getType = (type: string) => this.registry.getNode(type);
-    const exposedNodes = exposeConnectedInputs(graph.nodes, graph.edges, getType);
-    const exposedGroups = graph.groups?.map((group) => {
-      const nodes = exposeConnectedInputs(group.nodes, group.edges, getType);
-      return nodes === group.nodes ? group : { ...group, nodes };
-    });
-    if (exposedNodes !== graph.nodes) graph = { ...graph, nodes: exposedNodes };
-    if (exposedGroups?.some((group, i) => group !== graph.groups?.[i])) {
-      graph = { ...graph, groups: exposedGroups };
-      this.groups = $state.snapshot(exposedGroups);
+    const { graph: prepared, placed: wasPlaced } = this.prepare(graph);
+    if (prepared !== graph) {
+      graph = prepared;
+      this.groups = $state.snapshot(prepared.groups ?? []);
     }
 
     const allCollections = new SvelteSet<`${string}/${string}`>(this.registry.baseCollections);
@@ -713,6 +693,47 @@ export class GraphManager extends EventEmitter<{
     if (wasPlaced) this.emit('placed', graph);
     log.log(`Graph loaded in ${performance.now() - a}ms`);
     setTimeout(() => this.execute(), 100);
+  }
+
+  /** The graph with a position for every node and the hidden inputs with an edge exposed */
+  private prepare(graph: Graph) {
+    // a graph written by hand may leave out the positions of its nodes
+    const placed = placeNodes(graph, {
+      height: (node) => {
+        const type = this.registry.getNode(node.type);
+        return type ? getNodeHeight(type) : 20;
+      }
+    });
+    const wasPlaced = placed !== graph;
+    graph = placed;
+
+    // an edge into a hidden input that is not exposed would end where no socket is drawn
+    const getType = (type: string) => this.registry.getNode(type);
+    const exposedNodes = exposeConnectedInputs(graph.nodes, graph.edges, getType);
+    const exposedGroups = graph.groups?.map((group) => {
+      const nodes = exposeConnectedInputs(group.nodes, group.edges, getType);
+      return nodes === group.nodes ? group : { ...group, nodes };
+    });
+    if (exposedNodes !== graph.nodes) graph = { ...graph, nodes: exposedNodes };
+    if (exposedGroups?.some((group, i) => group !== graph.groups?.[i])) {
+      graph = { ...graph, groups: exposedGroups };
+    }
+    return { graph, placed: wasPlaced };
+  }
+
+  /**
+   * Changes the open graph into `graph` as one undo step and one build, for an editor of another
+   * kind, like a text. Nodes without a position are placed next to the nodes they feed. The
+   * editor stays in the groups it is in while `graph` has them.
+   */
+  setGraph(graph: Graph) {
+    if (this.status === 'loading') return;
+    const { graph: prepared } = this.prepare(structuredClone(graph));
+    this.transaction(() => {
+      this.restoreState(prepared);
+      this.meta = prepared.meta;
+      this.commit();
+    });
   }
 
   private loadCollections(allCollections: SvelteSet<`${string}/${string}`>) {
