@@ -77,3 +77,6 @@ frame "Head" violet {
                 size: 0.867, face: path)
     |> to_geometry(bake)
 }
+
+// the head alone, so the fragment compiles and renders
+output(head)
