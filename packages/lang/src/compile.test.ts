@@ -1,5 +1,5 @@
 import type { Graph } from '@nodarium/runtime';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   compareFingerprints,
@@ -46,6 +46,17 @@ function linksInto(graph: Graph, node: { id: number }) {
 }
 
 describe('compileGraph', () => {
+  it.each(readdirSync(new URL('../examples/', import.meta.url)).filter((f) => f.endsWith('.nds')))(
+    'compiles the example %s without an error',
+    (file) => {
+      const text = example(file);
+      const errors = compileGraph(text, definitions).diagnostics.filter((d) =>
+        d.severity === 'error'
+      );
+      expect(errors.map((d) => formatDiagnostic(file, text, d))).toEqual([]);
+    }
+  );
+
   it.each([['fern.nds', 'fern'], ['daisy.nds', 'daisy']])(
     'builds what the template builds from %s',
     (file, id) => {

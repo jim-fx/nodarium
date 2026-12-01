@@ -1,0 +1,180 @@
+import { CURRENT_GRAPH_VERSION, type Graph } from '@nodarium/runtime';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  compareFingerprints,
+  compileGraph,
+  fingerprint,
+  formatDiagnostic,
+  formatSource,
+  PrintError,
+  printGraph
+} from './index';
+import { allDefinitions } from './lang-test-utils';
+
+const definitions = allDefinitions();
+
+function template(id: string): Graph {
+  return JSON.parse(
+    readFileSync(new URL(`../../runtime/templates/${id}.json`, import.meta.url), 'utf8')
+  );
+}
+
+function compiled(text: string) {
+  const result = compileGraph(text, definitions);
+  expect(result.diagnostics.map((d) => formatDiagnostic('t', text, d))).toEqual([]);
+  return result.graph;
+}
+
+/** The text of a graph written as text, printed back */
+function reprint(text: string) {
+  return printGraph(compiled(`nodarium ${CURRENT_GRAPH_VERSION}\n${text}`), definitions);
+}
+
+/** The statements of a printed text, without the header */
+function body(text: string) {
+  return text.split('\n').slice(2).join('\n').trim();
+}
+
+function graph(nodes: Graph['nodes'], edges: Graph['edges'] = []): Graph {
+  return { id: 0, version: CURRENT_GRAPH_VERSION, nodes, edges, groups: [] };
+}
+
+describe('printGraph', () => {
+  it.each(['fern', 'daisy'])('prints the %s as text that builds the same', (id) => {
+    const graph = template(id);
+    const text = printGraph(graph, definitions);
+    const differences = compareFingerprints(
+      fingerprint(graph, definitions),
+      fingerprint(compiled(text), definitions)
+    );
+    expect(differences).toEqual([]);
+  });
+
+  it.each(['fern', 'daisy'])('prints the %s compiled again as the same text', (id) => {
+    const text = printGraph(template(id), definitions);
+    expect(printGraph(compiled(text), definitions)).toBe(text);
+    expect(formatSource(text).text).toBe(text);
+  });
+
+  it('prints the fern', async () => {
+    await expect(printGraph(template('fern'), definitions)).toMatchFileSnapshot(
+      '__snapshots__/fern.printed.nds'
+    );
+  });
+
+  it('writes lengths in the unit of the project, angles in deg when exact, else in rad', () => {
+    expect(body(reprint(
+      'meta { unit: cm }\n'
+        + 'let s = stem(origin: vec3(0, 2mm, 0), length: 40cm, thickness: 0.0123456789)\n'
+        + '  |> rotate(angle: 90deg) |> rotate(angle: 0.3rad) |> rotate(angle: golden)\n'
+        + 'output(to_geometry(s))'
+    ))).toBe(
+      'let stems = stem(origin: vec3(0, 0.2cm, 0), length: 40cm, thickness: 1.23456789cm)\n'
+        + '  |> rotate(angle: 90deg)\n'
+        + '  |> rotate(angle: 0.3rad)\n'
+        + '  |> rotate(angle: golden)\n\n'
+        + 'output(to_geometry(stems))'
+    );
+  });
+
+  it('puts the unit on one factor of a product, and on both sides of a sum', () => {
+    const text = reprint(
+      'meta { unit: mm }\n'
+        + 'let a = stem(length: random(4cm, 7cm) * time, thickness: 2mm * curve(time))\n'
+        + '  |> rotate(angle: (curve(min: 40, max: 80) + random(-8, 8)) * 1deg)\n'
+        + 'output(to_geometry(a))'
+    );
+    expect(text).toContain('length: random(40mm, 70mm) * time');
+    expect(text).toContain('thickness: 2mm * curve(time)');
+    expect(text).toContain('angle: (curve(min: 40, max: 80) + random(-8, 8)) * 1deg');
+  });
+
+  it('leaves out defaults, but not the min and max of random', () => {
+    const text = reprint(
+      'output(to_geometry(stem(length: random(1, 2), thickness: 0.2m, amount: 1)))'
+    );
+    expect(body(text)).toBe('output(to_geometry(stem(length: random(100cm, 200cm))))');
+  });
+
+  it('writes colours as hex, selects and flags by name', () => {
+    const text = reprint(
+      'let s = stem() |> rotate(axis: y, spread) |> set_color(mix_color(#58802e, #3E682A))\n'
+        + 'output(to_geometry(s |> instance(geometry: leaf(), pick: index, face: path)))'
+    );
+    expect(text).toContain('rotate(axis: y, spread)');
+    expect(text).toContain('set_color(color: mix_color(#58802E, #3E682A))');
+    expect(text).toContain('pick: index');
+    expect(text).toContain('face: path');
+  });
+
+  it('binds a node read twice and writes one read once where it is read', () => {
+    expect(body(reprint(
+      'let age = time * random(1, 2)\n'
+        + 'let s = stem(length: curve(age), thickness: curve(age, max: 0.01))\n'
+        + 'output(to_geometry(join(s |> gravity(), s |> noise())))'
+    ))).toBe([
+      'let age = time * random(1, 2)',
+      'let stems = stem(length: curve(age), thickness: curve(age, max: 1cm))',
+      'output(to_geometry(join(gravity(stems), noise(stems))))'
+    ].join('\n'));
+  });
+
+  it('names a binding after its frame or what it makes, never twice the same', () => {
+    const text = reprint(
+      'frame "Fronds" brown {\n'
+        + '  let a = stem(length: random(1, 2) * time)\n'
+        + '  let b = a |> branch(length: 1cm)\n'
+        + '  let c = a |> noise()\n'
+        + '  let d = leaf()\n'
+        + '}\n'
+        + 'output(to_geometry(join(b, c, b |> instance(geometry: d), c |> instance(geometry: d))))'
+    );
+    const names = [...text.matchAll(/let ([a-z_0-9]+)/g)].map((m) => m[1]);
+    expect(names).toEqual(['frond_stems', 'fronds', 'frond_stems2', 'frond_leaves']);
+  });
+
+  it('prints the frames in reading order, then the free nodes, then the output', () => {
+    const fern = template('fern');
+    const reversed = { ...fern, frames: [...fern.frames!].reverse() };
+    const frames = [...printGraph(reversed, definitions).matchAll(/frame "([^"]+)"/g)];
+    expect(frames.map((m) => m[1])).toEqual(['Growth and time', 'Fronds', 'Leaflets']);
+  });
+
+  it('drops values an edge replaces, defaults and the alpha a curve reads anyway', () => {
+    const text = printGraph(
+      graph([
+        { id: 1, type: 'max/core/output' },
+        { id: 2, type: 'max/plantarium/to_geometry' },
+        { id: 3, type: 'max/plantarium/stem', props: { length: 9, thickness: 0.2, taper: 0.5 } },
+        { id: 4, type: 'max/core/curve', props: { min: 0, max: 0.5, value: 0.3 } },
+        { id: 5, type: 'max/core/alpha', props: { direction: 0 } }
+      ], [[3, 0, 2, 'input'], [2, 0, 1, 'input'], [4, 0, 3, 'length'], [5, 0, 4, 'value']]),
+      definitions
+    );
+    expect(body(text)).toBe(
+      'output(to_geometry(stem(length: curve(max: 50cm), taper: 0.5)))'
+    );
+  });
+
+  it('keeps a node that leads nowhere', () => {
+    const text = printGraph(
+      graph([
+        { id: 1, type: 'max/core/output' },
+        { id: 2, type: 'max/plantarium/to_geometry' },
+        { id: 3, type: 'max/plantarium/stem' },
+        { id: 4, type: 'max/plantarium/leaf' }
+      ], [[3, 0, 2, 'input'], [2, 0, 1, 'input']]),
+      definitions
+    );
+    expect(body(text)).toBe('let leaves = leaf()\noutput(to_geometry(stem()))');
+  });
+
+  it('refuses a graph with groups', () => {
+    const withGroup: Graph = {
+      ...graph([{ id: 1, type: '__internal/group/instance' as Graph['nodes'][0]['type'] }]),
+      groups: [{ id: 1, nodes: [], edges: [] }]
+    };
+    expect(() => printGraph(withGroup, definitions)).toThrow(PrintError);
+  });
+});

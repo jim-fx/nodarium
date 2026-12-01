@@ -18,6 +18,15 @@ if (compiled.ok) await runtime.execute(compiled.graph, compiled.graph.settings);
 
 `compileGraph()` gives the graph also when the text has errors, what could be compiled of it, with `diagnostics`, a `sourceMap` from every node id to the range of the text it came from and `ok`. Once the text has no errors of its own, the graph is checked with `validateGraph()` of the runtime; those issues come with the range of the node they are about and the codes of `GraphIssueCode`, the mistakes of the text with those of `DiagnosticCode`. `{ validate: false }` leaves the check out. `isGraphText()` tells a text from JSON, `lineColumn()` turns an offset into a line and a column, and `fingerprint()` and `compareFingerprints()` compare two graphs by what they build, not by their ids.
 
+```ts
+import { formatSource, printGraph } from '@nodarium/lang';
+
+const text = printGraph(graph, definitions); // a graph as text; compiling it builds the same
+const { text: formatted, ok } = formatSource(text); // any text in the one style, comments kept
+```
+
+`printGraph()` throws a `PrintError` for a graph it can't hold yet, one with groups. `formatSource()` gives a text with a syntax error back as it is, with its `diagnostics` and `ok: false`.
+
 ## License
 
 MIT, see [LICENSE](./LICENSE).

@@ -12,7 +12,9 @@ export {
   type Span
 } from './diagnostics';
 export { compareFingerprints, type Fingerprint, fingerprint } from './fingerprint';
+export { formatNumber, formatProgram, formatSource, type Formatted } from './format';
 export { parse };
+export { PrintError, printGraph, type PrintOptions } from './print';
 
 export type Compiled = {
   /** the graph, also when the text has errors: what could be compiled of it */
