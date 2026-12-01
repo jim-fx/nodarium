@@ -14,13 +14,14 @@ const VALUE_TYPES = ['float', 'integer', 'boolean', 'color', 'vec3', 'curve', 's
 
 /**
  * The name a node is called by in the text: `stem` for `max/plantarium/stem`, with its collection
- * (`plantarium.join`) when another collection has a node of that name too
+ * (`plantarium.join`, `vj.fx.bloom`) when another collection has a node of that name too
  */
 export function callName(definition: NodeDefinition, definitions: Iterable<NodeDefinition>) {
-  const [, collection, name = definition.id] = definition.id.split('/');
+  const parts = definition.id.split('/');
+  const name = parts.at(-1)!;
   for (const other of definitions) {
     if (other.id !== definition.id && other.id.split('/').pop() === name) {
-      return `${collection}.${name}`;
+      return parts.slice(1).join('.');
     }
   }
   return name;

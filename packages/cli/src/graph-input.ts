@@ -11,6 +11,7 @@ import {
   type GraphIssue,
   type GraphIssueCode,
   graphLinkData,
+  GROUP_INSTANCE,
   type NodeDefinition,
   parseProjectFile,
   validateGraph,
@@ -218,7 +219,19 @@ export function namedSets(
   definitions: Map<string, NodeDefinition>
 ) {
   const ids = new Map([...paths].map(([id, path]) => [path, id]));
-  const types = new Map(graph.nodes.map((node) => [node.id, node.type]));
+  // `let (stipe, strands) = …` gives its node the path `stipe,strands`, either name means it
+  for (const [path, id] of [...ids]) {
+    const head = path.match(/^[^.<\/]*/)![0];
+    if (!head.includes(',')) continue;
+    for (const name of head.split(',')) ids.set(name + path.slice(head.length), id);
+  }
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const groups = new Map((graph.groups ?? []).map((group) => [group.id, group]));
+  const inputsOf = (id: number) => {
+    const node = nodes.get(id);
+    if (node?.type === GROUP_INSTANCE) return groups.get(node.props?.groupId as number)?.inputs;
+    return node && definitions.get(node.type)?.inputs;
+  };
   const settings: Record<string, unknown> = {};
   const props: NamedSet[] = [];
   for (const [key, value] of Object.entries(sets)) {
@@ -233,14 +246,15 @@ export function namedSets(
       throw new Error(`--set ${key}: ${path} is inside a group, set the input of the group node`);
     }
     // a binding of a chain names its last node, `<` steps back one node of the chain
-    const chain = [...paths.values()]
+    const chain = [...ids.keys()]
       .filter((p) => p.startsWith(path) && /^<*$/.test(p.slice(path.length)))
       .sort((a, b) => a.length - b.length);
-    const having = chain.filter((p) => {
-      const type = types.get(ids.get(p)!);
-      return type !== undefined && definitions.get(type)?.inputs?.[input] !== undefined;
-    });
-    const typeOf = (p: string) => types.get(ids.get(p)!)?.split('/').pop();
+    const having = chain.filter((p) => inputsOf(ids.get(p)!)?.[input] !== undefined);
+    const typeOf = (p: string) => {
+      const node = nodes.get(ids.get(p)!);
+      if (node?.type === GROUP_INSTANCE) return groups.get(node.props?.groupId as number)?.name;
+      return node?.type.split('/').pop();
+    };
     if (having.length === 0) {
       const nodes = [...chain].reverse().map(typeOf).join(', ');
       throw new Error(`--set ${key}: ${path} (${nodes}) has no input ${input}`);

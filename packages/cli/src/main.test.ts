@@ -251,6 +251,27 @@ describe('nodarium', () => {
     );
   });
 
+  it('sets the inputs of a node bound to several names and of a group node', async () => {
+    const plant = join(dir, 'tuple.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\n\ngroup Stipe(age: float = 1 in 0..1, places: points) '
+        + '-> (stipe: path, strands: path) {\n'
+        + '  let stipe = places |> stem(length: 10cm * age, thickness: 1cm)\n'
+        + '  return (stipe, stipe |> strands(amount: 8))\n}\n\n'
+        + 'let (stipe, strands) = Stipe(age: 0.5, places: spiral(amount: 3).points)\n'
+        + 'output(to_geometry(join(stipe, strands)))\n'
+    );
+    const printed = (set: string) => run('run', plant, '--print-graph', '--set', set);
+    const instanceOf = (out: string) =>
+      JSON.parse(out).nodes.find((n: { type: string }) => n.type === '__internal/group/instance');
+    expect(instanceOf((await printed('stipe.age=0.9')).out).props.age).toBe(0.9);
+    expect(instanceOf((await printed('strands.age=0.2')).out).props.age).toBe(0.2);
+    const wrong = await printed('stipe.agee=1');
+    expect(wrong.code).toBe(1);
+    expect(wrong.err).toContain('stipe (Stipe) has no input agee');
+  });
+
   it('runs a graph without positions and prints its size', async () => {
     const graph = await file('hand.json', handWritten);
     const { code, out } = await run('run', graph, '--json', '--timings');

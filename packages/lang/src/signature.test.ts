@@ -47,6 +47,9 @@ describe('signatures', () => {
     const nodes = [join('max/plantarium/join'), join('max/myzel/join'), instance];
     expect(callName(nodes[0], nodes)).toBe('plantarium.join');
     expect(callName(instance, nodes)).toBe('instance');
+    const blooms = [join('max/vj/fx/bloom'), join('max/vj/glow/bloom'), join('max/vj/fx/blur')];
+    expect(callName(blooms[0], blooms)).toBe('vj.fx.bloom');
+    expect(callName(blooms[2], blooms)).toBe('blur');
     const stipe = {
       id: 'max/myzel/stipe',
       outputs: [{ type: 'path', label: 'Stipe' }, { type: 'path', label: 'Gill strands' }]
