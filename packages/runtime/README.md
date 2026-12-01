@@ -168,81 +168,15 @@ try {
 }
 ```
 
-## The nodarium command
+## The nodarium command and Nodscript
 
-The package has a command line, `nodarium`, to look at the nodes and at a graph without writing code. It needs Node 20 or later and nothing else:
+The command line `nodarium` and its MCP server are the package [`@nodarium/cli`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/cli/README.md) (`npx @nodarium/cli nodes stem`). Nodscript, the text form of a graph (`.nds`), is [`@nodarium/lang`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/lang/README.md). Both build on this package.
 
-```sh
-npx @nodarium/runtime nodes stem
-npx @nodarium/runtime render my-plant.json --out .
-```
+## Links, nodes and pictures
 
-In this repository it is `pnpm nodarium` in the root, with the nodes of `app/static/nodes`. Every command takes a template id (`fern`, `porcini`, ...), the path of a graph or of a `.nodarium.json` project, a link of the app, or `-` for stdin, prints JSON with `--json` and exits with 1 on an error.
+`graphLink(graph, base)` makes a link that opens a graph in the app as a new project, like `nodarium link`: `https://nodes.max-richter.dev/#graph=<data>`, where `<data>` is the JSON of the graph, deflated and base64url, in the fragment, so the server never sees it. `graphLinkData(link)` takes the data out of one and `decodeGraph(data)` gives the JSON back, `encodeGraph(graph)` is the data alone. They are in the main entry and run in the browser and in Node; `decodeGraph` stops at `MAX_GRAPH_LINK_BYTES` (1 MB) of JSON.
 
-| command                        | does                                                                                                       |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `nodes [name...] [--type t]`   | every node with its signature and the first sentence of its description, or the inputs of named nodes      |
-| `check <graph...>`             | the issues of `validateGraph()`, see [Check a graph](#check-a-graph)                                       |
-| `run <graph...>`               | builds the graph, prints vertices, faces, instances and its bounds in meters                               |
-| `probe <graph> <node id>`      | what comes out of one node: the values the nodes read from it, or its paths, instances and geometry        |
-| `render <graph...>`            | front, side and top view in one PNG, `<out>/<name>.png`, and a line with its size                          |
-| `format <graph...> [--check]`  | places the nodes without a position in columns, like loading the graph does, and writes them into the file |
-| `link <graph...> [--base url]` | prints a link that opens the graph in the app as a new project, `https://nodes.max-richter.dev` by default |
-| `docs [topic]`                 | the guides that come with the package, see [Docs](#docs); a list of them without a topic                   |
-| `mcp`                          | starts an MCP server on stdio with these commands as tools, see [MCP server](#mcp-server)                  |
-
-`run`, `probe` and `render` check the graph first: its warnings go to stderr, a graph with an error doesn't run. They take `--seed n` (1 by default), `--time t` for the setting `time.t` and `--set key=value`, any number of times: a key with a dot after a node id sets an input of that node (`--set 4.length=0.3`), any other key a setting (`--set resolution.curve=8`). A value is read as JSON, numbers separated by commas are a list (`--set 77.curve=0,0,1,1`) and a word stays a word, like the name of an option (`--set 6.face=path`). Setting an input that an edge goes into takes the edge out for that run, a line on stderr says which. The options of a select input can be given by their name or their number in a graph, `nodes` prints both. `run` prints a line for every `instance` and `instance_from_points` node: how many instances it placed and how long and wide they are in meters (`instancers` with `--json`), so a size doesn't have to be worked out from the thickness of a path. `run --timings` adds the ms and the output bytes of every node, `run --print-graph` prints the graph with a `version` and a position for every node instead of running it, `--write file` writes it into a file instead (`run fern --print-graph --write fern.json`). `--write` makes a new file, for one graph; it refuses a file that exists unless `--overwrite` is given. `render` takes `--out dir` (`./screenshots`), `--name name` for the name of the PNG (`<name>.png`, the name of the graph by default, only with one graph), `--size px` (512 per view), `--views` for the views and their order (`--views front` or `--views side,top`, out of `front`, `side`, `top` and `below`), `--focus x,z,r` for a close-up, `--below` for a view from below after the others, and `--node id[:output]` to draw what comes out of one node: a debug node behind it in a copy of the graph shows its geometry, its paths as tubes of their thickness and its points as dots. `--nodes dir` reads the nodes from another folder.
-
-`probe <graph> <node id>` runs the graph with the outputs of one node tapped. For a float or integer output, like the one of `random`, `curve`, `math` or `path_info`, it prints every value a node read from it, by the edge it came through (`into instance#45 size`) and the node that read it when that is another one (`read in instance#46` for a `math` in between): how many, on how many paths, the smallest, the largest and the mean. A value set on a node is printed as it is. For a path, geometry or points output it prints the paths by depth with their lengths in meters, points and growth, every block of instances with the length and width of its instances in meters, and the extents of the geometry. It works on the nodes of the graph itself, not those inside a group.
-
-```
-$ nodarium probe daisy 37
-daisy: random_int#37
-  output 0 (integer): read 4 times
-    into instance#30 amount: 4 values on 4 paths, 20 to 26 (mean 23)
-```
-
-`render --seeds` and `--times` draw a contact sheet instead, `<name>-sheet.png`: the graph built once per seed and time, a column per seed and a row per time, all at the same scale and with 256 pixels per view unless `--size` says otherwise. Every cell is labelled `s<seed> t<time>` in its top left corner. A line of JSON after the line of the PNG (or the line of `--json`) says which cell is which, with its place in pixels and its numbers; a cell that built nothing is `"empty": true`.
-
-```sh
-$ nodarium render fern --seeds 1,2,3 --times 0.3,1 --views front,top
-fern: /home/me/screenshots/fern-sheet.png, a sheet of 3 × 2 cells
-{"cells":[{"seed":1,"time":0.3,"column":0,"row":0,"x":0,"y":0,"triangles":94116,...},...]}
-```
-
-### A root folder
-
-`--root dir` keeps the command inside one folder, for an agent that may only work there. Every path the command is given is resolved against `dir`: the graphs it reads, `--out`, `--write` and the PNG `--name` makes. A path that leads outside, with `..`, as an absolute path elsewhere or through a symbolic link inside the folder that points out, ends the command with one line on stderr and exit code 1, as does a link that points to nothing (a write would follow it). Template ids, links of the app and `-` for stdin work as without it. `--nodes` and `mcp` are refused under `--root`: the nodes are code the command runs, they are those of the package, and the MCP server takes no paths. `--root` is given once, a second one is refused, so a wrapper that puts it in front of the arguments of an agent can't be widened by them.
-
-```sh
-$ nodarium --root work run fern --print-graph --write fern.json
-fern: wrote /home/me/work/fern.json
-$ nodarium --root work render ../secret.json
-../secret.json: error ../secret.json is outside the root /home/me/work
-```
-
-### Docs
-
-`nodarium docs` lists the guides that come with the package, `nodarium docs <topic>` prints one as markdown: `graphs` (how to write a graph by hand, [docs/GRAPHS.md](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/GRAPHS.md)), `plant-templates` (what the plant nodes can express and how every plant template is built), `core` (the value nodes every graph has), `plantarium` (the data of the plant nodes), `myzel` (the mushroom nodes and their workflow) and `templates`, the list of templates with their species and how each is built. A topic can also be named by its file, `PLANTARIUM.md`. A link from one guide to another points into the repository, followed by the `nodarium docs` command of the guide where the package has it. The guides name the commands of the repository, `pnpm nodarium ...`, which are `nodarium ...` here.
-
-`link` checks the graph like `run` and prints a link like `https://nodes.max-richter.dev/#graph=<data>`. `<data>` is the JSON of the graph, deflated and base64url; it is in the fragment, so the server never sees it. The app opens it as a new project, or the project that already has the same graph. `--base` points it at another deployment, a preview or `http://localhost:5173`. The other way round, a link given to `check`, `run` or `render` is read like a file. In code, `graphLink(graph, base)` makes a link, `graphLinkData(link)` takes the data out of one and `decodeGraph(data)` gives the JSON back, `encodeGraph(graph)` is the data alone. They are in the main entry and run in the browser and in Node; `decodeGraph` stops at `MAX_GRAPH_LINK_BYTES` (1 MB) of JSON.
-
-`nodarium nodes` lists the nodes under a heading per system, `# core`, `# plantarium` and `# myzel`, and writes a node like this, `nodes <name>` adds the description of every input:
-
-```
-max/plantarium/noise (path) -> path
-  Bends paths with smooth noise, more toward the tip. Every segment keeps its length, the same seed gives the same bend.
-  plant: path
-  scale: float = 1 [0.1..10]
-  strength: float = 0.5 [0..1]
-  seed: seed
-  directional_strength: vec3 = [1, 1, 1] (hidden)
-  octaves: integer = 1 [1..5] (hidden)
-```
-
-In parentheses are the types of the data a node takes, after the arrow what it gives. An input shows its type, its default, its range and a unit, `hidden` ones are set in the templates, `not connectable` ones only on the node, and those with `setting` read a setting of the graph.
-
-The same is in the package: `listNodes()` gives the definitions of all nodes of the package (or of a folder), `formatNode()` and `formatNodeList()` write them as above, `nodeSummary()` gives the id, the system, the data types and the first sentence of a node as an object, `nodeSystem(id)` the system of a node and `groupBySystem()` the nodes by system, in the order of `SYSTEMS`, and `renderToPng(result, options)` rasterizes a result into a PNG with the size of what it shows, without any dependency but `node:zlib`; `options.views` picks the views (`['front']`), the default draws front, side and top as before. `renderSheetToPng(cells, options)` draws several results into one sheet at the same scale, `columns` cells in a row, each with an optional `label`. `readGraphSource(target)` reads a graph as the commands do, from a template id, a file, a link of the app or `-`, `parseSets()` and `applySets()` read and apply `--set`. All of them are in `@nodarium/runtime/node`.
+`listNodes()` gives the definitions of all nodes of the package (or of a folder), `formatNode()` and `formatNodeList()` write them as `nodarium nodes` prints them, `nodeSummary()` gives the id, the system, the data types and the first sentence of a node as an object, `nodeSystem(id)` the system of a node and `groupBySystem()` the nodes by system, in the order of `SYSTEMS`, and `renderToPng(result, options)` rasterizes a result into a PNG with the size of what it shows, without any dependency but `node:zlib`; `options.views` picks the views (`['front']`), the default draws front, side and top as before. `renderSheetToPng(cells, options)` draws several results into one sheet at the same scale, `columns` cells in a row, each with an optional `label`. `parseSets()` and `applySets()` read and apply the `--set` of the command line to a graph as it is written. All of them are in `@nodarium/runtime/node`.
 
 ```ts
 import { createRuntime, listNodes, renderToPng } from '@nodarium/runtime/node';
@@ -255,52 +189,6 @@ const rendered = renderToPng(result, { size: 256 }); // null when there is nothi
 if (rendered) await writeFile('fern.png', rendered.png);
 console.log(nodes.length, rendered?.stats.height);
 ```
-
-## MCP server
-
-An agent in a chat app like Claude Desktop has no shell to run `nodarium` in. `nodarium mcp` gives it the same commands as the tools of an [MCP](https://modelcontextprotocol.io) server on stdio, so it can be asked for "a fern with wider fronds" and answer with a picture and a link. It needs the MCP SDK, `@modelcontextprotocol/sdk` 1.32 or later, an optional peer dependency that only this command loads. Without it, `nodarium mcp` stops with a line that says what to install.
-
-Add the scope of the registry to `~/.npmrc` as in [Install](#install), then the server to the config of the client, for Claude Desktop `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "nodarium": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "-p",
-        "@nodarium/runtime",
-        "-p",
-        "@modelcontextprotocol/sdk",
-        "nodarium",
-        "mcp"
-      ]
-    }
-  }
-}
-```
-
-`npx` installs both packages once and starts the command of the first. With the packages installed in a project, the command is the path of `node_modules/.bin/nodarium` and the arguments are `["mcp"]`. In this repository, `pnpm nodarium mcp` serves the nodes of `app/static/nodes`.
-
-The instructions of the server tell the agent the order of the tools and how the three systems fit together: Core has the value nodes, Plantarium the paths of plants, Myzel grows mushrooms on those paths, every graph ends in the one output `max/core/output`, which takes only geometry, paths reach it through `to_geometry`, and there is one `set_color`.
-
-| tool                                                                                           | answers with                                                                                                                                                                                                                                                    |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_nodes(query?, type?)`                                                                    | the list of `nodarium nodes`, by system; `type` as `--type`, `query` keeps the nodes whose id or description contains it                                                                                                                                        |
-| `get_node(id)`                                                                                 | `nodarium nodes <id>`: the node with every input and its description; several ids separated by spaces                                                                                                                                                           |
-| `list_templates()`                                                                             | the templates as `id: name (category, unit)`, below each its species and how it is built (`nodarium docs templates`)                                                                                                                                            |
-| `get_template(id)`                                                                             | the graph of a template as `nodarium run <id> --print-graph` prints it                                                                                                                                                                                          |
-| `check_graph(graph)`                                                                           | `nodarium check`: the issues of `validateGraph()`, one per line                                                                                                                                                                                                 |
-| `run_graph(graph, seed?, settings?)`                                                           | `nodarium run --timings --json`: vertices, faces, bounds, the instances of every instance node, and the ms and bytes of every node                                                                                                                              |
-| `probe_node(graph, node, seed?, settings?)`                                                    | `nodarium probe`: the values the nodes read from one node, or its paths, instances and geometry with their sizes                                                                                                                                                |
-| `render_graph(graph, seed?, settings?, node?, output?, views?, size?, focus?, seeds?, times?)` | the PNG of `nodarium render` as an image, front, side and top view (`views: "front-side-top-below"` adds one from below, a list like `["front"]` picks them), and its numbers; `seeds` and `times` draw a sheet of at most 16 cells, as `--seeds` and `--times` |
-| `graph_link(graph)`                                                                            | the link of `nodarium link`                                                                                                                                                                                                                                     |
-| `get_docs(topic?)`                                                                             | `nodarium docs`: the list of the guides, or one of them                                                                                                                                                                                                         |
-
-`graph` is the JSON of a graph or a project file, its JSON as text, a template id or a link of the app. `settings` are put on top of those of the graph like `--set resolution.curve=8`, `seed` is 1 by default. A tool and its command give the same answer for the same graph. A graph with an error doesn't run: `run_graph`, `render_graph` and `graph_link` answer with an error that lists all its issues, so the model can fix its graph. Warnings come after the answer. The prompt `write_graph` tells a model in which order to use the tools, followed by [docs/GRAPHS.md](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/GRAPHS.md); its argument `request` is what to make. The guides are a tool, `get_docs`, not resources of MCP: a client attaches resources when its user picks them, a tool the model calls itself when it needs a guide.
-
-What the server may reach: it reads the nodes and the templates of the package, and nothing else; `--nodes dir` in the config points it at other nodes. `nodarium --root dir mcp` is refused, the server reads and writes no files a root could keep. The tools take a graph, never the path of a file, and write no files, `render_graph` answers with the PNG itself. A link of the app is decoded where it is, nothing is fetched. A graph may have 1 MB of JSON (`MAX_GRAPH_LINK_BYTES`, what a link may unpack to), a view of `render_graph` at most 1024 pixels. Stdout carries only the protocol: the logs of the runtime and of the nodes go to stderr. A mushroom takes a few seconds, during which the server answers nothing else.
 
 ## Graphs without positions
 
@@ -436,7 +324,7 @@ The matrices of `instances` fit `InstancedMesh.instanceMatrix` as they are. Thre
 
 ## Publishing
 
-`.gitea/workflows/release.yaml` publishes the package: a tag `vX.Y.Z` publishes `X.Y.Z` as `latest`, a push to `main` runs `.gitea/scripts/publish-dev.sh` once the tests pass and publishes a dev version. `DRY_RUN=1 .gitea/scripts/publish-dev.sh` packs the dev version without publishing it.
+`.gitea/workflows/release.yaml` publishes the package with `@nodarium/lang`, `@nodarium/cli`, `@nodarium/ui` and `@nodarium/graph-interface`, all of the same version: a tag `vX.Y.Z` publishes `X.Y.Z` as `latest`, a push to `main` runs `.gitea/scripts/publish-dev.sh` once the tests pass and publishes a dev version. `DRY_RUN=1 .gitea/scripts/publish-dev.sh` packs the dev version without publishing it.
 
 The registry keeps every version it was given, also the dev versions. A cleanup rule of the owner removes the old ones (Settings → Packages → Cleanup rules on git.max-richter.dev): type npm, keep the versions matching `^\d+\.\d+\.\d+$`, remove the versions matching `-dev\.` that are older than 30 days. A single version is removed with `DELETE /api/v1/packages/max/npm/@nodarium%2Fruntime/<version>`.
 

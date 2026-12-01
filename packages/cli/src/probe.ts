@@ -1,12 +1,17 @@
 import {
   DEBUG_NODE,
   type Graph,
+  itemsOf,
+  MemoryRuntimeExecutor,
   type NodeDefinition,
   type NodeId,
   type NodeRegistry,
   type NodeValue,
-  type SerializedNode
-} from '@nodarium/types';
+  POINTS_TAG,
+  RESULT_TAGS,
+  type SerializedNode,
+  setProbeListener
+} from '@nodarium/runtime/node';
 import {
   concatEncodedArrays,
   decodeFloat,
@@ -14,12 +19,8 @@ import {
   PATH_HEADER_SIZE,
   pathPointCount,
   readNodeValue,
-  readPathLink,
-  setProbeListener
+  readPathLink
 } from '@nodarium/utils';
-import { itemsOf, POINTS_TAG } from '../render/triangles';
-import { RESULT_TAGS } from '../result/decode-result';
-import { MemoryRuntimeExecutor } from '../runtime-executor';
 
 // `nodarium probe` and the instance lines of `nodarium run`: what comes out of a node, read
 // through nodes of the command that sit on its edges and pass everything on.

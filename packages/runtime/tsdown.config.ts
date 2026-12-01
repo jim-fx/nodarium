@@ -12,41 +12,20 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     node: 'src/node.ts',
-    cli: 'src/cli.ts',
     'templates/index': 'templates/index.ts'
   },
   format: 'esm',
   platform: 'neutral',
   target: 'es2022',
   // types and utils are workspace packages that are not published, their code and types go
-  // into the bundle, zod stays a dependency. The command line imports the templates of the
-  // package by its name. The MCP SDK is an optional peer dependency only `nodarium mcp` loads
+  // into the bundle, zod stays a dependency
   deps: {
     alwaysBundle: ['@nodarium/types', '@nodarium/utils'],
-    neverBundle: [/^node:/, /^@nodarium\/runtime\//, /^@modelcontextprotocol\/sdk\//]
+    neverBundle: [/^node:/]
   },
   // utils only has a main field, which the neutral platform ignores by default
   inputOptions: { resolve: { mainFields: ['module', 'main'] } },
   plugins: [
-    {
-      // `nodarium docs` and the MCP server give docs of the repository, which lie outside the
-      // package
-      name: 'nodarium-docs',
-      load: {
-        filter: { id: /[\\/]src[\\/]docs[\\/]texts\.ts$/ },
-        handler() {
-          const files = ['GRAPHS.md', 'PLANT_TEMPLATES.md', 'CORE.md', 'PLANTARIUM.md', 'MYZEL.md'];
-          const texts = Object.fromEntries(
-            files.map((file) => [file, readFileSync(`../../docs/${file}`, 'utf8')])
-          );
-          return {
-            code: `export const DOC_FILES = ${JSON.stringify(files)};\n`
-              + `export const DOC_TEXTS = ${JSON.stringify(texts)};`,
-            moduleType: 'js'
-          };
-        }
-      }
-    },
     {
       // the templates are written by the build:done hook, the dts plugin needs gigabytes for
       // the declarations it would generate from them

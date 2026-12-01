@@ -1,10 +1,23 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import type { NodeDefinition } from '@nodarium/types';
+import {
+  FileNodeRegistry,
+  findNodes,
+  formatNode,
+  formatNodeList,
+  listNodes,
+  MAX_GRAPH_LINK_BYTES,
+  type NodeDefinition,
+  nodesDir,
+  nodesOfType,
+  RENDER_VIEWS,
+  type RenderView,
+  searchNodes
+} from '@nodarium/runtime/node';
 import { z } from 'zod';
 import { version } from '../../package.json';
-import { findNodes, formatNode, formatNodeList, nodesOfType, searchNodes } from '../catalog';
+import { docList, docText, templateList } from '../docs';
 import {
   checkReport,
   graphError,
@@ -16,15 +29,9 @@ import {
   runGraph,
   runSettings,
   stringifyGraph
-} from '../cli/graph-commands';
-import { checkGraph, graphSourceOf } from '../cli/graph-input';
-import { probeGraph, probeLines } from '../cli/probe';
-import { docList, docText, templateList } from '../docs';
-import { MAX_GRAPH_LINK_BYTES } from '../graph-link';
-import { listNodes } from '../list-nodes';
-import { nodesDir } from '../nodes-dir';
-import { FileNodeRegistry } from '../registry/file-node-registry';
-import { RENDER_VIEWS, type RenderView } from '../render';
+} from '../graph-commands';
+import { checkSource, graphSourceOf } from '../graph-input';
+import { probeGraph, probeLines } from '../probe';
 
 /** The largest view `render_graph` draws, in pixels; four views of it are 4096 × 1024 */
 export const MAX_RENDER_SIZE = 1024;
@@ -68,8 +75,9 @@ const INSTRUCTIONS = paragraph(
 
 const GRAPH = z.union([z.string(), z.record(z.string(), z.unknown())]).describe(
   'The graph: a JSON object with "nodes" and "edges" (a bare graph or a .nodarium.json project '
-    + 'file), the id of a template like "fern", or a link of the app with #graph=. At most 1 MB '
-    + 'of JSON.'
+    + 'file), the text of a graph in the language of the get_docs topic "language" (it starts with '
+    + '"nodarium <version>"), the id of a template like "fern", or a link of the app with '
+    + '#graph=. At most 1 MB.'
 );
 const SEED = z.number().int().optional().describe(
   'The seed of the random nodes, 1 by default. Another seed gives another plant of the same kind.'
@@ -150,7 +158,7 @@ export function createServer(dir = nodesDir): McpServer {
       );
     }
     const source = await graphSourceOf(graph);
-    return { name: source.name, ...checkGraph(source.json, await allNodes()) };
+    return { name: source.name, ...checkSource(source, await allNodes()) };
   }
 
   /** A graph that can run, with its warnings; throws with all its issues when it can't */

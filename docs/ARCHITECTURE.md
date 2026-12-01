@@ -43,7 +43,7 @@ For a more in-depth explanation have a look at [./NODE_DEFINITION.md](NODE_DEFIN
 
 ## How are the nodes executed?
 
-The runtime runs the graph bottom up and hands each node's result to the next node. It doesn't know what the data means, that is up to the node system the nodes belong to (for example [Plantarium](./PLANTARIUM.md)). How nodes and the runtime talk to each other is described in [ABI.md](./ABI.md). The runtime lives in `packages/runtime` and is published with the compiled nodes as `@nodarium/runtime`, so other projects can generate models without the app (see its [README](../packages/runtime/README.md)).
+The runtime runs the graph bottom up and hands each node's result to the next node. It doesn't know what the data means, that is up to the node system the nodes belong to (for example [Plantarium](./PLANTARIUM.md)). How nodes and the runtime talk to each other is described in [ABI.md](./ABI.md). The runtime lives in `packages/runtime` and is published with the compiled nodes as `@nodarium/runtime`, so other projects can generate models without the app (see its [README](../packages/runtime/README.md)). On top of it, `packages/lang` (`@nodarium/lang`) compiles a graph written as text ([LANGUAGE.md](./LANGUAGE.md)), and `packages/cli` (`@nodarium/cli`) is the `nodarium` command and its MCP server; the runtime imports neither.
 
 ## Systems
 

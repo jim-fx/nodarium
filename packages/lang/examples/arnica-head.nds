@@ -1,0 +1,79 @@
+// The Head frame of the Arnica, phase 0: arnica.printed.nds with names, layout and comments
+// by hand. Same nodes and links as the printed version, so it can't be shorter there:
+// the three bract and the three ray variants differ in one or two numbers each, which
+// the compile-time functions of phase 6 would fold into one definition each.
+frame "Head" violet {
+  let bract_green = mix_color(#5E7F3A, #5A3432, factor: curve([0,0, 0.72,0.05, 0.9,1, 1,1]))
+  let bract_shape = shape([50,100, 41,90, 37,62, 38.5,35, 44,12, 50,0])
+
+  // the bell of the involucre, and the bracts pressed against it and the ones that spread
+  let involucre = shape([38,100, 34,80, 29,55, 24,30, 20,10, 19,0])
+    |> revolve(size: 0.01)
+    |> set_color(#587836)
+  let inner_bract = bract_shape
+    |> leaf(size: 1cm, x_resolution: 3, y_curve: -0.15rad, x_curve: 0.35rad)
+    |> set_color(bract_green)
+  let outer_bract = bract_shape
+    |> leaf(size: 1cm, x_resolution: 3, y_curve: 0.1rad, x_curve: 0.35rad)
+    |> set_color(bract_green)
+
+  // rays, flat, with three amounts of droop to pick from, and a darker band at the tip
+  let ray_shape = shape([50,100, 50,72, 45.6,71.5, 45.1,68, 43.5,60, 41.7,49, 41,38, 40.9,20,
+                         41,11, 41.8,6, 43.5,2.8, 46.5,0.8, 50,0])
+  let ray_flat = curve([0,0, 0.25,0.71, 0.5,1, 0.75,0.71, 1,0])
+  let rays = join(
+    ray_shape |> leaf(size: 2cm, x_resolution: 3, y_curve: 0.2rad, x_curve: ray_flat),
+    ray_shape |> leaf(size: 2cm, x_resolution: 3, y_curve: 0.45rad, x_curve: ray_flat),
+    ray_shape |> leaf(size: 2cm, x_resolution: 3, y_curve: 0.75rad, x_curve: ray_flat),
+  )
+    |> set_color(mix_color(#FFD21E, #E0BA1E, factor: curve([0,0, 0.92,0, 0.97,1, 1,1])))
+
+  // the disc: orange, deeper in the middle, with faint rings of florets
+  let disc_sector = shape([46,100, 47,96, 48.4,90, 46.8,80, 45.2,70, 43.6,60, 42,50, 40.4,40,
+                           38.8,30, 37.2,20, 35.6,10, 34,2, 33,0])
+    |> leaf(size: 1cm, x_resolution: 3, y_curve: 0.8rad)
+    |> set_color(mix_color(
+      mix_color(#C86E00, #EBA000, factor: curve([0,0, 0.6,0.7, 1,1])),
+      #C46A00,
+      factor: wave(shape: round, count: 4) * 0.3,
+    ))
+
+  // built once on a short receptacle and placed on every stem tip as one geometry
+  let head = stem(length: 1.55cm, thickness: 0.2cm, taper: 0)
+    |> set_color(mix_color(#5E7F3A, #C46A00, factor: curve([0,0, 0.84,0, 0.88,1, 1,1])))
+    |> instance(geometry: involucre, amount: 1, lowest_instance: 0, highest_instance: 0,
+                angle: 1.5708rad, face: path)
+    |> instance(
+      geometry: inner_bract,
+      amount: 24,
+      lowest_instance: 0,
+      highest_instance: 0.1,
+      rotation: golden,
+      size: random(0.88, 1, per_instance),
+      angle: random(0.95, 1.15, per_instance),
+      face: path,
+    )
+    |> instance(
+      geometry: outer_bract,
+      amount: 9,
+      lowest_instance: 0.1,
+      highest_instance: 0.18,
+      rotation: golden,
+      size: random(0.78, 0.88, per_instance),
+      angle: random(0.6, 0.78, per_instance),
+      face: path,
+    )
+    |> instance(
+      geometry: rays,
+      amount: random_int(13, 18),
+      lowest_instance: 0.832,
+      highest_instance: 0.832,
+      rotation: golden,
+      size: random(1.27, 1.48, per_instance),
+      angle: random(-0.25, 0.05, per_instance),
+      face: path,
+    )
+    |> instance(geometry: disc_sector, amount: 20, lowest_instance: 1, rotation: 0.31416rad,
+                size: 0.867, face: path)
+    |> to_geometry(bake)
+}

@@ -14,6 +14,11 @@ export type DocTopic = {
 export const DOC_TOPICS: DocTopic[] = [
   { topic: 'graphs', file: 'GRAPHS.md', about: 'how to write a graph by hand, start here' },
   {
+    topic: 'language',
+    file: 'LANGUAGE.md',
+    about: 'a graph as text (.nds): nodes as calls, links as names, no ids and no edge list'
+  },
+  {
     topic: 'plant-templates',
     file: 'PLANT_TEMPLATES.md',
     about: 'what the plant nodes can express, and how every plant template models its species'

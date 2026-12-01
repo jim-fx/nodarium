@@ -7,7 +7,9 @@ Nodarium is a node editor for procedural 3D models that runs in the browser. Eve
 | path                                                           | what                                                                                                                    |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `app/`                                                         | the app: viewer in `app/src/lib/result-viewer`, tools in `app/scripts`, bench in `app/benchmark`, e2e test in `app/e2e` |
-| `packages/runtime/`                                            | runs graphs, migrates old ones, holds the templates and the `nodarium` command; published as `@nodarium/runtime`        |
+| `packages/runtime/`                                            | runs graphs, migrates old ones, holds the templates; published as `@nodarium/runtime`                                   |
+| `packages/lang/`                                               | Nodscript, the text form of a graph (`.nds`) and its compiler; published as `@nodarium/lang`                            |
+| `packages/cli/`                                                | the `nodarium` command and its MCP server (`nodarium mcp`); published as `@nodarium/cli`                                |
 | `packages/types/`, `packages/utils/`                           | shared TypeScript types and helpers, and the Rust crates `nodarium_types` and `nodarium_utils`                          |
 | `packages/macros/`                                             | the Rust macros every node uses (`nodarium_definition_file!`, `#[nodarium_execute]`)                                    |
 | `packages/myzel/`                                              | `myzel_core`, the mesh and path formats of the Myzel nodes                                                              |
@@ -28,7 +30,7 @@ pnpm bootstrap --reuse-nodes   # in a worktree: copies app/static/nodes from the
 
 `pnpm qa` runs `pnpm lint`, `pnpm format:check`, `pnpm check` and `pnpm test:unit`, about 25 s in all. The unit tests alone take about 1 s for the runtime, 6 s for the app and 7 s for `packages/ui`, whose component tests run in a headless Firefox (once: `pnpm -C packages/ui exec playwright install firefox`). CI (`.gitea/workflows/release.yaml`, on every push and pull request) runs the same steps, then builds the app with `pnpm build` and runs the Playwright test (`pnpm test:e2e`). On every push, `.gitea/workflows/benchmark.yaml` also runs `pnpm -C app bench` (about 45 s on a desktop) and stores the numbers in the repository `max/nodarium-benchmarks`.
 
-To look at a graph without a browser, use `pnpm nodarium` in the root (`packages/runtime/src/cli.ts`, the `nodarium` command of `@nodarium/runtime`). It takes a template id, the path of a graph or project file, or `-` for stdin, prints JSON with `--json` and exits with 1 on an error:
+To look at a graph without a browser, use `pnpm nodarium` in the root (`packages/cli/src/cli.ts`, the `nodarium` command of `@nodarium/cli`). It takes a template id, the path of a graph or project file, a graph written as text (`.nds`, [docs/LANGUAGE.md](docs/LANGUAGE.md)), or `-` for stdin, prints JSON with `--json` and exits with 1 on an error:
 
 ```bash
 pnpm nodarium nodes                  # every node: its signature and the first sentence of its description
@@ -43,7 +45,7 @@ pnpm nodarium render fern --seeds 1,2,3 --times 0.5,1   # a sheet: a column per 
 pnpm nodarium docs plant-templates   # the guides the package ships, `docs` lists them
 ```
 
-`--set 4.length=0.3` changes an input (also one an edge goes into, and a list: `--set 7.curve=0,0,1,1`) and `--set resolution.curve=8` a setting for one run, `pnpm -s nodarium run fern --print-graph` prints a template to start a graph from, `--write fern.json` writes it into a new file. `--root dir` keeps every path of the command inside one folder, for an agent that may only work there. [docs/GRAPHS.md](docs/GRAPHS.md) explains the file. `pnpm nodarium mcp` serves the same commands as the tools of an MCP server, for an agent in a chat app without a shell (`packages/runtime/README.md`). `pnpm -C app render-graph fern` is `render` that also knows the test graphs of the app (`templates` renders all of them), `pnpm -C app format-graph` lays out the nodes of a template like "Format nodes" of the editor. Each script explains its flags at the top of its file in `app/scripts`.
+`--set 4.length=0.3` changes an input (also one an edge goes into, and a list: `--set 7.curve=0,0,1,1`) and `--set resolution.curve=8` a setting for one run, `pnpm -s nodarium run fern --print-graph` prints a template to start a graph from, `--write fern.json` writes it into a new file. `--root dir` keeps every path of the command inside one folder, for an agent that may only work there. [docs/GRAPHS.md](docs/GRAPHS.md) explains the file. `pnpm nodarium mcp` serves the same commands as the tools of an MCP server, for an agent in a chat app without a shell (`packages/cli/README.md`). `pnpm -C app render-graph fern` is `render` that also knows the test graphs of the app (`templates` renders all of them), `pnpm -C app format-graph` lays out the nodes of a template like "Format nodes" of the editor. Each script explains its flags at the top of its file in `app/scripts`.
 
 To measure: `pnpm -C app bench` runs whole graphs (the six of CI, or the templates and files you name, `--quick` for a tenth of the runs) and ends with the median, p95 and spread of each. `--save <name>` keeps the run in `app/benchmark/saved/<name>`, `--compare <name>` shows the change of every number and exits with 1 when something got slower by more than 10 %. Both run every benchmark in 3 fresh processes, one after the other (about 2.5 min for the six, 3 times the plain bench), because the median moves more between processes than between the runs of one: a change counts only when the medians lie further apart than twice the spreads between the processes of both sides added. With one process on a side (`--quick`, a folder of CI), or when other work used more than 60 % of the machine, it can't tell noise from a change of a few percent and only counts one beyond twice or half. `pnpm -C app run profile porcini` lists every node with its ms, the bytes it got and gave and its wasm memory (`run`, because `pnpm profile` is a command of pnpm), `--dump-args dir` writes the inputs of every node for `pnpm -C app profile:node strands <args file> --cpu-prof`. `pnpm -C app bench:paths` measures the path nodes. All of them print their flags with `--help`.
 
@@ -62,6 +64,7 @@ To measure: `pnpm -C app bench` runs whole graphs (the six of CI, or the templat
 ## Where the knowledge is
 
 - `docs/GRAPHS.md`: how to write a graph by hand
+- `docs/LANGUAGE.md`: a graph as text, the `.nds` files every command takes; the compiler is `packages/lang`
 - `docs/ARCHITECTURE.md`: nodes and their systems (core, plantarium, myzel), the runtime, migrations, how the app is put together, the key types
 - `docs/ABI.md`: how the runtime and a node's wasm talk to each other
 - `docs/NODE_DEFINITION.md` and `docs/DEVELOPING_NODES.md`: writing a node
@@ -71,6 +74,7 @@ To measure: `pnpm -C app bench` runs whole graphs (the six of CI, or the templat
 - `docs/UX.md`: general UX practices for web apps
 - `docs/AGENT_API.md`: `window.nodarium`, the API of the app for a tool or an agent in a browser
 - `packages/runtime/README.md`: using the runtime without the app
+- `packages/cli/README.md` and `packages/lang/README.md`: the `nodarium` command and its MCP server, and the compiler of the language
 - `packages/graph-interface/README.md` and `packages/ui/README.md`: the editor and the components in another app
 - `app/README.md`: the template previews
 
