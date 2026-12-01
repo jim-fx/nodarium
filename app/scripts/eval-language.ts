@@ -714,6 +714,8 @@ async function runOne(
         const empty = !String(message.content ?? '').trim();
         if (response.choices[0].finish_reason !== 'length' && !empty) break;
         if (++record.cut_off > 3) break;
+        // providers refuse an assistant message without content in the history
+        if (empty) messages.pop();
         messages.push({
           role: 'user',
           content:
