@@ -8,6 +8,7 @@ export const GRAPH_LINK_BASE = 'https://nodes.max-richter.dev';
 export const MAX_GRAPH_LINK_BYTES = 1024 * 1024;
 
 const PARAM = 'graph';
+const SOURCE_PARAM = 'source';
 
 /** What is wrong with a link, in words for the person who opened it */
 class LinkError extends Error {}
@@ -53,18 +54,14 @@ async function readAll(stream: ReadableStream<Uint8Array>, limit: number) {
   return bytes;
 }
 
-/** A graph or a project file as the data of a link: its JSON, deflated and base64url */
-export async function encodeGraph(graph: unknown): Promise<string> {
-  const json = new Blob([JSON.stringify(graph)]);
-  const deflated = json.stream().pipeThrough(new CompressionStream('deflate-raw'));
+/** A text as the data of a link: deflated and base64url */
+async function encodeText(text: string): Promise<string> {
+  const deflated = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return toBase64Url(await readAll(deflated, Infinity));
 }
 
-/**
- * The JSON in the data of a link, as `encodeGraph` wrote it. Throws an error that says what is
- * wrong with a link that is cut off, changed or unpacks to more than `limit` bytes.
- */
-export async function decodeGraph(data: string, limit = MAX_GRAPH_LINK_BYTES): Promise<unknown> {
+/** The text in the data of a link, as `encodeText` wrote it */
+async function decodeText(data: string, limit: number): Promise<string> {
   if (data.length > limit) throw new LinkError('the link is too long');
   let bytes: Uint8Array;
   try {
@@ -75,10 +72,36 @@ export async function decodeGraph(data: string, limit = MAX_GRAPH_LINK_BYTES): P
     throw new LinkError('the graph in the link is broken, it may be cut off');
   }
   try {
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new LinkError('the link holds no text');
+  }
+}
+
+/** A graph or a project file as the data of a link: its JSON, deflated and base64url */
+export function encodeGraph(graph: unknown): Promise<string> {
+  return encodeText(JSON.stringify(graph));
+}
+
+/**
+ * The JSON in the data of a link, as `encodeGraph` wrote it. Throws an error that says what is
+ * wrong with a link that is cut off, changed or unpacks to more than `limit` bytes.
+ */
+export async function decodeGraph(data: string, limit = MAX_GRAPH_LINK_BYTES): Promise<unknown> {
+  const text = await decodeText(data, limit);
+  try {
+    return JSON.parse(text);
   } catch {
     throw new LinkError('the link holds no JSON');
   }
+}
+
+/** A Nodscript text as the data of a `#source=` link */
+export const encodeSource = encodeText;
+
+/** The Nodscript text in the data of a `#source=` link, with the errors of `decodeGraph` */
+export function decodeSource(data: string, limit = MAX_GRAPH_LINK_BYTES): Promise<string> {
+  return decodeText(data, limit);
 }
 
 /** The link that opens `graph` in the app at `base`, as a new project */
@@ -91,4 +114,19 @@ export function graphLinkData(link: string): string | undefined {
   const hash = link.indexOf('#');
   if (hash === -1) return undefined;
   return new URLSearchParams(link.slice(hash + 1)).get(PARAM) ?? undefined;
+}
+
+/**
+ * The link that opens the graph of a Nodscript text in the app at `base`, as a new project. It is
+ * under half the length of the `#graph=` link of the same graph.
+ */
+export async function sourceLink(text: string, base = GRAPH_LINK_BASE): Promise<string> {
+  return `${base.replace(/\/+$/, '')}/#${SOURCE_PARAM}=${await encodeText(text)}`;
+}
+
+/** The data of `#source=` in a link or its fragment, undefined when it has none */
+export function sourceLinkData(link: string): string | undefined {
+  const hash = link.indexOf('#');
+  if (hash === -1) return undefined;
+  return new URLSearchParams(link.slice(hash + 1)).get(SOURCE_PARAM) ?? undefined;
 }

@@ -258,6 +258,27 @@ export class ViewportLink {
   }
 
   /**
+   * Makes node `id` of the group `group`, or of the root, the active one: leaves the groups the
+   * editor is in until it is at that level, or enters the group from an instance of it at the root
+   */
+  selectNode = (id: number, group?: number) => {
+    const manager = this.sources.manager();
+    const state = this.sources.graphState();
+    if (!manager || !state) return;
+    const level = () => manager.currentGroupId ?? undefined;
+    while (level() !== group && manager.path.length) state.exitGroupNode();
+    if (level() !== group) {
+      const instance = [...manager.nodes.values()].find((n) => n.props?.groupId === group);
+      if (!instance || !manager.enterGroup(instance.id)) return;
+    }
+    const node = manager.getNode(id);
+    if (!node) return;
+    state.clearSelection();
+    state.activeNodeId = node.id;
+    this.bringIntoView(state, node);
+  };
+
+  /**
    * Moves the editor to the node at the zoom it has. `centerNode` would zoom in until the node
    * fills the view, which loses the place in the graph with every click in the viewer.
    */

@@ -109,7 +109,10 @@
   const runtimeCache = new MemoryRuntimeCache();
   const memoryRuntime = new MemoryRuntimeExecutor(nodeRegistry, runtimeCache);
   memoryRuntime.perf = performanceStore;
-  const pm = new ProjectManager(nodeRegistry, (pm) => openUrlProject(pm, urlOptions));
+  const pm = new ProjectManager(
+    nodeRegistry,
+    (pm) => openUrlProject(pm, urlOptions, nodeRegistry)
+  );
 
   function removeUrlOptions() {
     const clean = withoutUrlOptions(new URL(location.href));
@@ -121,10 +124,10 @@
 
   // a link pasted into a tab that has the app open only changes the fragment, the page stays
   function handleHashChange() {
-    const { graph } = readUrlOptions(new URL(location.href));
-    if (graph === undefined) return;
+    const { graph, source } = readUrlOptions(new URL(location.href));
+    if (graph === undefined && source === undefined) return;
     removeUrlOptions();
-    void openUrlProject(pm, { tutorial: true, graph });
+    void openUrlProject(pm, { tutorial: true, graph, source }, nodeRegistry);
   }
 
   onMount(() => {
@@ -302,6 +305,13 @@
     }),
     traits: nodeTraits((type) => nodeRegistry.getNode(type)),
     notify: (message) => toast(message, 'info', 3000)
+  });
+
+  /** The active node and its group, the Code panel marks its text */
+  const sourceSelection = $derived.by(() => {
+    const id = graphInterface?.state.activeNodeId;
+    if (id === undefined || id === -1) return;
+    return { id, group: manager?.currentGroupId ?? undefined };
   });
 
   function handleGizmoChange(nodeId: number, change: GizmoChange) {
@@ -858,6 +868,8 @@
               graph={manager.serialize()}
               registry={nodeRegistry}
               onchange={(graph) => manager.setGraph(graph)}
+              selected={sourceSelection}
+              onselect={({ id, group }) => viewportLink.selectNode(id, group)}
             />
           {/if}
         </Panel>

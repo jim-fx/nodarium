@@ -1,4 +1,4 @@
-import { graphLinkData } from '@nodarium/runtime';
+import { graphLinkData, sourceLinkData } from '@nodarium/runtime';
 
 /** What the address of the page asks for, read once when the page loads */
 export type UrlOptions = {
@@ -8,6 +8,8 @@ export type UrlOptions = {
   template?: string;
   /** `#graph=<data>` opens the graph of a link as a new project, see `graphLink()` */
   graph?: string;
+  /** `#source=<data>` opens the graph of a Nodscript text as a new project, see `sourceLink()` */
+  source?: string;
   /** `?seed=7` is the seed of the graph that `template` or `graph` opens */
   seed?: number;
   /** `?panel=graph-settings` opens a panel of the sidebar */
@@ -23,6 +25,7 @@ export function readUrlOptions(url: URL): UrlOptions {
     tutorial: params.get('tutorial') !== '0',
     template: params.get('template') || undefined,
     graph: graphLinkData(url.href),
+    source: sourceLinkData(url.href),
     seed: seed !== null && /^\d{1,9}$/.test(seed) ? Number(seed) : undefined,
     panel: params.get('panel') || undefined
   };
@@ -35,7 +38,9 @@ export function readUrlOptions(url: URL): UrlOptions {
 export function withoutUrlOptions(url: URL): '' | `?${string}` | `#${string}` | undefined {
   const clean = new URL(url);
   for (const key of SEARCH_KEYS) clean.searchParams.delete(key);
-  if (graphLinkData(url.href) !== undefined) clean.hash = '';
+  if (graphLinkData(url.href) !== undefined || sourceLinkData(url.href) !== undefined) {
+    clean.hash = '';
+  }
   const rest = (clean.search + clean.hash) as '' | `?${string}` | `#${string}`;
   return rest === url.search + url.hash ? undefined : rest;
 }

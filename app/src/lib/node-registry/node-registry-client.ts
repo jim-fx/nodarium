@@ -183,6 +183,12 @@ export class RemoteNodeRegistry extends WasmNodeRegistry {
     return this.loadDefinitions(listing.nodes.map((n) => n.id));
   }
 
+  /** The definitions of every collection of every user, from their listings, no wasm */
+  async loadAllDefinitions() {
+    const collections = await this.listCollections();
+    await Promise.all(collections.map((id) => this.loadCollection(id)));
+  }
+
   private addDefinitions(listing: CollectionListing) {
     if (!Array.isArray(listing.definitions)) return;
     for (const raw of listing.definitions) {

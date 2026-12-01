@@ -1,9 +1,19 @@
+import { compileSource, definitionMap as textDefinitions } from '#lib/code/compile-source.ts';
+import { bindingNames, indexOfText, type TextIndex } from '#lib/code/text-graph.ts';
 import type { RemoteNodeRegistry } from '#lib/node-registry/index.ts';
 import type { GraphManager } from '@nodarium/graph-interface';
+import { printGraph } from '@nodarium/lang';
 import { type GraphIssue, type RuntimeErrorInfo, validateGraph } from '@nodarium/runtime';
 import { templates } from '@nodarium/runtime/templates';
 import { type Graph, inputAccepts, type NodeInstance } from '@nodarium/types';
-import type { BenchmarkResult, BuildResult, NodariumApi, ScreenshotView, Vec3 } from './types';
+import type {
+  BenchmarkResult,
+  BuildResult,
+  NodariumApi,
+  ScreenshotView,
+  SourceResult,
+  Vec3
+} from './types';
 import { when } from './when.svelte';
 
 /** One build of the page, as `update()` of the page saw it */
@@ -60,14 +70,10 @@ function plain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
-/** The definitions of every collection of every user, from their listings, no wasm */
-async function loadAllDefinitions(registry: RemoteNodeRegistry) {
-  const collections = await registry.listCollections();
-  await Promise.all(collections.map((id) => registry.loadCollection(id)));
-}
-
 export function createAgentApi(host: AgentApiHost): NodariumApi {
   let ready: Promise<void> | undefined;
+  /** The names of the bindings of the last text `loadSource` opened, and its project */
+  let names: { project: number; index: TextIndex } | undefined;
 
   const idle = () => when(host.isIdle);
 
@@ -163,7 +169,7 @@ export function createAgentApi(host: AgentApiHost): NodariumApi {
     app: host.app,
 
     get ready() {
-      ready ??= idle().then(() => loadAllDefinitions(host.registry));
+      ready ??= idle().then(() => host.registry.loadAllDefinitions());
       return ready;
     },
     idle,
@@ -173,6 +179,36 @@ export function createAgentApi(host: AgentApiHost): NodariumApi {
       async load(graph, options = {}) {
         const { id, issues } = await host.importGraph(graph, options);
         return opened(id, issues);
+      },
+      async loadSource(text, options = {}) {
+        const { compiled, diagnostics } = await compileSource(text, host.registry);
+        if (!compiled.ok) {
+          return {
+            ok: false,
+            diagnostics,
+            issues: [],
+            vertices: 0,
+            faces: 0,
+            ms: { total: 0, nodes: {} }
+          } satisfies SourceResult;
+        }
+        const { id, issues } = await host.importGraph(compiled.graph, options);
+        const result = await opened(id, issues);
+        const m = host.manager();
+        if (m?.id === id) {
+          names = {
+            project: id,
+            index: indexOfText(m.serialize(), text, textDefinitions(host.registry.getAllNodes()))
+          };
+        }
+        return { ...result, diagnostics };
+      },
+      source() {
+        const m = manager();
+        const index = names?.project === m.id ? names.index : undefined;
+        return printGraph(m.serialize(), textDefinitions(host.registry.getAllNodes()), {
+          names: index && bindingNames(index)
+        });
       },
       async loadTemplate(id) {
         const template = templates.find((t) => t.id === id);

@@ -84,6 +84,37 @@ test('graph.loadTemplate opens a template as a new project', async () => {
   );
 });
 
+test('graph.loadSource opens a text, graph.source prints it with its names', async () => {
+  const text = 'nodarium 19\n'
+    + 'let shoots = stem(amount: 4, length: 60cm) |> noise(strength: 0.4)\n'
+    + 'output(to_geometry(shoots))\n';
+  const result = await page.evaluate(
+    (t) => window.nodarium!.graph.loadSource(t, { title: 'text' }),
+    text
+  );
+  expect(result).toMatchObject({ ok: true, diagnostics: [], issues: [] });
+  expect(result.vertices).toBeGreaterThan(0);
+  const noise = await page.evaluate(() =>
+    window.nodarium!.graph.get().nodes.find((n) => n.type.endsWith('/noise'))!.id
+  );
+  await page.evaluate((id) => window.nodarium!.graph.setProp(id, 'strength', 0.7), noise);
+  const printed = await page.evaluate(() => window.nodarium!.graph.source());
+  expect(printed).toContain('let shoots =');
+  expect(printed).toContain('strength: 0.7');
+
+  const before = await page.evaluate(() => window.nodarium!.graph.get().id);
+  const broken = await page.evaluate(
+    () => window.nodarium!.graph.loadSource('nodarium 19\noutput(to_geometry(stem(lenth: 1)))\n')
+  );
+  expect(broken.ok).toBe(false);
+  expect(broken.diagnostics[0]).toMatchObject({
+    severity: 'error',
+    code: 'unknown-input',
+    line: 2
+  });
+  expect(await page.evaluate(() => window.nodarium!.graph.get().id)).toBe(before);
+});
+
 test('graph.get is a copy of the open graph', async () => {
   await loadPlant();
   const lengths = await page.evaluate(() => {

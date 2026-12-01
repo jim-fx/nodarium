@@ -32,11 +32,12 @@ The address of the main page takes a few parameters. The page reads them once wh
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | `/?template=fern`       | opens a template as a new project, as the project browser does                         |
 | `/#graph=<data>`        | opens the graph in the fragment as a new project, as File → Import does with a file    |
+| `/#source=<data>`       | compiles the Nodscript text in the fragment and opens its graph as a new project       |
 | `&seed=7`               | the seed of the graph that `template` or `graph` opens                                 |
 | `&tutorial=0`           | Planty stays closed for this visit                                                     |
 | `&panel=graph-settings` | opens a panel of the sidebar: `general`, `shortcuts`, `exports`, `graph-settings`, ... |
 
-`<data>` is the JSON of a graph or a project file, deflated (`CompressionStream('deflate-raw')`) and base64url. `graphLink(graph, base)` of `@nodarium/runtime` makes such a link, `nodarium link my-plant.json` prints one and File → Copy link copies the one of the open project. The fern is a link of 2.4 KB, the fly agaric, the largest template, 6.6 KB. The fragment is never sent to a server and the analytics of the site leave it out. A link unpacks to 1 MB of JSON at most.
+`<data>` is the JSON of a graph or a project file, deflated (`CompressionStream('deflate-raw')`) and base64url. `graphLink(graph, base)` of `@nodarium/runtime` makes such a link, `nodarium link my-plant.json` prints one and File → Copy link copies the one of the open project. The fern is a link of 2.4 KB, the fly agaric, the largest template, 6.6 KB. For `#source=`, `<data>` is a Nodscript text ([LANGUAGE.md](./LANGUAGE.md)) deflated the same way, `sourceLink(text, base)` makes one and `nodarium link plant.nds` prints one; the fern is a text link of 1.3 KB. A text with an error opens nothing, the toast names the line and column of the first error. The fragment is never sent to a server and the analytics of the site leave it out. A link unpacks to 1 MB of JSON at most.
 
 A graph from a link is checked like an imported file. Before it makes a new project, the page looks for a project with the same graph (the same nodes, inputs, edges, groups and settings, the positions don't count) and opens that one: a link opened twice makes one project. A link that can't be opened, cut off, changed or with a template that doesn't exist, shows a toast with the reason, and the app starts as it would without it. `nodarium.ready` resolves in both cases:
 
@@ -60,6 +61,8 @@ const result = await page.evaluate(async () => {
 | `idle()`                                    | resolves once nothing is being built or waits to be, see below                                                       |
 | `graph.get()`                               | a copy of the open graph as it is saved, with its `frames`                                                           |
 | `graph.load(graph, { title })`              | opens a graph or a project file as a new project, as File → Import does, and resolves with its first build           |
+| `graph.loadSource(text, { title })`         | compiles a Nodscript text and opens its graph as a new project, see below                                            |
+| `graph.source()`                            | the open graph as Nodscript text, keeping the binding names of the last `loadSource`                                 |
 | `graph.loadTemplate(id)`                    | opens a template as a new project, as the project browser does                                                       |
 | `graph.addNode(type, props)`                | adds a node in the middle of the editor, returns its id                                                              |
 | `graph.removeNode(id)`                      | removes a node and its edges                                                                                         |
@@ -89,6 +92,35 @@ type BuildResult = {
   bounds?: { min: Vec3; max: Vec3 }; // in meters, missing when nothing is shown
   ms: { total: number; nodes: Record<number, number> };
 };
+```
+
+## Text
+
+`graph.loadSource(text)` compiles the text against the definitions of every node and resolves with the `BuildResult` of its graph and the diagnostics of the text. A text with an error opens nothing and gives `ok: false` with the diagnostics, a warning doesn't stop it:
+
+```ts
+type SourceResult = BuildResult & { diagnostics: SourceDiagnostic[] };
+
+type SourceDiagnostic = {
+  severity: 'error' | 'warning';
+  code: string; // a mistake of the text, like "unknown-input", or an issue code of validateGraph
+  message: string;
+  line: number; // where it starts, both from 1
+  column: number;
+  from: number; // the offsets of the range of the text it is about
+  to: number;
+  suggestion?: string; // text to write instead
+};
+```
+
+`graph.source()` prints the open graph, with every change made since. After `loadSource` it keeps the names of the bindings of that text; throws when the graph has something a text can't say.
+
+```js
+const result = await nodarium.graph.loadSource(`nodarium 19
+let stems = stem(length: 30cm) |> gravity(strength: 0.3)
+output(to_geometry(stems))`);
+// { ok: true, diagnostics: [], issues: [], vertices: ..., ... }
+nodarium.graph.source(); // the text again, a change in the editor included, stems still stems
 ```
 
 ## idle
