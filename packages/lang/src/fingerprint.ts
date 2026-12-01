@@ -9,7 +9,8 @@ const READS_ALPHA = new Set(['max/core/curve', 'max/core/wave']);
  * What a graph builds, without what the text doesn't hold: one line per node, made of its type,
  * its values (defaults filled in, linked inputs left out) and the lines of the nodes linked into
  * it. Ids, positions, frames, muted and exposed don't count, nodes that are the same are one, and
- * an `alpha` linked into the value of a `curve` or `wave` counts as not linked.
+ * an `alpha` linked into the value of a `curve` or `wave` counts as not linked, the value written
+ * on them as not there.
  */
 export type Fingerprint = {
   nodes: string[];
@@ -71,6 +72,8 @@ export function fingerprint(graph: Graph, definitions: Map<string, NodeDefinitio
     const values: Record<string, unknown> = {};
     for (const [key, input] of Object.entries(inputs)) {
       if (input.type === 'creator' || linkedKeys.has(key)) continue;
+      // with nothing linked into it, a curve reads alpha instead of its value
+      if (key === 'value' && READS_ALPHA.has(node.type)) continue;
       const value = node.props?.[key] ?? input.value;
       if (value !== undefined) values[key] = normalize(value, input);
     }
