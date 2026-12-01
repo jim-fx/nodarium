@@ -1,0 +1,32 @@
+nodarium 19
+meta { unit: cm }
+settings { time.t: 1, resolution.field: 128, resolution.curve: 24 }
+
+let stems = stem(length: 4.5cm, thickness: 0.9cm, taper: 0.15)
+
+let stems2 = stems
+  |> cap(
+    points: stems |> points_on_path(amount: 1, lowest_point: 1),
+    profile: [50,0, 40,1.5, 30,6, 20,14, 12,23, 6,33, 2,44, 0,52],
+    thickness: curve([0,1, 0.5,0.7, 1,0], min: 0.15cm, max: 0.8cm),
+    rays: 64,
+  )
+  |> cap_open(opening: time)
+
+let points = stems
+  |> points_on_path(amount: 1, lowest_point: 0.67, highest_point: 0.67)
+  |> skirt(length: 0.5cm, flare: 0.3)
+
+output(
+  to_geometry(
+    join(
+      stems2 |> hyphae_to_mesh(fibres: 0.3, fill: 0.3),
+      stems2 |> lamellae(
+        pattern: reaction_diffusion(radius: 3.4cm),
+        depth: curve([0,0.5, 0.3,1, 0.75,0.75, 1,0], max: 0.6cm),
+        free_distance: 0.15cm,
+      ),
+      points,
+    ),
+  ),
+)

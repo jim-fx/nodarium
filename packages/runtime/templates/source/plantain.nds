@@ -1,0 +1,159 @@
+nodarium 19
+meta { title: "Ribwort Plantain", unit: cm }
+settings { resolution.curve: 16, resolution.circle: 8, time.t: 1 }
+
+frame "Growth and time" blue {
+  let rosette_amount = random(0, 1, uniform, once)
+  let scape_age = time * 1.6 - random(0, 0.45, per_path)
+  let scape_age2 = curve([0,0.25, 0.7,0.3, 0.9,1, 1,1], scape_age)
+}
+
+frame "Scapes" brown {
+  let scapes = stem(
+    amount: round(curve([0,1, 1,0], rosette_amount, min: 4, max: 14)),
+    length: curve([0,1, 1,0], rosette_amount, min: 14cm, max: 34cm) * random(0.75, 1.2, per_path),
+    thickness: 0.16cm,
+    taper: 0.3,
+    growth: curve([0,0, 0.42,0, 0.7,1, 1,1], scape_age),
+  )
+    |> rotate(axis: x, angle: random(0, 0.35rad, per_path))
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 6, strength: 0.004)
+    |> gravity(strength: 0.06)
+    |> set_color(
+      color: mix_color(
+        #708454,
+        #80624E,
+        factor: curve([0,1, 0.3,0.25, 0.6,0]) * random(0, 0.7, per_path),
+      ),
+    )
+    |> branch(
+      length: curve([0,1, 1,0], rosette_amount, min: 1.4cm, max: 3.2cm) * scape_age2,
+      thickness: 0.9,
+      lowest_branch: 1,
+      amount: 1,
+      angle: 1.35rad,
+      taper: 0.5,
+    )
+}
+
+frame "Flower spikes" violet {
+  let flower_spike_shapes = shape([50,100, 34,85, 24,55, 26,25, 43,6, 50,0])
+
+  let flower_spike_leaves = flower_spike_shapes
+    |> leaf(size: 1.1cm, x_resolution: 5, y_curve: 0.25rad, x_curve: 0.3rad)
+    |> set_color(color: #546038)
+
+  let flower_spike_leaves2 = flower_spike_shapes
+    |> leaf(size: 1.1cm, x_resolution: 5, y_curve: 0.25rad, x_curve: 0.45rad)
+    |> set_color(color: #68503A)
+
+  let flower_spike_age = (1.7 - alpha * 2.6) * curve([0,0, 0.72,0, 0.86,0.45, 1,1], scape_age)
+
+  let flower_spike_bodies = shape([50,100, 22,80, 18,40, 32,10, 50,0])
+    |> revolve(size: 0.0035)
+    |> set_color(color: #F6F4E8)
+
+  let flower_spikes = scapes
+    |> instance(
+      geometry: join(flower_spike_leaves, flower_spike_leaves2),
+      amount: 90,
+      lowest_instance: 0,
+      rotation: 2.4rad,
+      size: random(0.85, 1.15, per_instance) * curve([0,0.6, 0.15,1, 0.85,1, 1,0.65]) * scape_age2,
+      angle: 1.2rad,
+      pick: index,
+      index: flower_spike_age + random(-0.12, 0.12, per_path),
+      face: path,
+    )
+    |> branch(
+      length: curve([0,0, 0.12,0, 0.3,1, 1,0.9])
+        * curve([0,0, 0.25,0, 0.45,1, 0.75,1, 1,0], flower_spike_age)
+        * random(0.5, 1.1, per_instance)
+        * 1.2cm,
+      thickness: 0.25,
+      lowest_branch: 0.05,
+      amount: 110,
+      rotation: 2.4rad,
+      angle: random(-0.2rad, 0.5rad, per_instance),
+      taper: 0,
+    )
+    |> gravity(strength: 0.5, elasticity: 0.4)
+    |> set_color(color: #E2DEC8)
+    |> instance(
+      geometry: flower_spike_bodies,
+      amount: 1,
+      lowest_instance: 1,
+      rotation: 0.5rad,
+      size: path.length * 80,
+      angle: 1.5708rad,
+      face: path,
+    )
+}
+
+frame "Rosette" green {
+  let rosette_color = mix_color(
+    #6C944E,
+    #284422,
+    factor: curve(
+      [0,1, 0.12,0, 0.22,0, 0.333,1, 0.45,0, 0.55,0, 0.667,1, 0.78,0, 1,0],
+      alpha.across,
+    ),
+  )
+
+  let rosette_leaves = shape([50,0, 49.15,4, 47.45,12, 45.33,25, 44.05,40, 44.48,55, 45.75,70,
+                              47.45,85, 48.3,95, 48.64,100])
+    |> leaf(size: 92cm, thickness: 0.5, x_resolution: 13, x_curve: 0.3rad)
+    |> set_color(color: rosette_color)
+
+  let rosette_leaves2 = shape([50,0, 49.32,4, 47.96,12, 46.26,25, 45.24,40, 45.58,55, 46.6,70,
+                               47.96,85, 48.64,95, 48.91,100])
+    |> leaf(size: 92cm, thickness: 0.5, x_resolution: 13, x_curve: 0.3rad)
+    |> set_color(color: rosette_color)
+
+  let rosette_leaves3 = shape([50,0, 49.02,5, 47.07,15, 45.11,30, 43.16,50, 43.64,65, 45.11,78,
+                               46.87,88, 48.05,96, 48.44,100])
+    |> leaf(size: 92cm, thickness: 0.5, x_resolution: 13, x_curve: 0.3rad)
+    |> set_color(color: rosette_color)
+
+  let rosette_leaves4 = shape([50,0, 49.23,5, 47.7,15, 46.17,30, 44.65,50, 45.03,65, 46.17,78,
+                               47.55,88, 48.47,96, 48.78,100])
+    |> leaf(size: 92cm, thickness: 0.5, x_resolution: 13, x_curve: 0.3rad)
+    |> set_color(color: rosette_color)
+
+  let rosette = spiral(
+    amount: round(curve([0,1, 1,0], rosette_amount, min: 9, max: 24)),
+    height: 0.4cm,
+    rotation: 2.4rad,
+  )
+    |> instance_from_points(
+      geometry: join(rosette_leaves, rosette_leaves2, rosette_leaves3, rosette_leaves4)
+        |> deform(mode: curl, amount: 0.35rad)
+        |> deform(mode: twist, amount: random(-0.7rad, 0.7rad, per_path))
+        |> deform(amount: curve([0,0.1, 0.5,0.6, 1,1]) * random(-2rad, -0.8rad, per_path)),
+      size: curve([0,0.55, 0.6,0.9495, 1,0.825], max: 0.0019)
+        * random(0.85, 1.15, per_instance)
+        * curve(
+          [0,0, 0.3,0.25, 1,1],
+          time * 2.1 - (curve([0,0.35, 1,0], max: 0.6) + random(0, 0.35, per_instance)),
+        ),
+      angle: curve(min: 0.35rad, max: 1.25rad) + random(-0.25rad, 0.25rad, per_instance),
+    )
+}
+
+frame "Roots" brown {
+  let roots = stem(
+    amount: random_int(7, 13),
+    length: 7cm,
+    thickness: 0.05cm,
+    taper: 0.8,
+    growth: curve([0,0.02, 1,1], time * 2.2 - random(0, 0.35, per_path)),
+  )
+    |> rotate(axis: x, angle: random(2.2rad, 2.8rad, per_path))
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 8, strength: 0.006)
+    |> gravity(strength: 0.55, elasticity: 0.9)
+    |> set_color(color: #D6CCBC)
+}
+
+output(to_geometry(join(rosette, flower_spikes, roots)))

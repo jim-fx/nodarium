@@ -1,0 +1,244 @@
+nodarium 19
+meta { title: "Great Mullein", unit: m }
+settings { resolution.circle: 8, resolution.curve: 16, resolution.leaf: 28, time.t: 0.88 }
+
+group MulleinLeaf(
+  size: float = 1 in 0..4,
+  // How many different leaves the veins make
+  variants: integer = 5 in 1..16,
+  color: color = #94A280,
+  veins: color = #B0BA9A,
+) -> (leaf: geometry) {
+  frame "Veins" green {
+    let vein_stems = variants
+      |> stem(
+        length: 1m,
+        thickness: curve([0,0.4, 0.25,0.4, 0.3,1, 0.55,0.75, 1,0.08], max: 0.04m),
+        taper: 0,
+      )
+      |> rotate(axis: x, angle: 1.5708rad)
+
+    let veins2 = vein_stems |> branch_from_points(
+      points: vein_stems |> points_on_path(
+        amount: random_int(18, 26),
+        lowest_point: 0.28,
+        highest_point: 0.86,
+        rotation: 3.1416rad,
+        offset_single: 0.3,
+      ),
+      length: curve([0,1, 0.2,0.95, 0.6,0.45, 1,0.05], max: 0.1m) * random(0.75, 1.2, per_path),
+      thickness: curve([0,1, 0.7,0.85, 1,0.3], max: 2.4),
+      angle: random(0.4886922rad, 0.7679449rad, per_path),
+      taper: 0,
+    )
+  }
+
+  frame "Vein colour" red {
+    let blade_color = mix_color(
+      color,
+      veins,
+      factor: curve([0,1, 0.35,0, 1,0], alpha.vein) * curve([0,1, 1,0.7], path.depth - 1),
+    )
+  }
+
+  frame "Margin" gray {
+    let blade_margin = wave(shape: round, count: random(12, 20, per_path))
+      * curve([0,0, 0.15,0, 0.3,1, 1,0.7])
+      * random(0.015, 0.05, per_path)
+  }
+
+  frame "Blade" green {
+    let blade = veins2
+      |> leaf_surface(
+        size: size,
+        smooth: 0.15,
+        margin: blade_margin,
+        relief: 0.017,
+        color: blade_color,
+        variants: variants,
+      )
+      |> deform(mode: curl, amount: 0.8168141rad)
+      |> deform(amount: -0.3142rad)
+  }
+
+  return blade
+}
+
+frame "Growth and time" blue {
+  let rosette_size = random(0.8, 1.15, uniform, once)
+  let stem_leaf_age = curve([0,0, 0.3,1, 1,1], path.age)
+  let flower_spike_age2 = path.parent_position - time * 1.92 + random(1.54, 1.74, uniform, once)
+}
+
+frame "Stem" brown {
+  let stems = stem(
+    length: 1.5m * random(0.62, 1.4, uniform, once),
+    thickness: 0.03m,
+    taper: 0.8,
+    growth: curve([0,0, 0.2,0, 0.6,0.667, 0.82,1, 1,1], time, max: 1.5),
+  )
+    |> rotate(axis: x, angle: random(-0.1rad, 0.1rad, uniform, once))
+    |> rotate(axis: y, angle: random(0, 6.2832rad, uniform, once))
+    |> noise(scale: 10, strength: 0.003)
+    |> gravity(strength: 0.05, elasticity: 0.5)
+    |> set_color(color: mix_color(#7C8460, #849269, factor: alpha))
+}
+
+frame "Stem leaves" green {
+  let stem_leaf_mullein_leaf = MulleinLeaf(size: 1.25)
+
+  let stem_leaf_mullein_leaf2 = stem_leaf_mullein_leaf |> deform(
+    amount: random(-0.35rad, 0.12rad, uniform, per_path),
+  )
+
+  let stem_leaf_amount = random_int(16, 26)
+  let stem_leaf_lowest_instance = random(0.025, 0.06, uniform, once)
+  let stem_leaf_highest_instance = random(0.4, 0.48, uniform, once)
+  let stem_leaf_amount2 = random_int(12, 20)
+  let stem_leaf_lowest_instance2 = random(0.5, 0.56, uniform, once)
+  let stem_leaf_highest_instance2 = random(0.72, 0.9, uniform, once)
+
+  let stem_leaf_leaves = shape([6,100, 7,90, 9,80, 12,70, 16,60, 21,50, 27,40, 33,30, 39,20, 44,10,
+                                48,3, 50,0])
+    |> leaf(thickness: 1, x_resolution: 6, y_curve: 0.12rad, x_curve: 1.15rad)
+    |> deform(mode: curl, amount: 3.4558rad)
+    |> set_color(color: #8A9670)
+
+  let stem_leaf_age2 = curve([0,0, 0.1,0.42, 0.2,0.5, 0.6,0.62, 1,0.95], max: 0.07)
+    * random(0.65, 1.35, uniform, per_instance)
+    * stem_leaf_age
+
+  let stem_leaves = stems
+    |> instance(
+      geometry: stem_leaf_mullein_leaf2,
+      amount: stem_leaf_amount,
+      lowest_instance: stem_leaf_lowest_instance,
+      highest_instance: stem_leaf_highest_instance,
+      rotation: 2.4rad,
+      size: 0.08
+        * rosette_size
+        * stem_leaf_age
+        * curve([0,1, 0.45,0.82, 1,0.6])
+        * random(0.68, 1.38, uniform, per_instance),
+      angle: (42 + random(-22, 22, uniform, per_instance)) * 1deg,
+    )
+    |> instance(
+      geometry: stem_leaf_mullein_leaf2,
+      amount: stem_leaf_amount2,
+      lowest_instance: stem_leaf_lowest_instance2,
+      highest_instance: stem_leaf_highest_instance2,
+      rotation: 2.4rad,
+      size: 0.062
+        * rosette_size
+        * stem_leaf_age
+        * curve([0,1, 0.5,0.95, 0.75,0.8, 1,0.6])
+        * random(0.68, 1.38, uniform, per_instance),
+      angle: (60 + random(-18, 18, uniform, per_instance)) * 1deg,
+    )
+    |> instance(
+      geometry: stem_leaf_leaves,
+      amount: stem_leaf_amount,
+      lowest_instance: stem_leaf_lowest_instance,
+      highest_instance: stem_leaf_highest_instance,
+      rotation: 2.4rad,
+      size: stem_leaf_age2,
+      angle: -1.5009832rad,
+    )
+    |> instance(
+      geometry: stem_leaf_leaves,
+      amount: stem_leaf_amount2,
+      lowest_instance: stem_leaf_lowest_instance2,
+      highest_instance: stem_leaf_highest_instance2,
+      rotation: 2.4rad,
+      size: stem_leaf_age2,
+      angle: -1.5009832rad,
+    )
+}
+
+frame "Flower spike" violet {
+  let flower_spike_leaves = shape([50,100, 45,90, 41,78, 39,62, 39,45, 41,28, 44,14, 47,6, 50,0])
+    |> leaf(thickness: 1, x_resolution: 4, x_curve: 0.08rad)
+    |> set_color(color: #96A480)
+
+  let flower_spike_age = curve([0,0, 0.3,0.25, 1,1], path.grown)
+
+  let flower_spike_leaves2 = shape([50,100, 47,95, 45,88, 42,80, 39,72, 36,64, 34,56, 33,48,
+                                    32.5,40, 33,32, 34.5,24, 37,16, 40,9, 43,4, 46,0])
+    |> leaf(thickness: 2, x_resolution: 4, y_curve: 0.2rad, x_curve: 0.35rad)
+    |> set_color(color: #96A480)
+
+  let flower_spike_leaves3 = shape([50,100, 44,92, 36,80, 28,66, 22,52, 18,40, 16,28, 18,18, 23,10,
+                                    31,4, 40,1, 50,0])
+    |> leaf(thickness: 1, x_resolution: 4, y_curve: 0.15rad, x_curve: 0.2rad)
+    |> set_color(color: mix_color(#ECAF0F, #FAE046, factor: alpha))
+
+  let flower_spike = stem_leaves
+    |> branch(
+      length: curve(
+        [0,0.5, 0.15,0.85, 0.35,1, 0.5,0.8, 0.65,1, 0.8,0.62, 1,0.32],
+        max: random(0.048m, 0.08m, uniform, once),
+      )
+        * random(0.4, 1.8, uniform, per_path),
+      thickness: 0.35,
+      offset_single: 0.5,
+      lowest_branch: random(0.42, 0.66, uniform, once),
+      amount: random_int(200, 260),
+      angle: 1.0821041rad,
+      taper: 0,
+      growth: curve([0,0, 0.04,0, 0.42,1, 1,1], path.age),
+    )
+    |> noise(scale: 70, strength: 0.008)
+    |> set_color(color: #8C9876)
+    |> instance(
+      geometry: flower_spike_leaves,
+      amount: random_int(22, 38),
+      lowest_instance: 0.1,
+      rotation: 2.4rad,
+      size: 0.036 * flower_spike_age,
+      angle: 0.7854rad,
+    )
+    |> instance(
+      geometry: flower_spike_leaves2,
+      amount: 2,
+      rotation: 2.4rad,
+      size: 0.024 * flower_spike_age,
+      angle: 1.0472rad,
+    )
+    |> branch(
+      length: 0.03m,
+      thickness: 0.6,
+      amount: random_int(1, 3),
+      angle: 0.733rad,
+      taper: 0.3,
+      growth: curve([0.5,0, 0.6,1, 0.75,1, 0.85,0], flower_spike_age2)
+        * curve([0,0, 0.6,0, 0.61,1, 1,1], random(0, 1, uniform, per_path)),
+    )
+    |> noise(scale: 160, strength: 0.002)
+    |> set_color(color: #8C9876)
+    |> instance(
+      geometry: flower_spike_leaves3,
+      amount: 5,
+      lowest_instance: 1,
+      rotation: 1.2566rad,
+      size: 0.065 * rosette_size * curve([0,0, 0.7,0, 0.76,1, 1,1], time),
+      angle: 0.2094rad,
+      face: path,
+    )
+}
+
+frame "Rosette" green {
+  let rosette = spiral(amount: random_int(26, 42), height: 0.045m)
+    |> instance_from_points(
+      geometry: stem_leaf_mullein_leaf |> deform(
+        amount: random(-0.09rad, 0.21rad, uniform, per_path),
+      ),
+      size: curve([0,0.78, 0.22,1, 0.6,0.8, 1,0.42], max: 0.003576)
+        * rosette_size
+        * random(0.82, 1.15, uniform, per_instance)
+        * curve([0,0, 0.12,0.08, 1,1], time * 4 - alpha),
+      angle: curve([0,0, 0.3,0.2, 0.7,0.62, 1,1], min: 0.26rad, max: 1.2rad)
+        + random(-0.08rad, 0.12rad, uniform, per_instance),
+    )
+}
+
+output(to_geometry(join(rosette, flower_spike)))

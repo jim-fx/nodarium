@@ -1,0 +1,160 @@
+nodarium 19
+meta { unit: cm, title: "Daisy" }
+settings { resolution.circle: 10, resolution.curve: 24, time.t: 1 }
+
+frame "Growth and time" blue {
+  let scape_age = time * random(1, 1.5, uniform, per_path)
+
+  let scape_age2 = curve(
+    [0,0.04, 0.25,0.1, 0.55,0.5, 0.85,0.95, 1,1],
+    scape_age,
+    max: random(0.7, 1.25, uniform, once),
+  )
+
+  let root_age = time * random(1, 1.7, uniform, per_path)
+
+  let rosette_age = curve(
+    [0,0.1, 0.15,0.4, 0.4,0.8, 0.65,1, 1,1],
+    time * 1.7 - random(-0.15, 0.7, uniform, per_instance),
+    max: random(0.75, 1.3, uniform, once),
+  )
+}
+
+frame "Scapes" brown {
+  let scapes = stem(
+    amount: random_int(3, 8),
+    length: random(5.5cm, 11.5cm) * scape_age2,
+    thickness: curve([0,0.5, 0.5,0.85, 1,1], scape_age, max: 0.09cm),
+    taper: 0.1,
+  )
+    |> rotate(axis: x, angle: random(0.1rad, random(0.3rad, 0.9rad, uniform, once)))
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 30, strength: 0.0036 * scape_age2)
+    |> gravity(strength: -0.35, elasticity: 0.35)
+    |> set_color(color: mix_color(#964A46, #6A8C46, factor: curve([0,0, 0.08,0.7, 0.2,1, 1,1])))
+    |> avoid(
+      radius: curve([0,0.1, 0.4,0.3, 0.7,1, 1,1], time, max: 2.8cm),
+      strength: 0.8,
+      smoothing: 4.9,
+    )
+}
+
+frame "Flower heads" violet {
+  let flower_head_leaves = shape([50,100, 43,97, 38,88, 36,70, 36,40, 38,15, 43,4, 50,0])
+    |> leaf(size: 1cm, thickness: 5, y_curve: 1rad, x_curve: 0.3rad)
+    |> set_color(color: mix_color(#F0AC18, #FCD632, factor: curve([0,0, 0.5,0.6, 1,1])))
+
+  let flower_head_size = path.length * 8400 * 1.25 - random(0, 0.25, uniform, per_instance)
+
+  let flower_head_leaves2 = shape([50,100, 44,98, 40,92, 38,80, 38,60, 39,40, 42,20, 46,6, 50,0])
+    |> leaf(y_curve: -0.12rad, x_curve: 0.3rad)
+    |> set_color(
+      color: mix_color(
+        #F6F4EE,
+        #D6708C,
+        factor: curve([0,0, 0.75,0, 1,1]) * random(0, 0.8, uniform, once),
+      ),
+    )
+
+  let flower_head_size2 = curve([0,0, 0.3,0, 0.7,0.6, 0.95,1, 1,1], flower_head_size)
+
+  let flower_head_leaves3 = shape([50,100, 38,96, 33,80, 32,50, 36,20, 44,4, 50,0])
+    |> leaf(size: 4cm, thickness: 12, x_curve: 0.4rad)
+    |> set_color(color: #60823C)
+
+  let flower_heads = scapes
+    |> branch(
+      length: curve([0,0.05, 0.45,0.05, 0.92,1, 1,1], scape_age) * 0.012cm,
+      thickness: 1,
+      lowest_branch: 1,
+      amount: 1,
+      rotation: 0,
+      angle: 1.5708rad,
+      taper: 0,
+    )
+    |> instance(
+      geometry: flower_head_leaves,
+      amount: 12,
+      lowest_instance: 0,
+      rotation: 0.5236rad,
+      size: curve([0,0.05, 0.4,0.4, 0.95,1, 1,1], flower_head_size, max: 0.31),
+      angle: 0.8901179rad,
+    )
+    |> instance(
+      geometry: flower_head_leaves2,
+      amount: random_int(20, 30),
+      lowest_instance: 0,
+      rotation: 2.4rad,
+      size: random(0.0105, 0.013)
+        * curve([0,1, 0.2,1, 0.25,0.3, 0.3,1, 0.7,1, 0.75,0.6, 0.8,1, 1,1], path.position)
+        * flower_head_size2,
+      angle: curve([0,1, 0.5,1, 0.95,0, 1,0], flower_head_size, min: 0.0523599rad, max: 1.3963rad),
+    )
+    |> instance(
+      geometry: flower_head_leaves2,
+      amount: random_int(12, 20),
+      lowest_instance: 0,
+      rotation: 2.4rad,
+      size: random(0.0115, 0.0115)
+        * curve([0,1, 0.2,1, 0.25,0.3, 0.3,1, 0.7,1, 0.75,0.6, 0.8,1, 1,1], path.position)
+        * flower_head_size2,
+      angle: curve([0,1, 0.5,1, 0.95,0, 1,0], flower_head_size, min: 0.2094rad, max: 1.3963rad),
+    )
+    |> instance(
+      geometry: flower_head_leaves3,
+      amount: 24,
+      lowest_instance: 0,
+      rotation: 0.4833rad,
+      size: curve([0,0.6, 0.3,0.85, 0.6,1, 1,1], flower_head_size, max: 0.118),
+      angle: curve([0,1, 0.3,1, 0.65,0, 1,0], flower_head_size, max: 1.2217rad),
+    )
+}
+
+frame "Roots" brown {
+  let roots = stem(
+    amount: 10,
+    length: random(4cm, 7cm) * curve([0,0.1, 0.25,0.3, 0.6,0.75, 0.85,0.97, 1,1], root_age),
+    thickness: 0.15cm * curve([0,0.2, 0.5,0.75, 1,1], root_age),
+  )
+    |> rotate(axis: x, angle: random(2.2rad, 2.9rad))
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 25, strength: 0.0084)
+    |> branch(
+      length: 2.8cm * curve([0,0, 0.2,0.4, 0.5,1, 1,1], root_age - curve(max: 0.5)),
+      thickness: 0.53,
+      lowest_branch: 0.15,
+      highest_branch: 0.95,
+      angle: 0.7236135rad,
+    )
+    |> gravity(strength: 0.456, elasticity: 0)
+    |> set_color(color: mix_color(#B09C78, #D6C8AA, factor: curve()), depth: 2)
+}
+
+frame "Rosette" green {
+  let rosette_leaves = shape([50,100, 47.5,97, 46.8,85, 46.2,72, 45,63, 43,56, 40,50, 37,45, 38,42,
+                              35,38, 33.5,34, 34.5,31, 33,27, 32.5,22, 33.5,19, 33.5,15, 35,11,
+                              37.5,7.5, 40.5,4.5, 44.5,2, 50,0])
+    |> leaf(
+      thickness: 2,
+      x_resolution: 4,
+      y_curve: curve([0,0, 0.3,0.25, 0.7,0.85, 1,1], time, min: 0.25rad, max: 0.55rad),
+      x_curve: curve([0,0.658, 0.233,0.587, 0.591,0.359, 1,0.133]) * 3.594rad,
+    )
+
+  let rosette = stem(length: 0.4cm, thickness: 0.25cm, taper: 0)
+    |> set_color(color: #60783E)
+    |> instance(
+      geometry: join(
+        rosette_leaves |> set_color(color: mix_color(#466E30, #3C642A, factor: curve())),
+        rosette_leaves |> set_color(color: mix_color(#568036, #507C32, factor: curve())),
+      ),
+      amount: random_int(12, 26),
+      lowest_instance: 0,
+      rotation: golden,
+      size: random(0.0225, 0.056) * rosette_age * curve([0,1, 0.5,0.9, 1,0.5]),
+      angle: curve([0,0, 0.6,0.2, 1,1], min: 0.24rad, max: 0.8rad)
+        + random(-0.04rad, 0.2rad, uniform, per_instance),
+    )
+}
+
+output(to_geometry(join(flower_heads, roots, rosette)))

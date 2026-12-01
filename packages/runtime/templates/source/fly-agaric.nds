@@ -1,0 +1,343 @@
+nodarium 19
+meta { unit: cm }
+settings { time.t: 1, seed: 8, resolution.field: 176, resolution.curve: 24 }
+
+group Stipe(
+  // 0 to 0.2 = a white egg on its bulb, the stipe stretches from 0.2 to about 0.7, the veil tears
+  // at 0.48, the cap opens from 0.45 and is convex to flat at 1. A random once per path gives every
+  // mushroom its own
+  age: float = 1 in 0..1,
+  // Radius of the open cap, the stipe takes its length and width from it. Read for every stipe
+  cap_radius: float = 6cm in 0..15cm,
+  // Length of the grown stipe as a share of the diameter of the open cap, read for every stipe
+  length: float = 1.05 in 0.3..2,
+  // Radius of the grown stipe in its middle as a share of the radius of the open cap, read for
+  // every stipe. A button has a thicker stipe for its size
+  stout: float = 0.21 in 0.05..0.5,
+  // How much wider the bulb at the base is than the stipe, read for every stipe. The bulb is twice
+  // as long as its radius, the stipe narrows into it
+  bulb: float = 1.75 in 1..3,
+  color: color = #F2EEE2,
+) -> (stipe: path, strands: path, bulb: float) {
+  frame "Shape" brown {
+    let shape_length = cap_radius
+      * 2
+      * length
+      * curve([0,0.04, 0.1,0.18, 0.2,0.26, 0.35,0.48, 0.5,0.72, 0.65,0.9, 0.8,0.98, 1,1], age)
+
+    let shape_thickness = cap_radius * stout * curve([0,0.2, 0.1,0.62, 0.3,0.8, 0.6,0.95, 1,1], age)
+    let shape_thickness2 = shape_thickness * bulb
+    let shape_thickness3 = shape_thickness2 * 1.5
+
+    let shape2 = stem(
+      vec3(
+        curve(path.position, min: -3cm, max: 3cm) * path.count + random(-2.5cm, 2.5cm, uniform),
+        z: curve([0,0, 0.5,1, 1,0], path.position, max: 2.5cm) * path.count
+          + random(-2.5cm, 2.5cm, uniform),
+      ),
+      length: shape_length,
+      thickness: shape_thickness
+        * curve([0,0.6, 0.04,0.95, 0.12,1.04, 0.3,1.03, 0.7,0.93, 0.88,0.88, 0.96,0.94, 1,1])
+        + (shape_thickness2 - shape_thickness)
+          * curve(
+            [0,0.2, 0.12,0.72, 0.3,1, 0.55,0.82, 0.8,0.3, 1,0],
+            alpha * path.length / shape_thickness3,
+          ),
+      taper: 0,
+    )
+      |> trunk_kink(
+        amount: 2,
+        lowest_kink: 0.25,
+        highest_kink: 0.7,
+        angle: random(0, 0.12rad),
+        rotation: random(-1.5708rad, 1.5708rad),
+      )
+      |> rotate(axis: y, angle: random(0, 6.2832rad, uniform))
+      |> keep_apart(radius: cap_radius * 0.95)
+
+    let out_2 = shape_thickness3 / shape_length
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape2
+      |> strands(amount: 300, thickness: random(0.04cm, 0.08cm, uniform), wobble: 0.25)
+      |> twist(turns: 0.08)
+      |> random_break(chance: 0.5, lowest_break: 0.85, highest_break: 1)
+      |> clump(strength: 0.15, clumps: 16)
+      |> neighbour_sensing(strength: 1, range: 0.3cm, bundling: 0.7, max_offset: 0.12cm)
+      |> set_fill(fill: 3)
+      |> set_color(color: color, depth: 10)
+  }
+
+  return (shape2, hyphae, out_2)
+}
+
+group Cap(
+  stipe: path,
+  // 0 to 0.2 = a white egg on its bulb, the stipe stretches from 0.2 to about 0.7, the veil tears
+  // at 0.48, the cap opens from 0.45 and is convex to flat at 1. A random once per path gives every
+  // mushroom its own
+  age: float = 1 in 0..1,
+  // Radius of the open cap, read for every stipe
+  radius: float = 6cm in 0..15cm,
+  profile: shape = [0,31, 10,30.4, 20,29, 30,27.2, 40,25.6, 46,25.3, 50,25.8],
+  // The white universal veil over the flesh, the warts are what is left of it
+  color: color = #F6F4EC,
+) -> (rays: path, margin: points, strands: path) {
+  frame "Shape" violet {
+    let shape_cap_opens = stipe
+      |> cap(
+        points: stipe |> points_on_path(amount: 1, lowest_point: 1),
+        radius: radius
+          * curve([0,0.08, 0.1,0.34, 0.2,0.4, 0.35,0.48, 0.5,0.62, 0.7,0.84, 0.85,0.95, 1,1], age)
+          * curve([0,0.4, 0.25,1, 0.5,0.4, 0.75,0, 1,0.4], min: 1, max: random(1, 1.06, per_path)),
+        profile: profile,
+        thickness: curve(
+          [0,1, 0.45,0.8, 0.8,0.45, 1,0.18],
+          max: radius * curve([0,0.08, 0.1,0.3, 0.4,0.25, 1,0.19], age),
+        ),
+        rays: 18,
+      )
+      |> fill_gaps()
+      |> margin_curl(
+        amount: curve(
+          [0,0, 0.65,0, 0.69375,0.042969, 0.7375,0.15625, 0.78125,0.316406, 0.825,0.5,
+           0.86875,0.683594, 0.9125,0.84375, 0.95625,0.957031, 1,1],
+          max: curve(
+            [0,1, 0.4,0.85, 0.7,0.3, 1,0],
+            age,
+            min: random(0, 0.2, uniform, per_path),
+            max: 0.5,
+          ),
+        ),
+      )
+      |> cap_open(
+        opening: curve(
+          [0,0, 0.35,0.02, 0.45,0.1, 0.55,0.28, 0.7,0.6, 0.85,0.86, 1,1],
+          age,
+          min: 0.06,
+          max: random(0.85, 1, uniform, per_path),
+        ),
+      )
+
+    let shape2 = cap_margin(shape_cap_opens)
+    let shape_separates = separate(shape_cap_opens, like: stipe)
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape_separates.rest
+      |> strands(amount: 40, thickness: random(0.04cm, 0.08cm, uniform), wobble: 0.25)
+      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
+      |> neighbour_sensing(strength: 1, range: 0.8cm, bundling: 1, max_offset: 0.5cm)
+      |> set_fibres(fibres: 0.4)
+      |> set_fill(fill: 4)
+      |> set_color(color: color, depth: 10)
+  }
+
+  return (shape_cap_opens, shape2, hyphae)
+}
+
+group Gills(
+  rays: path,
+  // Radius of the largest cap, the pattern of the gills covers it
+  reach: float = 9cm in 0.1cm..25cm,
+  // 0 to 0.2 = a white egg on its bulb, the stipe stretches from 0.2 to about 0.7, the veil tears
+  // at 0.48, the cap opens from 0.45 and is convex to flat at 1. A random once per path gives every
+  // mushroom its own
+  age: float = 1 in 0..1,
+  // The gills turn from white to cream with it
+  t: float = 1 in 0..1,
+  spacing: float = 0.13cm in 0.02cm..2cm,
+  // Depth of the gills of an open cap, read for every stipe
+  depth: float = 0.9cm in 0..5cm,
+  color_young: color = #F8F6EE,
+  color_old: color = #F2ECD8,
+) -> (plates: path) {
+  let set_colors = rays
+    |> lamellae(
+      pattern: reaction_diffusion(reach, inner_radius: 1.1cm, spacing: spacing),
+      depth: curve(
+        [0,0.3, 0.2,0.85, 0.45,1, 0.8,0.65, 1,0.1],
+        max: curve([0,0.05, 0.3,0.25, 0.6,0.75, 1,1], age, max: depth),
+      ),
+      free_distance: 0.2cm,
+      thickness: 0.04cm,
+    )
+    |> set_color(
+      color: mix_color(
+        color_young,
+        color_old,
+        factor: curve([0,0, 0.35,0.05, 0.6,0.35, 0.85,0.8, 1,1], t),
+      ),
+    )
+
+  return set_colors
+}
+
+group Veil(
+  margin: points,
+  stipe: path,
+  // 0 to 0.2 = a white egg on its bulb, the stipe stretches from 0.2 to about 0.7, the veil tears
+  // at 0.48, the cap opens from 0.45 and is convex to flat at 1. A random once per path gives every
+  // mushroom its own
+  age: float = 1 in 0..1,
+  // How far the ring hangs down once the veil has torn from the margin
+  length: float = 1.8cm in 0..5cm,
+  // Where the veil holds on the stipe on the button, as a share of the stipe from its base
+  ring_button: float = 0.9 in 0..1,
+  // Where the ring sits on the open mushroom, as a share of the stipe from its base: real rings sit
+  // high, just under the gills
+  ring_open: float = 0.84 in 0..1,
+  color: color = #F6F3E8,
+) -> (skin: path) {
+  let lowest_point = curve(
+    [0,0, 0.2,0.727, 0.4,0.727, 1,1],
+    curve([0,0, 0.4,0, 0.65,1, 1,1], age),
+    min: ring_button,
+    max: ring_open,
+  )
+
+  let points = stipe
+    |> points_on_path(
+      amount: round(curve([0,0, 0.47,0, 0.48,1, 1,1], age)),
+      lowest_point: lowest_point,
+      highest_point: lowest_point,
+    )
+    |> skirt(length: length, flare: curve([0,0.45, 0.2,0.1, 0.75,0.05, 1,0.2]), thickness: 0.08cm)
+
+  let set_colors = join(
+    membrane(margin, b: stipe, thickness: curve([0,1, 0.47,1, 0.48,0, 1,0], age, max: 0.08cm)),
+    points,
+  )
+    |> set_color(color: color)
+
+  return set_colors
+}
+
+group Cuticle(
+  mesh: geometry,
+  cap: path,
+  // Radius of the largest cap, the warts cover it
+  reach: float = 9cm in 0.1cm..25cm,
+  // 0 to 0.2 = a white egg on its bulb, the stipe stretches from 0.2 to about 0.7, the veil tears
+  // at 0.48, the cap opens from 0.45 and is convex to flat at 1. A random once per path gives every
+  // mushroom its own. The red shows through the white veil of the egg as the cap swells
+  age: float = 1 in 0..1,
+  // The red turns a little more orange with it
+  t: float = 1 in 0..1,
+  // How far apart the warts are, as a share of the reach. A small young cap shows the middle of the
+  // pattern, where the warts lie close together, an open one also its margin, where the cracks
+  // between them are wide
+  spacing: float = 0.085 in 0.02..0.5,
+  // How far the warts stand above the red cuticle in the middle of the cap, they flatten towards
+  // the margin and with age
+  height: float = 0.12cm in 0..1cm,
+  color_young: color = #CC1A10,
+  color_old: color = #DA3414,
+) -> (body: geometry) {
+  let spacing2 = reach * spacing
+
+  return mesh |> cap_pattern(
+    cap: cap,
+    pattern: cracks(
+      reach * 1.2,
+      spacing: spacing2,
+      width: curve([0,0.45, 0.3,0.55, 0.6,0.65, 1,0.72], max: spacing2),
+      softness: 0.25,
+    ),
+    relief: curve(
+      [0,1, 0.6,0.85, 1,0.35],
+      max: curve([0,0.6, 0.3,1, 0.7,0.8, 1,0.65], age, max: height * -1),
+    ),
+    color: mix_color(color_young, color_old, factor: curve([0,0, 0.4,0.1, 1,1], t)),
+    opacity: curve([0,0, 0.2,0, 0.27,0.85, 0.33,1, 1,1], age),
+  )
+}
+
+group Volva(
+  stipe: path,
+  // How much of the stipe the bulb takes, from its base
+  bulb: float = 0.2 in 0..1,
+  // How far the scaly girdles stand out on the upper bulb of a grown mushroom
+  length: float = 0.3cm in 0..2cm,
+  color: color = #F0ECDE,
+) -> (rims: path) {
+  let points = stipe
+    |> points_on_path(amount: 3, lowest_point: bulb * 0.55, highest_point: bulb * 1.15, rotation: 0)
+    |> skirt(length: length * random(0.55, 1.15, uniform), flare: curve([0,0.55, 1,0.3]))
+    |> set_color(color: color)
+
+  return points
+}
+
+frame "Age" blue {
+  let cuticle_age = curve(
+    time * random(1.15, 1.35, uniform, once)
+      - random(0, random(0.6, 1.1, uniform, once), uniform, per_path),
+    min: 0.06,
+  )
+}
+
+frame "Size" gray {
+  let stipe_cap_radius = random(0.048, 0.068, uniform, once)
+  let stipe_cap_radius2 = stipe_cap_radius * random(0.72, 1.15, uniform, per_path)
+  let cuticle_reach = stipe_cap_radius * 125cm
+}
+
+frame "Stipe" brown {
+  let stipe = Stipe(
+    cuticle_age,
+    cap_radius: stipe_cap_radius2,
+    length: random(0.8, 1.2, uniform, per_path),
+    stout: random(0.18, 0.24, uniform, per_path),
+    bulb: random(1.5, 1.8, uniform, per_path),
+  )
+}
+
+frame "Cap" violet {
+  let cap2 = stipe |> Cap(
+    age: cuticle_age,
+    radius: stipe_cap_radius2,
+    color: mix_color(#F8F4E8, #EEE2C6, factor: random(0, 1, uniform, once)),
+  )
+}
+
+frame "Cuticle" red {
+  let cuticle = join(stipe.strands, cap2.strands)
+    |> hyphae_to_mesh(fibres: 1.5, fill: 1.5)
+    |> Cuticle(
+      cap: cap2,
+      reach: cuticle_reach,
+      age: cuticle_age,
+      t: time,
+      spacing: random(0.06, 0.08, once),
+      height: random(0.08cm, 0.16cm, once),
+      color_old: mix_color(#CE180E, #E4581C, factor: random(0, 1, uniform, once)),
+    )
+}
+
+frame "Gills" violet {
+  let gills = cap2 |> Gills(
+    reach: cuticle_reach,
+    age: cuticle_age,
+    t: time,
+    spacing: random(0.13cm, 0.16cm, once),
+    depth: stipe_cap_radius2 * random(14cm, 17cm, once),
+  )
+}
+
+frame "Veil" brown {
+  let veil = cap2.margin
+    |> Veil(
+      stipe: stipe,
+      age: cuticle_age,
+      length: stipe_cap_radius * 30cm,
+      ring_open: random(0.8, 0.87, per_path),
+    )
+}
+
+frame "Volva" brown {
+  let volva = stipe |> Volva(bulb: stipe.bulb, length: random(0.2cm, 0.45cm, once))
+}
+
+output(to_geometry(join(cuticle, gills, veil, volva)))

@@ -1,0 +1,233 @@
+nodarium 19
+meta { unit: cm }
+settings { time.t: 1, seed: 1, resolution.field: 160, resolution.curve: 24 }
+
+group Stipe(
+  // 0 = a pin, 1 = full grown. A random once per path gives every fruit body of the cluster its own
+  age: float = 1 in 0..1,
+  // Radius of the full-grown cap on its long side, read for every stipe: the stipe is as thick as a
+  // share of it
+  radius: float = 5cm in 0..15cm,
+  length_young: float = 0.8cm in 0..20cm,
+  length_old_min: float = 3cm in 0..20cm,
+  length_old_max: float = 6cm in 0..20cm,
+  // How far the stipes of full-grown fruit bodies lean out of the cluster at most, before they turn
+  // up again
+  lean: float = 1rad in 0..1.5708rad,
+  // How far around the cluster the stipes lean: a narrow fan stacks the caps to one side like
+  // shelves on a trunk, a full turn spreads them all around
+  fan: float = 3.1416rad in 0..6.2832rad,
+  color: color = #E8E2D4,
+  // Where the stipes start, the places on the substrate. Without them the stipes grow from one spot
+  // on the ground
+  points: points,
+) -> (stipe: path, strands: path) {
+  frame "Shape" brown {
+    let shape_angle = curve(
+      [0,0.3, 0.6,0.8, 1,1],
+      age,
+      max: curve([0,1, 0.5,0.8, 1,0.65], path.position, max: lean),
+    )
+
+    let shape2 = points
+      |> stem(
+        origin: vec3(random(-0.7cm, 0.7cm, uniform), z: random(-0.7cm, 0.7cm, uniform)),
+        amount: random_int(4, 8),
+        length: curve(
+          [0,0, 0.4,0.22, 0.75,0.7, 1,1],
+          age,
+          min: length_young,
+          max: curve(path.position, min: length_old_min, max: length_old_max)
+            * random(0.92, 1.08, uniform),
+        ),
+        thickness: curve(
+          [0,0.5, 0.35,0.56, 0.7,0.72, 0.9,0.92, 1,1],
+          max: radius * curve([0,0.35, 0.6,0.8, 1,1], age, max: 0.2),
+        ),
+        taper: 0,
+      )
+      |> trunk_kink(amount: 1, lowest_kink: 0.06, highest_kink: 0.06, angle: shape_angle)
+      |> gravity(strength: shape_angle * -0.56, elasticity: 0.15)
+      |> rotate(
+        axis: y,
+        angle: curve(
+          [0,0.5, 0.17,0.1, 0.33,0.85, 0.5,0.3, 0.67,0.68, 0.83,0, 1,1],
+          path.position,
+          max: fan,
+        )
+          + random(-0.25rad, 0.25rad, uniform),
+      )
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape2
+      |> strands(amount: 140, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.3)
+      |> twist(turns: 0.04)
+      |> random_break(chance: 0.5, lowest_break: 0.93, highest_break: 1)
+      |> set_fibres(fibres: 0.5)
+      |> set_color(color: color, depth: 10)
+  }
+
+  return (shape2, hyphae)
+}
+
+group Cap(
+  stipe: path,
+  // 0 = a pin, 1 = full grown. A random once per path gives every fruit body of the cluster its own
+  age: float = 1 in 0..1,
+  // The caps of a young cluster are dark, they pale as it grows
+  t: float = 1 in 0..1,
+  // Radius of the full-grown cap on its long side, away from the cluster, read for every stipe
+  radius: float = 5cm in 0..15cm,
+  // How far the cap reaches on the side of the cluster, as a share of the radius: 0 puts the stipe
+  // on its edge, 1 in its middle
+  back: float = 0.25 in 0..1,
+  color_young: color = #464C5C,
+  color: color = #968A7C,
+) -> (rays: path, strands: path) {
+  frame "Shape" violet {
+    let shape_radius = curve([0,0.09, 0.3,0.3, 0.7,0.78, 1,1], age, max: radius)
+
+    let shape_cap_opens = stipe
+      |> cap(
+        points: stipe |> points_on_path(amount: 1, lowest_point: 1),
+        radius: shape_radius
+          * curve(
+            [0,0.6, 0.125,0.9, 0.25,1, 0.375,0.9, 0.5,0.6, 0.625,0.2, 0.75,0, 0.875,0.2, 1,0.6],
+            min: back,
+          ),
+        profile: [0,30, 8,29.2, 18,29.8, 30,31, 42,31, 50,29.5],
+        thickness: curve([0,1, 0.45,0.72, 0.85,0.36, 1,0.16], min: 0.1cm, max: shape_radius * 0.13),
+        rays: 16,
+      )
+      |> fill_gaps()
+      |> margin_waves(
+        waves: round(random(3, 6.4, uniform, per_path)),
+        amplitude: curve(
+          [0,0, 0.45,0.06, 0.75,0.4, 1,1],
+          max: curve([0,0, 0.5,0.15, 1,1], age, max: random(0.04, 0.15, uniform, per_path)),
+        )
+          * random(0.4, 1),
+        uneven_spacing: 0.8,
+      )
+      |> margin_curl(
+        amount: curve(
+          [0,0, 0.62,0, 0.75,0.2, 0.87,0.62, 1,1],
+          max: curve([0,1, 0.5,0.4, 1,0], age, min: random(0.1, 0.3, uniform, per_path), max: 0.85),
+        ),
+      )
+      |> cap_open(opening: curve([0,0, 0.5,0.55, 1,1], age, min: 0.35))
+
+    let shape2 = separate(shape_cap_opens, like: stipe)
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape2.rest
+      |> strands(amount: 20, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
+      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
+      |> set_fibres(fibres: 0.25)
+      |> set_fill(fill: 4)
+      |> set_color(
+        color: mix_color(
+          color_young,
+          color,
+          factor: curve(
+            [0,0, 0.3,0.2, 0.8,0.85, 1,1],
+            t,
+            min: 0.1,
+            max: random(0.62, 1, uniform, per_path),
+          ),
+        ),
+        depth: 10,
+      )
+  }
+
+  return (shape_cap_opens, hyphae)
+}
+
+group Gills(
+  rays: path,
+  // 0 = a pin, 1 = full grown. A random once per path gives every fruit body of the cluster its own
+  age: float = 1 in 0..1,
+  reach: float = 8cm in 0.1cm..20cm,
+  spacing: float = 0.14cm in 0.02cm..2cm,
+  depth: float = 0.45cm in 0..5cm,
+  // How far the gills of a full-grown fruit body run down its stipe
+  decurrent: float = 2cm in 0..5cm,
+  color: color = #EEE6D2,
+) -> (gills: path) {
+  let set_colors = rays
+    |> lamellae(
+      pattern: reaction_diffusion(
+        reach,
+        inner_radius: 0.4cm,
+        spacing: spacing,
+        alignment: 0.9,
+        irregularity: 0.6,
+        forking: 0.5,
+      ),
+      depth: curve(
+        [0,0.9, 0.25,1, 0.7,0.75, 0.86,0.3, 0.93,0, 1,0],
+        max: curve([0,0.15, 0.6,0.7, 1,1], age, max: depth),
+      ),
+      free_distance: 0,
+      decurrent: curve([0,0.15, 1,1], age, max: decurrent),
+      edge_wave: 0.4,
+    )
+    |> set_color(color: color)
+
+  return set_colors
+}
+
+frame "Size" gray {
+  let stipe_age = curve(
+    time * random(1, 1.25, once)
+      + random(random(-0.7, -0.35, once), random(0.1, 0.3, once), uniform, per_path),
+  )
+
+  let stipe_radius = random(0.8, 1.25, uniform, once)
+  let stipe_radius2 = stipe_radius * 0.062
+
+  let stipe_radius3 = curve(
+    [0,1, 1,0],
+    path.position,
+    min: stipe_radius * 3.4cm,
+    max: stipe_radius2,
+  )
+    * random(0.85, 1.1, uniform, per_path)
+}
+
+frame "Stipe" brown {
+  let stipe = Stipe(
+    stipe_age,
+    radius: stipe_radius3,
+    length_old_min: stipe_radius * 2.2cm,
+    length_old_max: stipe_radius * 6cm,
+    lean: random(0.8rad, 1.3rad, once),
+    fan: random(1.2rad, 5.5rad, uniform, once),
+  )
+}
+
+frame "Cap" violet {
+  let cap2 = stipe |> Cap(
+    age: stipe_age,
+    t: time,
+    radius: stipe_radius3,
+    back: random(0.05, 0.3, uniform, per_path),
+    color: mix_color(#BEAE96, #60626C, factor: random(0, 1, uniform, once)),
+  )
+}
+
+frame "Gills" violet {
+  let gills = cap2 |> Gills(
+    age: stipe_age,
+    reach: stipe_radius2 * 105cm,
+    spacing: random(0.15cm, 0.2cm, once),
+  )
+}
+
+output(
+  to_geometry(
+    join(hyphae_to_mesh(join(stipe.strands, cap2.strands), bodies: cap2, fill: 1.5), gills),
+  ),
+)

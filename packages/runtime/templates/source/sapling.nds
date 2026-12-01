@@ -1,0 +1,156 @@
+nodarium 19
+settings { time.t: 1, resolution.circle: 24, resolution.curve: 32, resolution.leaf: 40 }
+
+group BirchLeaf(
+  size: float = 0.17 in 0..4,
+  // How many different leaves the veins make
+  variants: integer = 4 in 1..16,
+  color: color = #547432,
+  veins: color = #708C46,
+) -> (leaf: geometry) {
+  frame "Veins" green {
+    let vein_stems = variants
+      |> stem(
+        length: 100cm,
+        thickness: curve([0,0.4, 0.25,0.4, 0.3,1, 0.55,0.75, 1,0.08], max: 4cm),
+        taper: 0,
+      )
+      |> rotate(axis: x, angle: 1.5708rad)
+
+    let veins2 = vein_stems |> branch_from_points(
+      points: vein_stems |> points_on_path(
+        amount: random_int(12, 18),
+        lowest_point: 0.28,
+        highest_point: 0.86,
+        rotation: 3.1416rad,
+        offset_single: 0.3,
+      ),
+      length: curve([0,1, 0.2,0.95, 0.6,0.45, 1,0.05], max: 36cm) * random(0.75, 1.2, per_path),
+      thickness: curve([0,1, 0.7,0.85, 1,0.3], max: 2.4),
+      angle: random(0.4886922rad, 0.7679449rad, per_path),
+      taper: 0,
+    )
+  }
+
+  frame "Vein colour" red {
+    let blade_color = mix_color(
+      color,
+      veins,
+      factor: curve([0,1, 0.35,0, 1,0], alpha.vein) * curve([0,1, 1,0.45], path.depth - 1),
+    )
+  }
+
+  frame "Margin" gray {
+    let blade_margin = wave(shape: saw, count: 26)
+      * curve([0,0, 0.15,0, 0.3,1, 1,0.7])
+      * random(0.12, 0.28, per_path)
+  }
+
+  frame "Blade" green {
+    let blade = veins2
+      |> leaf_surface(
+        size: size,
+        margin: blade_margin,
+        relief: 0.006,
+        color: blade_color,
+        variants: variants,
+      )
+      |> deform(mode: curl, amount: 0.1571rad)
+      |> deform(amount: -0.3142rad)
+  }
+
+  return blade
+}
+
+frame "Growth and time" blue {
+  let trunk_length = random(0, 1, uniform, once)
+  let branche_age = curve([0,0, 0.5,1, 1,1], path.age, min: 0.8)
+  let leaf_age = path.age * 3 - random(0, 0.3, uniform, per_instance)
+}
+
+frame "Trunk" brown {
+  let trunk = stem(
+    length: curve(trunk_length, min: 200cm, max: 290cm) * curve(time, min: 0.75),
+    thickness: 2.8677cm * curve(time, min: 0.25),
+    growth: curve([0,0.04, 0.225,0.15, 0.525,0.4, 0.75,0.5, 1,1], time, max: 2),
+  )
+    |> noise(scale: 5.75374, strength: 0.031284, octaves: 2)
+    |> set_color(
+      color: mix_color(
+        #48403A,
+        mix_color(
+          #E2DED2,
+          #3C3432,
+          factor: curve([0,0, 0.2,0, 0.23,0.8, 0.26,0, 0.41,0, 0.44,0.7, 0.47,0, 0.62,0, 0.65,0.6,
+                         0.68,0, 1,0]),
+        ),
+        factor: curve([0,0, 0.08,0.4, 0.16,1, 1,1]),
+      ),
+    )
+}
+
+frame "Branches" brown {
+  let branche_length = curve(trunk_length, min: 0.5, max: 0.95)
+
+  let branches = trunk
+    |> branch(
+      length: random(branche_length * 80cm, branche_length)
+        * curve([0,0.8, 0.2,0.9, 0.4,1, 0.75,0.62, 1,0.25])
+        * branche_age,
+      thickness: 0.5,
+      lowest_branch: 0.3,
+      highest_branch: 0.97,
+      amount: random_int(11, 19),
+      angle: (curve([0,0, 0.25,0, 1,1], min: 38, max: 62)
+        + (random(-6, 6) + curve(trunk_length, min: 8, max: -14)))
+        * 1deg,
+      growth: curve([0,0, 0.7,0.5, 1,1], path.age * random(1.4, 1.8, uniform), max: 2.5),
+    )
+    |> gravity(strength: curve(trunk_length, min: 0.25, max: 0.75), elasticity: 0.65)
+    |> noise(scale: 11.50748, strength: 0.05214)
+    |> set_color(color: mix_color(#C4BEB2, #7C543E, factor: curve([0,0, 0.35,0.8, 1,1])))
+    |> branch(
+      length: random(55cm, 85cm)
+        * curve([0,0.35, 0.35,0.8, 0.7,1, 1,0.75])
+        * curve([0,1, 0.3,1, 0.8,0.55, 1,0.4], path.parent_position)
+        * branche_age
+        * curve(trunk_length, min: 0.5),
+      thickness: 0.22,
+      lowest_branch: 0.25,
+      highest_branch: 0.97,
+      amount: round(
+        random(9, 16)
+          * (curve([0,1, 0.45,1, 1,0.3], path.parent_position) * curve(trunk_length, min: 0.65)),
+      ),
+      angle: 0.55rad,
+      growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
+    )
+    |> gravity(
+      strength: curve([0,0.3, 0.3,0.6, 0.7,0.95, 1,1], path.length * 2.5, max: 1.25)
+        * curve([0,1, 0.35,1, 0.6,0.583, 0.8,0.4375, 1,0.35], max: 2.857),
+      elasticity: 0.125,
+    )
+    |> noise(scale: 18, strength: 0.035)
+    |> set_color(color: #684232)
+}
+
+frame "Leaves" green {
+  let leaf_color = mix_color(#4C7030, #5C7832, factor: random(0, 1, uniform, once))
+
+  let leaves = branches |> instance(
+    geometry: BirchLeaf(
+      color: mix_color(
+        mix_color(#426C28, leaf_color, factor: curve()),
+        mix_color(leaf_color, #6A883E, factor: curve()),
+        factor: curve([0,0, 0.45,0, 0.55,1, 1,1], path.position),
+      ),
+    ),
+    amount: random_int(12, 18),
+    lowest_instance: 0.06,
+    rotation: 2.4rad,
+    size: 0.288347 * curve([0,0, 0.15,0, 0.4,0.35, 0.75,0.9, 1,1], leaf_age),
+    angle: 0.75rad,
+  )
+}
+
+output(to_geometry(leaves))
