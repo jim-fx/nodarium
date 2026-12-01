@@ -1,0 +1,213 @@
+nodarium 19
+meta { unit: cm }
+settings { time.t: 1, resolution.field: 160, resolution.curve: 24 }
+
+group Stipe(
+  t: float = 1 in 0..1,
+  length_button: float = 3cm in 0..20cm,
+  length_open: float = 11cm in 0..20cm,
+  // Radius of the stipe where it is widest, low down on the club, on the button
+  radius_button: float = 1.9cm in 0..5cm,
+  // Radius of the stipe where it is widest, low down on the club, on the open mushroom
+  radius_open: float = 2.6cm in 0..5cm,
+  color: color = #DECEAC,
+  // Where the stipes start, the places on the substrate. Without them the stipes stand where the
+  // template puts them
+  points: points,
+) -> (stipe: path, strands: path) {
+  frame "Shape" brown {
+    let shape_thickness = curve([0,0, 0.5,0.6, 1,1], t, min: radius_button, max: radius_open)
+
+    let shape2 = points
+      |> stem(
+        length: curve(
+          [0,0, 0.2,0.15, 0.35,0.36, 0.45,0.58, 0.6,0.8, 0.8,0.94, 1,1],
+          t,
+          min: length_button,
+          max: length_open,
+        ),
+        thickness: curve(
+          [0,0.4, 0.04,0.8, 0.12,0.96, 0.28,1, 0.55,0.8, 0.8,0.55, 1,0.42],
+          min: shape_thickness * random(0, 0.6, uniform, once),
+          max: shape_thickness,
+        ),
+        taper: 0,
+      )
+      |> trunk_kink(
+        amount: 2,
+        highest_kink: 0.7,
+        angle: random(0, 0.1745rad),
+        rotation: random(-1.5708rad, 1.5708rad),
+      )
+      |> rotate(axis: y, angle: random(0, 6.2832rad, uniform, once))
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape2
+      |> strands(amount: 420, thickness: random(0.07cm, 0.14cm, uniform), wobble: 0.25)
+      |> twist()
+      |> random_break(chance: 0.5, lowest_break: 0.85, highest_break: 1)
+      |> clump(strength: 0.15, clumps: 16)
+      |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 0.7, max_offset: 0.2cm)
+      |> set_color(color: color, depth: 10)
+  }
+
+  return (shape2, hyphae)
+}
+
+group Cap(
+  stipe: path,
+  t: float = 1 in 0..1,
+  radius_button: float = 1.7cm in 0..10cm,
+  radius_open: float = 6.5cm in 0..10cm,
+  profile: shape = [0,40, 3,33, 7,28, 13,23.5, 22,19.5, 35,16.5, 50,15.5],
+  flesh_button: float = 2cm in 0..5cm,
+  flesh_open: float = 2.6cm in 0..5cm,
+  color_button: color = #C4A070,
+  color_open: color = #8A542E,
+) -> (rays: path, margin: points, strands: path, reach: float) {
+  frame "Shape" violet {
+    let shape_cap_opens = stipe
+      |> cap(
+        points: stipe |> points_on_path(amount: 1, lowest_point: 1),
+        radius: curve(
+          [0,0, 0.2,0.27, 0.35,0.52, 0.45,0.64, 0.6,0.79, 0.8,0.93, 1,1],
+          t,
+          min: radius_button,
+          max: radius_open,
+        ),
+        profile: profile,
+        thickness: curve(
+          [0,1, 0.5,0.82, 0.8,0.5, 1,0.22],
+          max: curve([0,0, 0.4,0.75, 1,1], t, min: flesh_button, max: flesh_open),
+        ),
+        rays: 18,
+      )
+      |> fill_gaps()
+      |> margin_curl(
+        amount: curve(
+          [0,0, 0.65,0, 0.69375,0.042969, 0.7375,0.15625, 0.78125,0.316406, 0.825,0.5,
+           0.86875,0.683594, 0.9125,0.84375, 0.95625,0.957031, 1,1],
+          max: curve([0,1, 0.4,0.8, 0.7,0.25, 1,0], t, min: random(0.05, 0.25, once), max: 0.5),
+        ),
+      )
+      |> cap_open(
+        opening: curve(
+          [0,0, 0.2,0.06, 0.35,0.22, 0.4,0.3, 0.6,0.6, 0.8,0.85, 1,1],
+          t,
+          min: 0.08,
+          max: random(0.72, 1, once),
+        ),
+      )
+
+    let shape2 = cap_margin(shape_cap_opens)
+    let shape_separates = separate(shape_cap_opens, like: stipe)
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape_separates.rest
+      |> strands(amount: 64, thickness: random(0.07cm, 0.14cm, uniform), wobble: 0.25)
+      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
+      |> neighbour_sensing(strength: 1, range: 1cm, bundling: 1, max_offset: 0.6cm)
+      |> set_fibres(fibres: 0.4)
+      |> set_fill(fill: 4)
+      |> set_color(
+        color: mix_color(color_button, color_open, factor: curve([0,0, 0.5,0.25, 1,1], t)),
+        depth: 10,
+      )
+  }
+
+  return (shape_cap_opens, shape2, hyphae, radius_open * 1.25)
+}
+
+group Pores(
+  rays: path,
+  reach: float = 8cm in 0.1cm..20cm,
+  t: float = 1 in 0..1,
+  // How far apart the pores are
+  spacing: float = 0.13cm in 0.03cm..1cm,
+  // How long the tubes are on the open mushroom, they are short on the button
+  depth: float = 1.6cm in 0..5cm,
+  color_young: color = #F0ECDE,
+  color_old: color = #C2B862,
+) -> (tubes: path) {
+  let set_colors = rays
+    |> pores(
+      pattern: cracks(reach, spacing: spacing, width: spacing * 0.28, softness: 0.6),
+      depth: curve(
+        [0,0.1, 0.1,0.35, 0.22,0.75, 0.38,0.97, 0.5,1, 0.6,1, 0.7,0.97, 0.8,0.87, 0.87,0.74,
+         0.93,0.52, 0.97,0.26, 1,0],
+        max: curve([0,0, 0.35,0.3, 0.7,0.8, 1,1], t, min: 0.3cm, max: depth),
+      ),
+      free_distance: 0.4cm,
+      pore_depth: curve([0,0, 0.3,0.15, 0.7,0.75, 1,1], t, min: 0.005cm, max: 0.07cm),
+    )
+    |> set_color(
+      color: mix_color(color_young, color_old, factor: curve([0,0, 0.4,0.12, 0.75,0.55, 1,1], t)),
+    )
+
+  return set_colors
+}
+
+group Reticulation(
+  mesh: geometry,
+  stipe: path,
+  // How wide the meshes of the net are around the stipe, they are longer down it
+  spacing: float = 0.3cm in 0.05cm..2cm,
+  // How far the net stands out of the stipe at its top
+  height: float = 0.035cm in 0..0.5cm,
+  color: color = #FAF8F0,
+) -> (body: geometry) {
+  return mesh |> cap_pattern(
+    cap: stipe,
+    pattern: cracks(radius: 9cm, spacing: spacing, width: spacing * 0.24, stretch: 1.8),
+    relief: curve([0,0, 0.4,0, 0.62,0.55, 0.8,0.9, 1,1], max: height),
+    color: color,
+    opacity: curve([0,0, 0.4,0, 0.62,0.6, 0.8,0.95, 1,1]),
+  )
+}
+
+frame "Stipe" brown {
+  let stipe_length_open = random(0, 1, uniform, once)
+
+  let stipe = Stipe(
+    time,
+    length_open: curve(stipe_length_open, min: 7cm, max: 13.5cm) * stipe_length_open2,
+    radius_open: curve([0,1, 1,0], stipe_length_open, min: 1.9cm, max: 3.4cm) * stipe_length_open2,
+  )
+}
+
+frame "Cap" violet {
+  let cap2 = stipe |> Cap(
+    t: time,
+    radius_open: random(4.8cm, 7.8cm, uniform, once)
+      * stipe_length_open2
+      * curve([0,0.4, 0.25,1, 0.5,0.4, 0.75,0, 1,0.4], min: 1, max: random(1, 1.12, once)),
+    profile: [0,33, 4,31, 10,27.5, 18,23.5, 28,20, 40,17.5, 50,16.5],
+    flesh_open: random(2.7cm, 3.7cm, once),
+    color_open: mix_color(#B68250, #6C3E20, factor: random(0, 1, uniform, once)),
+  )
+}
+
+frame "Reticulation" brown {
+  let reticulation = join(stipe.strands, cap2.strands)
+    |> hyphae_to_mesh(fibres: 1.5, fill: 1.5)
+    |> Reticulation(
+      stipe: stipe,
+      spacing: random(0.24cm, 0.38cm, once),
+      height: random(0.022cm, 0.045cm, once),
+    )
+}
+
+frame "Pores" violet {
+  let pores2 = cap2 |> Pores(
+    reach: cap2.reach,
+    t: time,
+    spacing: random(0.11cm, 0.16cm, once),
+    depth: random(1.3cm, 2cm, once),
+    color_old: mix_color(#CABC66, #ACA65A, factor: random(0, 1, uniform, once)),
+  )
+}
+
+let stipe_length_open2 = random(0.72, 1.3, uniform, once)
+output(to_geometry(join(reticulation, pores2)))

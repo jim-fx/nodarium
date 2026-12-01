@@ -1,0 +1,212 @@
+nodarium 19
+meta { unit: cm }
+settings { time.t: 0.6, seed: 7, resolution.field: 256, resolution.curve: 24 }
+
+group Stipe(
+  // 0 = a young mushroom, 1 = full grown. A random once per path gives every mushroom of the troop
+  // its own
+  age: float = 1 in 0..1,
+  length_young: float = 1.3cm in 0..20cm,
+  length_old_min: float = 4.2cm in 0..20cm,
+  length_old_max: float = 5.6cm in 0..20cm,
+  color: color = #D67A2E,
+  // Where the stipes start, the places on the substrate. Without them the stipes stand where the
+  // template puts them
+  points: points,
+  // The foot of the stipe, darker
+  color_base: color = #704224,
+) -> (stipe: path, strands: path, cap_radius: float) {
+  frame "Shape" brown {
+    let shape_origin = path.index * 0.2
+    let out_2 = path.length * curve(age, min: 0.5, max: random(0.55, 0.82, per_path))
+
+    let shape2 = points
+      |> stem(
+        origin: vec3(
+          curve(
+            [0,0.4667, 0.25,1, 0.5,0.0333, 0.75,0, 1,0.8],
+            shape_origin,
+            min: -4.2cm,
+            max: 4.8cm,
+          )
+            + random(-2cm, 2cm),
+          z: curve(
+            [0,0.5333, 0.25,0.8, 0.5,1, 0.75,0.2, 1,0],
+            shape_origin,
+            min: -4.8cm,
+            max: 4.2cm,
+          )
+            + random(-2cm, 2cm),
+        ),
+        amount: random_int(3, 7),
+        length: curve(
+          [0,0, 0.5,0.65, 1,1],
+          age,
+          min: length_young,
+          max: random(length_old_min, length_old_max, uniform),
+        ),
+        thickness: curve(
+          [0,0.86, 0.2,0.74, 0.55,0.7, 0.8,0.78, 0.92,0.9, 1,1],
+          max: path.length * curve([0,1, 1,0], age, min: random(8.5cm, 10.5cm), max: 19cm),
+        ),
+        taper: 0,
+      )
+      |> trunk_kink(
+        amount: 3,
+        lowest_kink: 0.1,
+        highest_kink: 0.6,
+        angle: random(-0.2094rad, 0.2094rad),
+        rotation: random(-0.8727rad, 0.8727rad),
+      )
+      |> rotate(axis: y, angle: random(0, 6.2832rad, uniform))
+      |> keep_apart(radius: out_2 * 115cm, lean)
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape2
+      |> strands(amount: 250, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.3)
+      |> twist(turns: 0.05)
+      |> random_break(chance: 0.5, lowest_break: 0.925, highest_break: 1)
+      |> clump(strength: 0.35, clumps: 14, profile: [0,1, 0.6,0.6, 1,0.2])
+      |> set_color(
+        color: mix_color(color_base, color, factor: curve([0,0, 0.2,0.3, 0.55,0.85, 1,1])),
+        depth: 10,
+      )
+  }
+
+  return (shape2, hyphae, out_2)
+}
+
+group Cap(
+  stipe: path,
+  // 0 = a young mushroom, 1 = full grown. A random once per path gives every mushroom of the troop
+  // its own
+  age: float = 1 in 0..1,
+  // Radius of the open cap, read for every stipe
+  radius: float = 3cm in 0..10cm,
+  color: color = #E67C22,
+) -> (rays: path, strands: path) {
+  frame "Shape" violet {
+    let shape_waves = path.length * 55 + random(3, 4.2, uniform, per_path)
+
+    let shape_cap_opens = stipe
+      |> cap(
+        points: stipe |> points_on_path(amount: 1, lowest_point: 1),
+        radius: radius
+          * (curve(age, min: 0.055, max: random(0.1, 0.35, uniform, per_path))
+            * curve(
+              [0,0.35, 0.125,0.747, 0.25,1, 0.375,0.747, 0.5,0.35, 0.625,0.253, 0.75,0.3,
+               0.875,0.253, 1,0.35],
+              min: -1,
+            )
+            + 1),
+        profile: [0,30, 7,30.8, 18,33.4, 32,35.8, 44,36.4, 50,35.8],
+        thickness: curve([0,0.67, 0.4,0.8, 0.75,0.3, 1,0.16], min: 0.09cm, max: path.length * 16cm),
+        rays: 16,
+      )
+      |> fill_gaps()
+      |> margin_waves(
+        waves: round(shape_waves),
+        amplitude: curve(
+          [0,0, 0.4,0.05, 0.75,0.45, 1,1],
+          max: curve([0,0, 0.6,0.55, 1,1], age, min: 0.2, max: random(0.45, 0.8, uniform, per_path))
+            / shape_waves,
+        )
+          * random(0.3, 0.6),
+        uneven_spacing: random(0.5, 1),
+      )
+      |> margin_curl(
+        amount: curve(
+          [0,0, 0.76,0, 0.84,0.16, 0.92,0.58, 1,1],
+          max: curve([0,1, 0.4,0.62, 1,0.24], age, min: 0.05, max: random(0.8, 1, uniform)),
+        ),
+      )
+      |> cap_open(opening: curve([0,0, 0.3,0.55, 0.6,0.92, 1,1], age, min: 0.3))
+
+    let shape2 = separate(shape_cap_opens, like: stipe)
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape2.rest
+      |> strands(amount: 40, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
+      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
+      |> set_fibres(fibres: 0.15)
+      |> set_fill(fill: 4)
+      |> set_color(color: color, depth: 10)
+  }
+
+  return (shape_cap_opens, hyphae)
+}
+
+group Gills(
+  rays: path,
+  reach: float = 8cm in 0.1cm..20cm,
+  spacing: float = 0.12cm in 0.02cm..2cm,
+  depth: float = 0.26cm in 0..5cm,
+  color: color = #F08424,
+) -> (gills: path) {
+  let set_colors = rays
+    |> lamellae(
+      pattern: reaction_diffusion(reach, inner_radius: 0.3cm, spacing: spacing, forking: 1),
+      depth: curve([0,0.55, 0.25,1, 0.7,0.9, 0.84,0.4, 0.92,0, 1,0], max: depth),
+      free_distance: 0,
+      decurrent: 1.2cm,
+      thickness: 0.025cm,
+      edge_wave: 0.15,
+    )
+    |> set_color(color: color)
+
+  return set_colors
+}
+
+group Cuticle(
+  mesh: geometry,
+  cap: path,
+  reach: float = 8cm in 0.1cm..20cm,
+  // The middle of the cap, darker and browner, it fades out towards the margin
+  color_centre: color = #AA5C28,
+) -> (body: geometry) {
+  return mesh |> cap_pattern(
+    cap: cap,
+    pattern: reach |> cracks(spacing: 1cm, width: 5cm, softness: 0),
+    relief: 0,
+    color: color_centre,
+    opacity: curve([0,1, 0.15,0.9, 0.4,0.4, 0.7,0.06, 1,0]),
+  )
+}
+
+frame "Size" gray {
+  let stipe_age = curve(
+    time + random(random(-0.65, -0.35, once), random(0.1, 0.3, once), uniform, per_path),
+  )
+
+  let stipe_color = random(0, 1, uniform, once)
+  let stipe_color2 = mix_color(#E8923A, #CE6824, factor: stipe_color)
+}
+
+frame "Stipe" brown {
+  let stipe = Stipe(
+    stipe_age,
+    length_young: 0.9cm,
+    length_old_min: random(2.8cm, 3.4cm, once),
+    length_old_max: random(4cm, 5cm, once),
+    color: stipe_color2,
+  )
+}
+
+frame "Cuticle" red {
+  let cuticle = hyphae_to_mesh(
+    join(stipe.strands, cap2.strands),
+    bodies: cap2,
+    fibres: 0.75,
+    fill: 1.5,
+  )
+    |> Cuticle(cap: cap2, color_centre: mix_color(#B0622C, #8C461E, factor: stipe_color))
+}
+
+frame "Gills" violet {
+  let gills = cap2 |> Gills(color: mix_color(#FA9622, #F07614, factor: stipe_color))
+}
+
+let cap2 = stipe |> Cap(age: stipe_age, radius: stipe.cap_radius, color: stipe_color2)
+output(to_geometry(join(cuticle, gills)))

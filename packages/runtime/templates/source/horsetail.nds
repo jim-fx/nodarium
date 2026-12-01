@@ -1,0 +1,91 @@
+nodarium 19
+meta { unit: cm }
+settings { resolution.circle: 6, resolution.curve: 16, time.t: 1, seed: 1 }
+
+frame "Growth and time" blue {
+  let shoot_age = time * 1.45 - random(0, 0.45, uniform, per_path)
+  let sheaths_and_whorl_age2 = path.age - random(0, 0.2, uniform)
+}
+
+frame "Shoots" brown {
+  let shoot_amount = random(0, 1, uniform, once)
+
+  let shoots = stem(
+    vec3(random(-13cm, 13cm, uniform), y: 0.1cm, z: random(-13cm, 13cm, uniform)),
+    amount: round(curve(shoot_amount, min: 6, max: 15) + random(-1, 1)),
+    length: random(68cm, 100cm, uniform)
+      * curve(shoot_amount, min: 0.26, max: 0.62)
+      * curve(shoot_age, min: 0.75),
+    thickness: curve([0,1, 0.5,0.86, 0.85,0.52, 1,0.12], max: 0.22cm),
+    taper: 0,
+    growth: curve(
+      [0,0.02, 0.188,0.15, 0.375,0.375, 0.525,0.48, 0.637,0.5, 0.75,0.5, 1,1],
+      shoot_age,
+      max: 2,
+    ),
+  )
+    |> rotate(axis: x, angle: random(0, curve([0,1, 1,0], shoot_amount, min: 0.1rad, max: 0.42rad)))
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 22.421525, strength: 0.005352)
+    |> set_color(color: mix_color(#6E7C4A, #507634, factor: curve([0,0, 0.2,1, 1,1])))
+    |> branch(
+      length: 0.0134cm,
+      thickness: 1,
+      lowest_branch: 0.07,
+      highest_branch: 0.965,
+      amount: 16,
+      rotation: 0,
+      angle: 1.5708rad,
+      taper: 0,
+      growth: path.age * 3,
+    )
+}
+
+frame "Sheaths and whorls" green {
+  let sheaths_and_whorl_bodies = shape([50,100, 12,97, 8,70, 4,30, 2,8, 30,2, 50,0])
+    |> revolve(size: 0.01)
+    |> set_color(color: mix_color(#96A668, #34281E, factor: curve([0,0, 0.55,0.15, 0.85,1, 1,1])))
+
+  let sheaths_and_whorl_age = curve([0,0, 0.3,1, 1,1], path.age)
+
+  let sheaths_and_whorl_leaves = leaf(shape([50,100, 36,92, 38,55, 44,22, 50,0]))
+    |> set_color(color: mix_color(#60603E, #1E1814, factor: curve([0,0, 0.3,0.6, 0.6,1, 1,1])))
+
+  let sheaths_and_whorls = shoots
+    |> instance(
+      geometry: sheaths_and_whorl_bodies,
+      amount: 1,
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: 0,
+      size: 0.52 * sheaths_and_whorl_age,
+      angle: 1.5708rad,
+    )
+    |> instance(
+      geometry: sheaths_and_whorl_leaves,
+      amount: 10,
+      lowest_instance: 0,
+      rotation: 0.6283rad,
+      size: 0.0075 * sheaths_and_whorl_age,
+      angle: 1rad,
+    )
+    |> branch(
+      length: curve(
+        [0,0, 0.2,0, 0.25,0.62, 0.32,0.9, 0.42,1, 0.6,0.72, 0.808,0.36, 0.96,0.1, 1,0.08],
+        path.parent_position,
+        max: curve(shoot_amount, min: 6cm, max: 15cm),
+      ),
+      thickness: 0.3,
+      lowest_branch: 0,
+      highest_branch: 0,
+      amount: round(curve([0,0, 0.2,0, 0.24,1, 1,1], path.parent_position) * random(9, 12.4)),
+      rotation: 0.5759587rad,
+      angle: 0.6rad,
+      taper: 0.45,
+      growth: curve([0,0.02, 0.3,0.02, 0.55,0.4, 0.8,0.9, 1,1], sheaths_and_whorl_age2),
+    )
+    |> gravity(strength: 0.12, elasticity: 0.5)
+    |> set_color(color: #547438)
+}
+
+output(to_geometry(sheaths_and_whorls))

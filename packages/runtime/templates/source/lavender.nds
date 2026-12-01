@@ -1,0 +1,108 @@
+nodarium 19
+meta { unit: cm }
+settings { time.t: 1, resolution.circle: 24, resolution.curve: 32 }
+
+frame "Growth and time" blue {
+  let stem_length = random(0.75, 1.25, uniform, once)
+  let stem_age = time * random(1.2, 1.6, uniform)
+  let shoot_length = random(0, 1, uniform, once)
+  let leaf_size = random(0, 0.3, uniform, per_instance)
+  let leaf_age = path.age * 3 - leaf_size
+  let flower_spike_age = path.age * 1 - leaf_size
+}
+
+frame "Stems" brown {
+  let stems = spiral(origin: vec3(0, 0.2264cm, 0), amount: random_int(11, 18), height: 1.8112cm)
+    |> branch_from_points(
+      length: curve([0,0.955, 1,0.595], max: 16.5cm)
+        * random(0.85, 1.15, uniform)
+        * stem_length
+        * curve(time, min: 0.75),
+      thickness: 0.0071316 * curve(time, min: 0.3),
+      angle: curve(min: 0.2rad, max: 1.05rad) + random(-0.1rad, 0.1rad, uniform),
+      taper: 0.5,
+      growth: curve([0,0.05, 0.225,0.2, 0.45,0.425, 0.75,0.5, 1,1], stem_age, max: 2),
+    )
+    |> set_color(color: mix_color(#6E5E4C, #7E8064, factor: curve()))
+
+  let shoot_growth = random(0.05, 0.45, uniform, once)
+}
+
+frame "Shoots" brown {
+  let shoots = stems
+    |> branch(
+      length: random(30cm, 36cm)
+        * curve([0,1, 1,0], shoot_length, min: 1, max: 1.5)
+        * curve([0.3,0.42, 0.4,1, 1,1])
+        * stem_length
+        * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
+      thickness: 0.5,
+      lowest_branch: 0.3,
+      amount: 5,
+      rotation: curve(
+        [0.3,0.8375, 0.475,0.825, 0.65,0.1353, 0.825,0.9204, 1,0.9204],
+        max: 6.2832rad,
+      ),
+      angle: curve(path.position, min: curve(shoot_length, min: 0.7rad, max: 1.15rad), max: 1.22rad)
+        + random(-0.2rad, 0.2rad, uniform),
+      growth: curve([0,0, 0.4,0.5, 1,1], path.age * random(1, 1.4, uniform), max: 2.5)
+        * curve([0,0, 0.5,0, 0.51,1, 1,1], random(0, 1, uniform) + shoot_growth),
+    )
+    |> gravity(strength: curve([0,1, 1,0], path.index, min: -0.16, max: -0.8))
+}
+
+frame "Leaves" green {
+  let leaf_leaves = shape([50,100, 46.5,95, 45.5,85, 45.2,70, 45.2,55, 45.5,40, 46,25, 47.2,12,
+                           50,0])
+    |> leaf(size: 22cm, y_curve: -0.7rad, x_curve: -0.6rad)
+    |> set_color(
+      color: mix_color(
+        #748868,
+        mix_color(#7E9474, #8C9C7E, factor: random(0, 1, uniform, once)),
+        factor: curve(),
+      ),
+    )
+
+  let leaves = shoots
+    |> set_color(color: mix_color(#808868, #889A76, factor: curve()))
+    |> instance(
+      geometry: leaf_leaves,
+      amount: random_int(14, 24),
+      lowest_instance: curve([0,1, 1,0], path.index, min: 0.02, max: 0.25),
+      highest_instance: curve([0,0.95, 1,0.4], path.index),
+      rotation: 1.57rad,
+      size: 0.250446 * curve([0,0, 0.25,0.3, 0.6,0.85, 0.8,1, 1,1], leaf_age),
+      angle: 0.6981rad,
+    )
+}
+
+frame "Flower spikes" violet {
+  let flower_spike_leaves = shape([50,100, 45,94, 40,82, 37,66, 37,48, 39,32, 42,18, 46,8, 50,0])
+    |> leaf(size: 7.5cm, y_curve: -1.9rad, x_curve: 1.1rad)
+    |> set_color(
+      color: mix_color(
+        #685C7A,
+        mix_color(#9680CE, #5C3E96, factor: random(0, 1, uniform, once)),
+        factor: curve([0,0, 0.45,0.3, 0.7,1, 1,1]),
+      ),
+    )
+
+  let flower_spike_lowest_instance = random(0.82, 0.92, uniform, once)
+
+  let flower_spikes = leaves |> instance(
+    geometry: flower_spike_leaves,
+    amount: 110,
+    lowest_instance: flower_spike_lowest_instance,
+    rotation: 2.4rad,
+    size: curve(
+      [0,0.6, 0.07,0.6, 0.1,0, 0.2,0, 0.23,0.7, 0.32,0.7, 0.36,0.25, 0.42,0.85, 0.8,1, 1,0.6],
+      (alpha - flower_spike_lowest_instance) / (1 - flower_spike_lowest_instance),
+      max: 0.34,
+    )
+      * curve([0,0, 0.55,0, 0.75,0.5, 0.95,1, 1,1], flower_spike_age)
+      * curve(path.index),
+    angle: 0.7854rad,
+  )
+}
+
+output(to_geometry(flower_spikes))

@@ -1,0 +1,89 @@
+nodarium 19
+settings { resolution.circle: 24, resolution.curve: 40, time.t: 1 }
+
+frame "Growth and time" blue {
+  let culm_age = time * 2.1 - alpha * 0.75
+  let leaf_size = random(0, 0.25, uniform, per_instance)
+  let leaf_age = path.age * 3 - leaf_size
+  let leaf_age2 = time * 1.25 - leaf_size
+}
+
+frame "Culms" brown {
+  let culm_origin = random(-2.3864, 2.3864)
+
+  let culms = stem(
+    vec3(culm_origin, z: culm_origin),
+    amount: random_int(6, 14),
+    length: random(387.79cm, 656.26cm)
+      * random(0.75, 1.2, uniform, once)
+      * curve(culm_age, min: 0.75),
+    thickness: curve([0,1, 0.5,0.88, 0.85,0.6, 1,0.12], max: 3.8779cm),
+    taper: 0,
+    growth: curve([0,0.01, 0.15,0.1, 0.375,0.31, 0.6,0.465, 0.75,0.5, 1,1], culm_age, max: 2),
+  )
+    |> rotate(axis: x, angle: random(1.14591559deg, random(0.06rad, 0.22rad, uniform, once)))
+    |> rotate(axis: y, angle: random(0, 25.13rad))
+    |> gravity(
+      strength: 0.6 * curve([0,0.05, 0.55,0.1, 0.75,0.45, 0.92,0.92, 1,1], time),
+      elasticity: 0.9,
+    )
+    |> set_color(
+      color: mix_color(
+        mix_color(#BEAA54, #829842, factor: curve([0,0, 0.55,0.15, 1,1])),
+        #80743C,
+        factor: curve([0,0, 0.06282051282051282,0, 0.07692307692307693,1, 0.09102564102564104,0,
+                       0.13974358974358975,0, 0.15384615384615385,1, 0.16794871794871796,0,
+                       0.21666666666666667,0, 0.23076923076923078,1, 0.2448717948717949,0,
+                       0.26794871794871794,0, 0.28205128205128205,1, 0.29615384615384616,0,
+                       0.34487179487179487,0, 0.358974358974359,1, 0.3730769230769231,0,
+                       0.4217948717948718,0, 0.4358974358974359,1, 0.45,0, 0.49871794871794867,0,
+                       0.5128205128205128,1, 0.5269230769230768,0, 0.55,0, 0.5641025641025641,1,
+                       0.5782051282051281,0, 0.626923076923077,0, 0.6410256410256411,1,
+                       0.6551282051282051,0, 0.7038461538461539,0, 0.717948717948718,1,
+                       0.732051282051282,0, 0.7551282051282052,0, 0.7692307692307693,1,
+                       0.7833333333333333,0, 0.8320512820512821,0, 0.8461538461538461,1,
+                       0.8602564102564102,0, 0.9089743589743591,0, 0.9230769230769231,1,
+                       0.9371794871794872,0, 1,0]),
+      ),
+    )
+}
+
+frame "Branches" brown {
+  let branches = culms
+    |> branch(
+      length: random(41.762cm, 89.49cm)
+        * curve([0,1, 0.4,1, 0.7,0.85, 1,0.45])
+        * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
+      thickness: 0.2,
+      offset_single: 1,
+      lowest_branch: 0.47,
+      amount: random_int(20, 32),
+      rotation: 1.5708rad,
+      angle: curve([0,0, 0.4,0, 1,1], min: 0.6109rad, max: 1.0472rad),
+      growth: curve([0,0, 0.35,0, 0.8,0.5, 1,1], path.age, max: 2.5),
+    )
+    |> gravity(strength: 0.5, elasticity: 0.4)
+    |> set_color(color: mix_color(#A8A054, #74943E, factor: curve()))
+}
+
+frame "Leaves" green {
+  let leaf_leaves = shape([50,100, 47,96, 44.5,88, 43.5,76, 43.5,62, 44.2,48, 45.2,34, 46.5,20,
+                           48,10, 50,0])
+    |> leaf(size: 55cm, y_curve: 0.6rad, x_curve: 0.2rad)
+
+  let leaf_color = mix_color(#4A7032, #587630, factor: random(0, 1, uniform, once))
+
+  let leaves = branches |> instance(
+    geometry: join(
+      leaf_leaves |> set_color(color: mix_color(#426C2A, leaf_color, factor: curve())),
+      leaf_leaves |> set_color(color: mix_color(leaf_color, #68843E, factor: curve())),
+    ),
+    amount: random_int(2, 5),
+    lowest_instance: 0.6,
+    rotation: 2.8rad,
+    size: random(0.45, 0.8) * curve([0,0, 0.62,0, 0.75,0.3, 0.9,0.9, 1,1], leaf_age),
+    angle: curve([0,1, 0.62,1, 0.9,0.15, 1,0], leaf_age2, min: 0.8727rad, max: 1.4835rad),
+  )
+}
+
+output(to_geometry(leaves))

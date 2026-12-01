@@ -1,0 +1,304 @@
+nodarium 19
+meta { unit: cm }
+settings { time.t: 1, seed: 1, resolution.field: 160, resolution.curve: 24 }
+
+group Stipe(
+  // 0 = a button, 1 = full grown. A random once per path gives every fruit body of the group its
+  // own
+  t: float = 1 in 0..1,
+  length_button: float = 1cm in 0..20cm,
+  length_open: float = 3.8cm in 0..20cm,
+  radius_button: float = 0.5cm in 0..5cm,
+  radius_open: float = 0.65cm in 0..5cm,
+  color: color = #E4D6C0,
+  // How far the stipes of full-grown fruit bodies lean out at most, before they turn up again, like
+  // stipes that come out of the side of a log
+  lean: float = 0.7rad in 0..1.5708rad,
+  // How far around the group the stipes lean: a narrow fan turns all caps to one side, a full turn
+  // spreads them all around
+  fan: float = 3.1416rad in 0..6.2832rad,
+  // Where the stipes start, the places on the substrate. Without them the stipes grow from one spot
+  // on the ground
+  points: points,
+) -> (stipe: path, strands: path) {
+  frame "Shape" brown {
+    let shape_angle = curve(
+      [0,0.35, 0.6,0.8, 1,1],
+      t,
+      max: curve([0,1, 0.5,0.75, 1,0.55], path.position, max: lean),
+    )
+
+    let shape2 = points
+      |> stem(
+        origin: vec3(random(-3.5cm, 3.5cm, uniform), y: 0.15cm, z: random(-3.5cm, 3.5cm, uniform)),
+        amount: random_int(2, 6),
+        length: curve(
+          [0,0, 0.2,0.15, 0.35,0.36, 0.45,0.58, 0.6,0.8, 0.8,0.94, 1,1],
+          t,
+          min: length_button,
+          max: length_open,
+        ),
+        thickness: curve(
+          [0,0.66, 0.3,0.76, 0.7,0.92, 1,1],
+          max: curve([0,0, 0.5,0.6, 1,1], t, min: radius_button, max: radius_open),
+        ),
+        taper: 0,
+      )
+      |> trunk_kink(
+        amount: 1,
+        lowest_kink: 0.05,
+        highest_kink: 0.05,
+        angle: shape_angle,
+        rotation: 0,
+      )
+      |> gravity(strength: shape_angle * -0.6, elasticity: 0.2)
+      |> trunk_kink(
+        amount: 2,
+        lowest_kink: 0.3,
+        highest_kink: 0.75,
+        angle: random(0, 0.2rad),
+        rotation: random(-1.5708rad, 1.5708rad),
+      )
+      |> rotate(
+        axis: y,
+        angle: curve([0,0.5, 0.25,0.05, 0.5,0.95, 0.75,0.3, 1,0.7], path.position, max: fan)
+          + random(-0.3rad, 0.3rad, uniform)
+          + random(0, 6.2832rad, uniform, once),
+      )
+      |> keep_apart(radius: radius_open * 6.5)
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape2
+      |> strands(amount: 130, thickness: random(0.025cm, 0.05cm, uniform), wobble: 0.25)
+      |> twist(turns: 0.2)
+      |> random_break(chance: 0.5, lowest_break: 0.85, highest_break: 1)
+      |> clump(strength: 0.15, clumps: 16)
+      |> neighbour_sensing(strength: 1, bundling: 0.7, max_offset: 0.08cm)
+      |> set_fibres()
+      |> set_color(
+        color: mix_color(#AA8664, color, factor: curve([0,0, 0.45,0.55, 1,1])),
+        depth: 10,
+      )
+  }
+
+  return (shape2, hyphae)
+}
+
+group Cap(
+  stipe: path,
+  t: float = 1 in 0..1,
+  radius_button: float = 1.2cm in 0..10cm,
+  radius_open: float = 4cm in 0..10cm,
+  profile: shape = [0,38, 5,33.5, 12,30, 24,26.5, 37,23.5, 50,20.5],
+  flesh_button: float = 1.2cm in 0..5cm,
+  flesh_open: float = 1.1cm in 0..5cm,
+  color_button: color = #3E2618,
+  color_open: color = #643E26,
+) -> (rays: path, margin: points, strands: path, reach: float, radius: float) {
+  frame "Shape" violet {
+    let out_4 = curve(
+      [0,0, 0.2,0.27, 0.35,0.52, 0.45,0.64, 0.6,0.79, 0.8,0.93, 1,1],
+      t,
+      min: radius_button,
+      max: radius_open,
+    )
+
+    let shape_cap_opens = stipe
+      |> cap(
+        points: stipe |> points_on_path(amount: 1, lowest_point: 1),
+        radius: curve([0,0.82, 0.25,1, 0.5,0.82, 0.75,0.66, 1,0.82], max: out_4),
+        profile: profile,
+        thickness: curve(
+          [0,1, 0.45,0.8, 0.8,0.45, 1,0.18],
+          max: curve([0,0, 0.4,0.75, 1,1], t, min: flesh_button, max: flesh_open),
+        ),
+        rays: 16,
+      )
+      |> fill_gaps()
+      |> margin_curl(
+        amount: curve(
+          [0,0, 0.65,0, 0.69375,0.042969, 0.7375,0.15625, 0.78125,0.316406, 0.825,0.5,
+           0.86875,0.683594, 0.9125,0.84375, 0.95625,0.957031, 1,1],
+          max: curve(
+            [0,1, 0.4,0.8, 0.7,0.25, 1,0],
+            t,
+            min: random(0.08, 0.3, uniform, per_path),
+            max: 0.5,
+          ),
+        ),
+      )
+      |> cap_open(
+        opening: curve(
+          [0,0, 0.2,0.06, 0.35,0.22, 0.4,0.3, 0.6,0.6, 0.8,0.85, 1,1],
+          t,
+          min: 0.08,
+          max: random(0.82, 1, uniform, per_path),
+        ),
+      )
+
+    let shape2 = cap_margin(shape_cap_opens)
+    let shape_separates = separate(shape_cap_opens, like: stipe)
+  }
+
+  frame "Hyphae" gray {
+    let hyphae = shape_separates.rest
+      |> strands(amount: 40, thickness: random(0.025cm, 0.05cm, uniform), wobble: 0.25)
+      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
+      |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 1, max_offset: 0.3cm)
+      |> set_fibres(fibres: 0.4)
+      |> set_fill(fill: 4)
+      |> set_color(
+        color: mix_color(color_button, color_open, factor: curve([0,0, 0.5,0.25, 1,1], t)),
+        depth: 10,
+      )
+  }
+
+  return (shape_cap_opens, shape2, hyphae, radius_open * 1.25, out_4)
+}
+
+group Gills(
+  rays: path,
+  reach: float = 5cm in 0.1cm..20cm,
+  t: float = 1 in 0..1,
+  spacing: float = 0.08cm in 0.02cm..2cm,
+  depth: float = 0.55cm in 0..5cm,
+  color_young: color = #F6F3EA,
+  color_old: color = #F4F0E6,
+) -> (plates: path) {
+  let set_colors = rays
+    |> lamellae(
+      pattern: reaction_diffusion(reach, inner_radius: 0.8cm, spacing: spacing),
+      depth: curve(
+        [0,0.3, 0.2,0.85, 0.45,1, 0.8,0.65, 1,0.1],
+        max: curve([0,0, 0.3,0.25, 0.6,0.75, 1,1], t, min: 0.05cm, max: depth),
+      ),
+      thickness: 0.035cm,
+      edge_wave: 0.25,
+    )
+    |> set_color(
+      color: mix_color(
+        color_young,
+        color_old,
+        factor: curve([0,0, 0.35,0.05, 0.6,0.35, 0.85,0.8, 1,1], t),
+      ),
+    )
+
+  return set_colors
+}
+
+group Cuticle(
+  mesh: geometry,
+  cap: path,
+  radius: float = 0.04,
+  t: float = 1 in 0..1,
+  // How much of the margin of the young cap the white fibrous scales cover, 0 = none. They only
+  // grow near the margin and wear off as the cap grows.
+  scales: float = 0.45 in 0..1,
+  // How wide the cracks of a dry "flower" shiitake (hua gu) are, as a share of the patches between
+  // them, the white flesh shows in them. 0 = a smooth cap, about 0.25 = a flower shiitake.
+  flower: float = 0 in 0..1,
+  // The flesh in the cracks and the scales
+  color: color = #F6F2EA,
+  // The age of every fruit body, its scales wear off as it grows
+  age: float = 1 in 0..1,
+) -> (body: geometry) {
+  let radius2 = radius * 120cm
+  let spacing = radius * 0.16
+  let spacing2 = radius * 0.05
+
+  let opacity = curve(
+    [0,0, 0.62,0, 0.8,0.45, 0.93,1, 1,1],
+    max: curve([0,0.9, 0.5,0.75, 1,0.4], age),
+  )
+
+  let cap_patterns = mesh
+    |> cap_pattern(
+      cap: cap,
+      pattern: cracks(
+        radius2,
+        spacing: spacing,
+        width: curve([0,0.3, 0.35,0.75, 1,1], max: curve([0,0.6, 1,1], t, max: spacing * flower)),
+        stretch: 1.15,
+        softness: 0.1,
+      ),
+      relief: -0.08cm,
+      color: color,
+    )
+    |> cap_pattern(
+      cap: cap,
+      pattern: cracks(
+        radius2,
+        spacing: spacing2,
+        width: spacing2 * scales * 50cm,
+        stretch: 3.5,
+        softness: 0.3,
+      ),
+      relief: opacity * 0.018cm,
+      color: color,
+      opacity: opacity,
+    )
+
+  return cap_patterns
+}
+
+frame "Size" gray {
+  let cuticle_age = curve(
+    time * random(1, 1.25, once)
+      + random(random(-0.7, -0.4, once), random(0.1, 0.3, once), uniform, per_path),
+  )
+
+  let stipe_length_open = random(0.805, 1.19, uniform, once)
+  let stipe_length_open2 = random(0.028, 0.05, uniform, per_path) * stipe_length_open
+}
+
+frame "Stipe" brown {
+  let stipe = Stipe(
+    cuticle_age,
+    length_button: 0.8cm,
+    length_open: random(75cm, 105cm, uniform, per_path) * stipe_length_open2,
+    radius_button: 0.45cm,
+    radius_open: random(15cm, 18cm, uniform, per_path) * stipe_length_open2,
+    color: #EADECA,
+    lean: random(0.15rad, 0.5rad, uniform, once),
+    fan: random(2.2rad, 6.2832rad, uniform, once),
+  )
+}
+
+frame "Cap" violet {
+  let cap2 = stipe |> Cap(
+    t: cuticle_age,
+    radius_open: stipe_length_open2
+      * curve([0,0.4, 0.25,1, 0.5,0.4, 0.75,0, 1,0.4], min: 100cm, max: random(100cm, 106cm, once)),
+    flesh_open: random(0.95cm, 1.25cm, once),
+    color_open: mix_color(#7A543A, #40281A, factor: random(0, 1, uniform, once)),
+  )
+}
+
+frame "Cuticle" red {
+  let cuticle = hyphae_to_mesh(
+    join(stipe.strands, cap2.strands),
+    bodies: cap2,
+    fibres: 1.5,
+    fill: 1.5,
+  )
+    |> Cuticle(
+      cap: cap2,
+      radius: stipe_length_open * 0.053,
+      t: time,
+      scales: random(0.25, 0.7, once),
+      age: cuticle_age,
+    )
+}
+
+frame "Gills" violet {
+  let gills = cap2 |> Gills(
+    reach: stipe_length_open * 6.6cm,
+    t: cuticle_age,
+    spacing: random(0.13cm, 0.16cm, once),
+    depth: random(0.55cm, 0.75cm, once),
+    color_old: #EEE4CE,
+  )
+}
+
+output(to_geometry(join(cuticle, gills)))

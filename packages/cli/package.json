@@ -36,6 +36,7 @@
     "check": "tsc --noEmit",
     "test": "vitest",
     "test:unit": "vitest run",
+    "print-templates": "tsx src/print-templates.ts",
     "format": "dprint fmt -c '../../.dprint.jsonc' .",
     "format:check": "dprint check -c '../../.dprint.jsonc' ."
   },

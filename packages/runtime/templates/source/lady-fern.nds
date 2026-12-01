@@ -1,0 +1,84 @@
+nodarium 19
+meta { unit: cm }
+settings { resolution.circle: 10, resolution.curve: 32, time.t: 1, seed: 1 }
+
+frame "Growth and time" blue {
+  let frond_age = time * 1.6 - curve(max: 0.6)
+  let leaflet_age = path.age * 3 - random(0, 0.25, uniform, per_instance)
+}
+
+frame "Fronds" brown {
+  let frond_amount = random(0, 1, uniform, once)
+
+  let fronds = spiral(
+    origin: vec3(0, 0.2cm, 0),
+    amount: round(curve(frond_amount, min: 8, max: 14) + random(-0.9, 0.9)),
+    height: 3cm,
+  )
+    |> branch_from_points(
+      length: random(72cm, 92cm)
+        * curve(frond_amount, min: 0.6, max: 1.2)
+        * curve(frond_age, min: 0.75),
+      thickness: 0.0038,
+      angle: curve([0,0, 0.5,0.45, 1,1], min: 1rad, max: 1.36rad) + random(-0.1rad, 0.1rad),
+      taper: 0.85,
+      growth: curve([0,0.015, 0.225,0.125, 0.525,0.425, 0.75,0.5, 1,1], frond_age, max: 2),
+    )
+    |> noise(scale: 11.30742, strength: 0.007075)
+    |> gravity(
+      strength: random(0.35, 0.8, uniform, once)
+        * curve([0,1, 0.4,0.5, 0.8,0.08, 1,0], time, min: 1, max: 3.5),
+      elasticity: 0.5,
+    )
+    |> set_color(
+      color: mix_color(
+        #584232,
+        mix_color(#749646, #964C52, factor: random(0, 0.8, uniform, once)),
+        factor: curve([0,0, 0.12,1, 1,1]),
+      ),
+    )
+}
+
+frame "Pinnae and fiddleheads" brown {
+  let pinnae_and_fiddleheads = fronds
+    |> branch(
+      length: curve(
+        [0.13,0.16, 0.2,0.34, 0.32,0.7, 0.44,0.94, 0.52,1, 0.65,0.9, 0.8,0.6, 0.92,0.28, 1,0.05],
+        max: path.length * 15cm,
+      )
+        * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
+      thickness: 0.55,
+      lowest_branch: 0.13,
+      amount: random_int(44, 56),
+      rotation: 3.1416rad,
+      angle: 0.32rad,
+      growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
+    )
+    |> gravity(strength: 0.25, elasticity: 0.5)
+    |> roll(roll: curve([0,1, 0.3,0.85, 0.7,0.35, 1,0], path.grown), turns: 2.5, depth: 2)
+}
+
+frame "Leaflets" green {
+  let leaflet_leaves = shape([50,100, 45,93, 38.5,82, 42,73, 36.5,60, 40.5,51, 37,38, 41.5,29,
+                              43,15, 50,0])
+    |> leaf(size: 13cm, y_curve: 0.3rad, x_curve: 0.35rad)
+
+  let leaflets = pinnae_and_fiddleheads
+    |> set_color(color: #64863C)
+    |> instance(
+      geometry: join(
+        leaflet_leaves |> set_color(color: mix_color(#4E7434, #5C803A, factor: curve())),
+        leaflet_leaves |> set_color(color: mix_color(#5C8038, #708E46, factor: curve())),
+      ),
+      amount: 22,
+      lowest_instance: 0.05,
+      highest_instance: 0.97,
+      rotation: random(2.9rad, 3.4rad),
+      size: curve([0,0.85, 0.1,1, 0.5,0.88, 0.85,0.6, 1,0.3])
+        * (random(1.15, 1.45) * path.length)
+        * curve([0,0, 0.35,0.25, 0.65,0.7, 0.9,1, 1,1], leaflet_age),
+      angle: curve([0,0.9, 0.6,0.6, 1,0.2], min: 0.25rad, max: 0.62rad),
+    )
+}
+
+output(to_geometry(leaflets))

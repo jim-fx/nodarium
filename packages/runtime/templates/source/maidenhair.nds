@@ -1,0 +1,98 @@
+nodarium 19
+meta { unit: cm }
+settings { resolution.circle: 8, resolution.curve: 64, time.t: 1 }
+
+frame "Growth and time" blue {
+  let stipe_age = time * random(1, 1.65, uniform, per_path)
+  let pinnae_age = curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5)
+  let leaflet_age = path.age * 3 - random(0, 0.25, uniform, per_instance)
+}
+
+frame "Stipes" brown {
+  let stipe_origin = random(0.0107, 0.107)
+  let stipe_origin2 = random(stipe_origin, stipe_origin * -1)
+  let stipe_angle = random(0, 1, uniform, per_path)
+
+  let stipes = stem(
+    vec3(stipe_origin2, z: stipe_origin2),
+    amount: random_int(10, 25),
+    length: random(21cm, 48.7cm) * random(0.75, 1.25, uniform, once) * curve(stipe_age, min: 0.75),
+    thickness: 0.1605cm,
+    taper: 0.5,
+    growth: curve([0,0.04, 0.262,0.15, 0.525,0.4, 0.75,0.5, 1,1], stipe_age, max: 2),
+  )
+    |> rotate(
+      axis: x,
+      angle: curve(stipe_angle, min: 0.08rad, max: random(0.5rad, 0.85rad, uniform, once)),
+    )
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 14.018692, strength: 0.02)
+    |> gravity(
+      strength: curve(
+        [0,1, 0.4,0.45, 0.8,0.08, 1,0],
+        curve([0,0.08, 0.35,0.3, 0.7,0.8, 1,1], stipe_age),
+        min: curve([0,1, 0.6,0.45, 1,0], stipe_angle, min: 0.3, max: 1.05),
+        max: 7.5,
+      ),
+      elasticity: 0.35,
+    )
+    |> avoid(radius: 8.881cm, strength: 0.3, smoothing: 1, iterations: 18)
+    |> set_color(color: #2C1E20)
+
+  let leaflet_size = random(1.4648, 1.6795)
+}
+
+frame "Pinnae" brown {
+  let pinnae = stipes
+    |> branch(
+      length: curve([0,1, 0.461,0.829, 0.8,0.45, 1,0.1], max: 130cm)
+        * (path.length * random(0.36, 0.5, uniform))
+        * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
+      thickness: 0.7,
+      lowest_branch: 0.47,
+      amount: random_int(8, 13),
+      rotation: 3.1416rad,
+      angle: 0.6109rad,
+      taper: 0.8,
+      growth: pinnae_age,
+    )
+    |> gravity(strength: 0.42, elasticity: 0.4)
+    |> set_color(color: #342424)
+    |> branch(
+      length: curve([0,1, 0.5,0.65, 1,0.2], max: 4.494cm)
+        * curve([0,0, 0.5,0.7, 1,1], path.length * 80),
+      lowest_branch: 0.08,
+      amount: random_int(6, 10),
+      rotation: 0.5735152rad,
+      angle: 0.6981rad,
+      taper: 0.6,
+      growth: pinnae_age,
+    )
+    |> gravity(strength: 0.35, elasticity: 0.4)
+    |> set_color(color: #3E2E2A)
+}
+
+frame "Leaflets" green {
+  let leaflet_leaves = shape([45.1,100, 46.1,84.6, 44.9,76.8, 42,66, 34,52, 26,40, 19,29, 14,21,
+                              12,15, 18,13, 14,10, 15,7, 24,6, 21,4, 30,2.5, 37,1.2, 50,0])
+    |> leaf(size: 1cm, x_resolution: 0, y_curve: 1.05rad, y_twist: -0.05rad, x_curve: -0.3rad)
+
+  let leaflet_color = mix_color(#58823E, #64883E, factor: random(0, 1, uniform, once))
+
+  let leaflets = pinnae |> instance(
+    geometry: join(
+      leaflet_leaves |> set_color(color: mix_color(#4C7E32, leaflet_color, factor: curve())),
+      leaflet_leaves |> set_color(color: mix_color(leaflet_color, #769854, factor: curve())),
+    ),
+    amount: random_int(6, 8),
+    lowest_instance: 0.175,
+    highest_instance: 0.881,
+    rotation: 3.14rad,
+    size: curve([0,1, 0.578,0.788, 1,0])
+      * (leaflet_size * random(0.8, 1.3, uniform, once))
+      * curve([0,0, 0.25,0.4, 0.6,0.8, 1,1], leaflet_age),
+    angle: 0.4363rad,
+  )
+}
+
+output(to_geometry(leaflets))

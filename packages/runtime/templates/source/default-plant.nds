@@ -1,0 +1,66 @@
+nodarium 19
+settings { time.t: 1, resolution.circle: 8, resolution.curve: 24 }
+
+frame "Growth and time" blue {
+  let stem_length = random(0.75, 1.25, uniform, once)
+  let stem_age = time * random(1, 1.5, uniform, per_path)
+  let leaf_age = path.age * 3 - random(0, 0.3, uniform, per_instance)
+}
+
+frame "Stems" brown {
+  let stem_origin = random(-0.1, 0.1)
+  let stem_strength = random(0.2, 0.55, uniform, once)
+
+  let stems = stem(
+    vec3(stem_origin, z: stem_origin),
+    amount: random_int(4, 8),
+    length: random(42cm, 66cm) * stem_length * curve(stem_age, min: 0.75),
+    thickness: random(0.365cm, 0.75cm) * curve([0,0.2, 0.5,0.7, 1,1], stem_age),
+    taper: 0.95,
+    growth: curve([0,0.025, 0.225,0.15, 0.525,0.425, 0.75,0.5, 1,1], stem_age, max: 2),
+  )
+    |> noise(
+      scale: 44,
+      strength: 0.245 * curve([0,0.05, 0.3,0.3, 0.7,0.85, 1,1], stem_age, max: stem_length),
+    )
+    |> gravity(strength: stem_strength)
+    |> set_color(color: mix_color(#685638, #587836, factor: curve([0,0, 0.35,0.85, 1,1])))
+    |> branch(
+      length: curve([0,1, 0.225,0.976, 0.809,0.638, 1,0.018])
+        * 10.515cm
+        * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
+      thickness: 0.69,
+      offset_single: 0.5,
+      lowest_branch: 0.46,
+      amount: random_int(26, 40),
+      rotation: 3.1416rad,
+      angle: curve([0,0, 0.627,0.076, 1,1]) * 84.411 * 1deg,
+      growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
+    )
+    |> gravity(strength: stem_strength)
+    |> set_color(color: #587638)
+}
+
+frame "Leaves" green {
+  let leaf_leaves = leaf(size: 1cm, y_curve: 0.75rad, y_twist: 0.3rad, x_curve: -0.2rad)
+  let leaf_color = random(0, 1, uniform, once)
+  let leaf_color2 = mix_color(#324E26, #3E5628, factor: leaf_color)
+  let leaf_color3 = mix_color(#64863C, #668034, factor: leaf_color)
+  let leaf_color4 = mix_color(leaf_color2, leaf_color3)
+
+  let leaves = stems |> instance(
+    geometry: join(
+      leaf_leaves |> set_color(color: mix_color(leaf_color2, leaf_color4, factor: alpha)),
+      leaf_leaves |> set_color(color: mix_color(leaf_color4, leaf_color3, factor: alpha)),
+    ),
+    amount: random_int(8, 14),
+    lowest_instance: 0,
+    rotation: 3.14rad,
+    size: 1.15 * curve([0,0, 0.35,0, 0.55,0.35, 0.85,0.9, 1,1], leaf_age),
+    angle: curve([0,0, 0.258,0.591, 1,1]) * 65 * 1deg,
+    pick: index,
+    index: alpha,
+  )
+}
+
+output(to_geometry(leaves))
