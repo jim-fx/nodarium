@@ -74,10 +74,11 @@ describe('compileGraph', () => {
 
   it('compiles every whole graph of docs/LANGUAGE.md', () => {
     const doc = readFileSync(new URL('../../../docs/LANGUAGE.md', import.meta.url), 'utf8');
-    const graphs = [...doc.matchAll(/^```\w*\n([\s\S]*?)^```$/gm)].map((m) => m[1]).filter(
-      isGraphText
-    );
+    const blocks = [...doc.matchAll(/^```(\w*)\n([\s\S]*?)^```$/gm)];
+    const graphs = blocks.map((m) => m[2]).filter(isGraphText);
     expect(graphs.length).toBeGreaterThan(0);
+    // an nds block is a whole graph, so that it can be tried as it is
+    expect(blocks.filter((m) => m[1] === 'nds' && !isGraphText(m[2]))).toEqual([]);
     for (const text of graphs) expect(compile(text).messages).toEqual([]);
   });
 

@@ -1,6 +1,6 @@
 # @nodarium/cli
 
-`nodarium`, a command line to look at the nodes of [Nodarium](https://nodes.max-richter.dev) and at a graph without writing code: list the nodes, check, run, probe and render a graph, and link to it in the app. `nodarium mcp` gives the same commands to an agent without a shell as the tools of an MCP server. It runs the graphs with [`@nodarium/runtime`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/runtime/README.md), its nodes and its templates, and reads graphs written as text with [`@nodarium/lang`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/lang/README.md). It needs Node 20 or later.
+`nodarium`, a command line to write [Nodarium](https://nodes.max-richter.dev) graphs as text and look at them without writing code: list the nodes, print a graph as text and compile text to JSON, check, run, probe and render a graph, and link to it in the app. `nodarium mcp` gives the same commands to an agent without a shell as the tools of an MCP server. It runs the graphs with [`@nodarium/runtime`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/runtime/README.md), its nodes and its templates, and reads graphs written as text with [`@nodarium/lang`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/lang/README.md). It needs Node 20 or later.
 
 ## Install
 
@@ -12,14 +12,26 @@ The package is in the npm registry of git.max-richter.dev. Add the scope to the 
 
 ```sh
 npx @nodarium/cli nodes stem
-npx @nodarium/cli render my-plant.json --out .
+npx @nodarium/cli print fern --write my-plant.nds
+npx @nodarium/cli render my-plant.nds --out .
 ```
 
 Up to 3.1 the command came with `@nodarium/runtime`; it is the same command under the same name. `latest` and `@dev` are published like those of the runtime.
 
 ## Commands
 
-In this repository it is `pnpm nodarium` in the root, with the nodes of `app/static/nodes`. Every command takes a template id (`fern`, `porcini`, ...), the path of a graph or of a `.nodarium.json` project, a graph written as text (`.nds`, see [Nodscript](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/LANGUAGE.md)), a link of the app, or `-` for stdin, prints JSON with `--json` and exits with 1 on an error.
+In this repository it is `pnpm nodarium` in the root, with the nodes of `app/static/nodes`. Every command takes a graph written as text (`.nds`, see [Nodscript](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/LANGUAGE.md)), a template id (`fern`, `porcini`, ...), the path of a JSON graph or of a `.nodarium.json` project, a link of the app, or `-` for stdin (text that starts with `nodarium <version>`, or JSON), prints JSON with `--json` and exits with 1 on an error.
+
+A graph is quickest written as text: nodes are calls, links are names, lengths and angles carry their units, and a mistake comes back with its line and column. Start from a template, change it, and look at it:
+
+```sh
+$ nodarium print daisy --write daisy.nds
+$ nodarium check daisy.nds
+daisy: no issues
+$ nodarium render daisy.nds --set scapes.amount=8
+```
+
+`nodarium compile daisy.nds --write daisy.json` writes the JSON graph the app saves and the runtime runs; every command takes the JSON as well.
 
 | command                        | does                                                                                                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

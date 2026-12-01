@@ -2,7 +2,7 @@
 
 Runs a [Nodarium](https://nodes.max-richter.dev) graph without the app and turns its result into vertices and faces. The package brings the compiled nodes (Core, Plantarium and Myzel) with it, so it generates the same plants and mushrooms as the app of the same version. It needs no three.js, the result is plain typed arrays.
 
-The templates of the app come with it as `@nodarium/runtime/templates`. Other graphs are exported from the app and passed in as a file.
+The templates of the app come with it as `@nodarium/runtime/templates`. Other graphs are written as text and compiled with [`@nodarium/lang`](https://git.max-richter.dev/max/nodarium/src/branch/main/packages/lang/README.md), see [Write a graph](#write-a-graph), or exported from the app as JSON.
 
 ## Install
 
@@ -81,7 +81,7 @@ Every template is a `Graph` of the current graph version, `parseProjectFile()` i
 
 `sulphur-tuft`, `false-chanterelle` and `bitter-bolete` (Mushrooms, cm) are no longer in that list and the app doesn't show them. They are still part of the package as `unlistedTemplates`, and `loadTemplate()` loads them by their id.
 
-The ids stay, a template that is improved keeps its id. To add a template in this repository, put its graph into `packages/runtime/templates/<id>.json`, add a line `plant(...)` or `mushroom(...)` to the list in `templates/index.ts` and a row to the table above. The app lists it in its project browser from there. Its preview there is a pre-rendered image, see [Template previews](https://git.max-richter.dev/max/nodarium/src/branch/main/app/README.md#template-previews).
+The ids stay, a template that is improved keeps its id. To add a template in this repository, put its graph into `packages/runtime/templates/<id>.json`, add a line `plant(...)` or `mushroom(...)` to the list in `templates/index.ts` and a row to the table above, and run `pnpm -C packages/cli print-templates`, which writes the text of every template into `packages/runtime/templates/source/<id>.nds`; a test fails while one of them is out of date. The text is for reading and to start from, the package doesn't ship it: `nodarium print <id>` gives the same text. The app lists it in its project browser from there. Its preview there is a pre-rendered image, see [Template previews](https://git.max-richter.dev/max/nodarium/src/branch/main/app/README.md#template-previews).
 
 ### Substrates
 
@@ -96,6 +96,27 @@ const porcini = withSubstrate(await loadTemplate('porcini'), {
   kind: 'stump'
 });
 ```
+
+## Write a graph
+
+A graph written by hand is best written as text, in Nodscript ([docs/LANGUAGE.md](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/LANGUAGE.md)): nodes are calls, links are names, lengths and angles carry their units, and there are no ids and no edge list. `compileGraph()` of `@nodarium/lang` turns it into the `Graph` this package runs, with every mistake at its line and column:
+
+```ts
+import { compileGraph, formatDiagnostic } from '@nodarium/lang';
+import { createRuntime, listNodes } from '@nodarium/runtime/node';
+
+const text = `nodarium 19
+let stems = stem(length: 40cm, thickness: 1cm) |> gravity(strength: 0.3)
+output(to_geometry(stems |> instance(geometry: leaf(size: 10cm), amount: 8, size: 0.5)))
+`;
+
+const definitions = new Map((await listNodes()).map((node) => [node.id, node]));
+const compiled = compileGraph(text, definitions);
+for (const d of compiled.diagnostics) console.log(formatDiagnostic('plant.nds', text, d));
+if (compiled.ok) await createRuntime().execute(compiled.graph, compiled.graph.settings ?? {});
+```
+
+`printGraph()` of `@nodarium/lang` writes a graph as text, `nodarium print fern` a template. A graph can also be written as JSON, the format the text compiles to and the app saves: [docs/GRAPHS.md](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/GRAPHS.md) describes both, and `validateGraph()` below checks one.
 
 ## Export a project from the app
 
@@ -192,7 +213,7 @@ console.log(nodes.length, rendered?.stats.height);
 
 ## Graphs without positions
 
-`position` of a node is optional. A graph written by hand or by a program can leave it out, `placeNodes()` places such nodes in columns by their depth, the editor does that when it loads the graph. [docs/GRAPHS.md](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/GRAPHS.md) explains how to write a graph.
+`position` of a node is optional. A graph written by hand or by a program can leave it out, and a compiled text has none; `placeNodes()` places such nodes in columns by their depth, the editor does that when it loads the graph. [docs/GRAPHS.md](https://git.max-richter.dev/max/nodarium/src/branch/main/docs/GRAPHS.md) explains how to write a graph.
 
 ## Node
 
