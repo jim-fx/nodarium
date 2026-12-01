@@ -252,6 +252,20 @@ describe('nodarium', () => {
     );
   });
 
+  it('warns of a node that led nowhere before --set, not of one the --set cut off', async () => {
+    const plant = join(dir, 'unused.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\nlet unused = random(0, 1)\n'
+        + 'let stems = stem(length: 50cm, thickness: 2cm, amount: random_int(2, 3))\n'
+        + 'output(to_geometry(stems))\n'
+    );
+    const { code, err } = await run('run', plant, '--print-graph', '--set', 'stems.amount=4');
+    expect(code).toBe(0);
+    expect(err).toContain('unreachable-node: random (unused) doesn');
+    expect(err).not.toContain('unreachable-node: random_int');
+  });
+
   it('sets the inputs of a node bound to several names and of a group node', async () => {
     const plant = join(dir, 'tuple.nds');
     await writeFile(
