@@ -32,9 +32,11 @@
 //                  its description and photos, which go with the first message, starting from
 //                  the template of the project
 //   --render-images  sends what render draws back to the model as a picture
-//   --judge        scores every render in <out>/renders against the photos of --refs with this
-//                  vision model, which isn't told how the plant was written; into judged.jsonl,
-//                  with its cost in the budget. --summary then adds the table of the scores
+//   --judge        scores every render in <out>/renders against the first four photos of --refs
+//                  with this vision model, which isn't told how the plant was written; into
+//                  judged.jsonl, with its cost in the budget. Its criteria are those of the
+//                  common poppy (Papaver rhoeas), it refuses another project. --summary then
+//                  adds the table of the scores
 //
 // A run counts:
 //   first_check_ok   the first version of the plant file the model wrote has no errors in check
@@ -150,8 +152,9 @@ async function graphOf(dir: string, file: string) {
 }
 
 type Graph = {
-  nodes: { id: number; type: string; props?: Record<string, unknown> }[];
-  edges: [number, number, number, string][];
+  // a model's file may lack either
+  nodes?: { id: number; type: string; props?: Record<string, unknown> }[];
+  edges?: [number, number, number, string][];
 };
 
 /** The paths and instances that go into the to_geometry nodes of the graph */
@@ -161,9 +164,9 @@ async function outputPaths(dir: string, file: string, seed = 1) {
   const json = 'graded.json';
   await writeFile(join(dir, json), JSON.stringify(graph));
   const toGeometry = new Set(
-    graph.nodes.filter((n) => n.type.endsWith('/to_geometry')).map((n) => n.id)
+    (graph.nodes ?? []).filter((n) => n.type?.endsWith('/to_geometry')).map((n) => n.id)
   );
-  const sources = graph.edges.filter((e) => toGeometry.has(e[2])).map((e) => e[0]);
+  const sources = (graph.edges ?? []).filter((e) => toGeometry.has(e[2])).map((e) => e[0]);
   const paths: NonNullable<ProbeData['paths']> = [];
   const instances: NonNullable<ProbeData['instances']> = [];
   for (const source of new Set(sources)) {
@@ -437,7 +440,11 @@ function systemPrompt(mode: Mode, docs: string, nodes: string) {
   const format = mode === 'json' ? 'a JSON graph (a .json file)' : 'Nodscript text (a .nds file)';
   return `You build 3D plants in Nodarium, a node editor for procedural plants. A plant is a graph of nodes, written as ${format}. You work in a folder of your own with four tools: write_file, edit_file and read_file for the files in the folder, and nodarium, the command line of Nodarium with the commands nodes, check, run, render and probe on the files in the folder.
 
-Write the plant into ${file}. Run \`check\` on it and fix every error, then \`run\` or \`render\` it to see its size (render saves a picture you can't see and prints the size). When the plant is done, answer with one short sentence and no tool call.
+Write the plant into ${file}. Run \`check\` on it and fix every error, then \`run\` or \`render\` it to see its size (${
+    options['render-images']
+      ? 'render prints the size, and the picture it draws follows as a message'
+      : "render saves a picture you can't see and prints the size"
+  }). When the plant is done, answer with one short sentence and no tool call.
 
 # The format
 
@@ -592,6 +599,8 @@ type Record_ = {
   cost: number;
   ms: number;
   stop: string;
+  /** answers cut off at the token limit */
+  cut_off: number;
 };
 
 const readIfExists = (path: string) => (existsSync(path) ? readFile(path, 'utf8') : undefined);
@@ -614,7 +623,7 @@ async function chat(model: string, messages: Message[], tools: unknown[] | undef
         messages,
         tools,
         temperature: Number(options.temperature),
-        max_tokens: 16000,
+        max_tokens: 32000,
         usage: { include: true }
       }),
       signal: AbortSignal.timeout(300_000)
@@ -650,10 +659,10 @@ async function runOne(
   const file = mode === 'json' ? 'plant.json' : 'plant.nds';
   const start = mode === 'json' ? 'start.json' : 'start.nds';
   let prompt = task.prompt;
-  if (task.start) {
-    const text = await startFile(task.start, mode);
-    await writeFile(join(dir, file), text);
-    await writeFile(join(dir, start), text);
+  // the start the grade compares with is written only after the rounds, out of the model's reach
+  const baseline = task.start ? await startFile(task.start, mode) : undefined;
+  if (baseline !== undefined) {
+    await writeFile(join(dir, file), baseline);
     prompt = `${file} holds a plant. ${task.prompt}`;
   }
 
@@ -683,7 +692,8 @@ async function runOne(
     tokens_out: 0,
     cost: 0,
     ms: 0,
-    stop: 'done'
+    stop: 'done',
+    cut_off: 0
   };
   const began = Date.now();
   const rounds = Number(options.rounds);
@@ -698,7 +708,19 @@ async function runOne(
       const message = response.choices[0].message;
       messages.push(message);
       const calls = (message.tool_calls as ToolCall[] | undefined) ?? [];
-      if (calls.length === 0) break;
+      if (calls.length === 0) {
+        // a whole JSON file written in one answer can run into the limit, and a model that
+        // reasons long sometimes answers nothing; neither is a plant it calls done
+        const empty = !String(message.content ?? '').trim();
+        if (response.choices[0].finish_reason !== 'length' && !empty) break;
+        if (++record.cut_off > 3) break;
+        messages.push({
+          role: 'user',
+          content:
+            'Your answer was cut off or empty. Go on, and change the file in smaller steps with edit_file.'
+        });
+        continue;
+      }
       const before = await readIfExists(join(dir, file));
       const renders: string[] = [];
       for (const call of calls) {
@@ -747,7 +769,12 @@ async function runOne(
   record.first_check_ok = record.writes[0]?.ok ?? false;
   await writeFile(join(dir, 'transcript.json'), JSON.stringify(messages, null, 1));
 
-  if (existsSync(join(dir, file)) && (!task.start || record.writes.length > 0)) {
+  if (!existsSync(join(dir, file)) || (task.start && record.writes.length === 0)) {
+    record.note = task.start ? 'left the file as it was' : 'wrote no file';
+    return record;
+  }
+  try {
+    if (baseline !== undefined) await writeFile(join(dir, start), baseline);
     const grade = await task.grade(dir, file, task.start ? start : undefined);
     record.success = grade.pass;
     record.note = grade.note;
@@ -765,8 +792,9 @@ async function runOne(
       await mkdir(join(out, 'renders'), { recursive: true });
       await copyFile(join(dir, 'final', `${id}.png`), join(out, 'renders', `${id}.png`));
     }
-  } else {
-    record.note = task.start ? 'left the file as it was' : 'wrote no file';
+  } catch (error) {
+    record.success = false;
+    record.note = `grading failed: ${(error as Error).message}`;
   }
   return record;
 }
@@ -844,6 +872,10 @@ type Judged = {
   cost: number;
 };
 
+// The criteria are those of the common poppy, the one project #560 judged. Another plant needs
+// criteria of its own, so --judge refuses any other project.
+const JUDGED_SPECIES = 'Papaver rhoeas';
+
 const JUDGE_PROMPT =
   `The first pictures are photos of a plant. The last picture is a render of a 3D model of it: front, side and top view, side by side, on a plain background. Score how well the model copies the plant, each from 1 (not at all) to 5 (very well):
 
@@ -858,7 +890,8 @@ Judge only what the render shows. Answer with JSON alone: {"likeness": n, "flowe
 
 async function judgeRenders(out: string, model: string, task: Task) {
   const done = new Set((await readJudged(out)).map((j) => j.id));
-  const photos = await Promise.all((task.images ?? []).map(imagePart));
+  // four photos show the plant well enough, every one more is paid again for every render
+  const photos = await Promise.all((task.images ?? []).slice(0, 4).map(imagePart));
   for (const file of (await readdir(join(out, 'renders'))).filter((f) => f.endsWith('.png'))) {
     const id = file.slice(0, -4);
     if (done.has(id)) continue;
@@ -930,9 +963,11 @@ async function readJudged(out: string) {
   );
 }
 
-async function readRecords(out: string) {
+/** The runs in results.jsonl, with the runs stopped at the budget when `all` */
+async function readRecords(out: string, all = false): Promise<Record_[]> {
   const path = join(out, 'results.jsonl');
   if (!existsSync(path)) return [];
+  if (!all) return (await readRecords(out, true)).filter((r) => r.stop !== 'budget');
   return (await readFile(path, 'utf8')).split('\n').filter(Boolean).map((l) =>
     JSON.parse(l) as Record_
   );
@@ -970,12 +1005,22 @@ async function main() {
     return;
   }
 
-  const done = new Set((await readRecords(out)).map((r) => r.id));
-  spent = (await readRecords(out)).reduce((s, r) => s + r.cost, 0)
+  const done = new Set(
+    (await readRecords(out)).filter((r) => r.stop !== 'budget').map((r) => r.id)
+  );
+  spent = (await readRecords(out, true)).reduce((s, r) => s + r.cost, 0)
     + judged.reduce((s, j) => s + j.cost, 0);
   const reference = options.refs ? await referenceTask(resolve(options.refs)) : undefined;
   if (options.judge) {
     if (!reference) throw new Error('--judge needs the photos of --refs');
+    const project = JSON.parse(
+      await readFile(join(resolve(options.refs!), 'project.json'), 'utf8')
+    );
+    if (project.taxon?.name !== JUDGED_SPECIES) {
+      throw new Error(
+        `the criteria of --judge are those of ${JUDGED_SPECIES}, not of ${project.title}`
+      );
+    }
     await judgeRenders(out, options.judge, reference);
     return;
   }
@@ -999,9 +1044,16 @@ async function main() {
           if (done.has(id)) continue;
           jobs.push(async () => {
             if (spent >= budget) return;
-            const record = await runOne(out, model, mode, task, rep, { docs: docs[mode], nodes });
-            if (record.stop === 'budget') return;
+            let record: Record_;
+            try {
+              record = await runOne(out, model, mode, task, rep, { docs: docs[mode], nodes });
+            } catch (error) {
+              console.error(`${id}: ${(error as Error).message}`);
+              return;
+            }
+            // a run stopped at the budget is written too, so its cost stays in the ledger
             await appendFile(join(out, 'results.jsonl'), JSON.stringify(record) + '\n');
+            if (record.stop === 'budget') return;
             console.log(
               `${id}: ${record.success ? 'pass' : 'fail'} (${record.note}), first check ${
                 record.first_check_ok ? 'ok' : 'failed'
