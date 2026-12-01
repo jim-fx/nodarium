@@ -7,7 +7,7 @@ const READS_ALPHA = new Set(['max/core/curve', 'max/core/wave']);
 
 /**
  * What a graph builds, without what the text doesn't hold: one line per node, made of its type,
- * its values (defaults filled in, linked inputs left out) and the lines of the nodes linked into
+ * its values (defaults filled in, linked inputs and props of no input left out) and the lines of the nodes linked into
  * it. Ids, positions, frames, muted and exposed don't count, nodes that are the same are one, and
  * an `alpha` linked into the value of a `curve` or `wave` counts as not linked, the value written
  * on them as not there.
@@ -42,7 +42,8 @@ function sorted(record: Record<string, unknown> | undefined) {
   );
 }
 
-export function fingerprint(graph: Graph, definitions: Map<string, NodeDefinition>): Fingerprint {
+/** The line of every node of a graph and its hash, as `fingerprint` compares them */
+export function nodeLines(graph: Graph, definitions: Map<string, NodeDefinition>) {
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const isAlongAlpha = (id: number) => {
     const node = byId.get(id);
@@ -66,7 +67,8 @@ export function fingerprint(graph: Graph, definitions: Map<string, NodeDefinitio
     const node = byId.get(id);
     if (!node || visiting.has(id)) return { hash: 0, line: `missing ${id}` };
     visiting.add(id);
-    const inputs = definitions.get(node.type)?.inputs ?? {};
+    const definition = definitions.get(node.type);
+    const inputs = definition?.inputs ?? {};
     const linked = into.get(id) ?? [];
     const linkedKeys = new Set(linked.map((edge) => edge[3]));
     const values: Record<string, unknown> = {};
@@ -77,8 +79,11 @@ export function fingerprint(graph: Graph, definitions: Map<string, NodeDefinitio
       const value = node.props?.[key] ?? input.value;
       if (value !== undefined) values[key] = normalize(value, input);
     }
-    for (const [key, value] of Object.entries(node.props ?? {})) {
-      if (!(key in inputs) && !linkedKeys.has(key)) values[key] = normalize(value, undefined);
+    // a prop of an input the node no longer has builds nothing, only an unknown node keeps its props
+    if (!definition) {
+      for (const [key, value] of Object.entries(node.props ?? {})) {
+        if (!linkedKeys.has(key)) values[key] = normalize(value, undefined);
+      }
     }
     const links = linked
       .map(([from, output, , key]) => `${key}<-${lineOf(from).hash.toString(36)}.${output}`)
@@ -89,14 +94,19 @@ export function fingerprint(graph: Graph, definitions: Map<string, NodeDefinitio
     visiting.delete(id);
     return entry;
   };
-
-  const nodes = new Set<string>();
   for (const node of graph.nodes) {
     // an alpha only the value of a curve read is gone with its edge
     if (node.type === ALPHA && !out.has(node.id) && graph.edges.some((e) => e[0] === node.id)) {
       continue;
     }
-    const { hash, line } = lineOf(node.id);
+    lineOf(node.id);
+  }
+  return lines;
+}
+
+export function fingerprint(graph: Graph, definitions: Map<string, NodeDefinition>): Fingerprint {
+  const nodes = new Set<string>();
+  for (const { hash, line } of nodeLines(graph, definitions).values()) {
     nodes.add(`${hash.toString(36)} ${line}`);
   }
   const settings = Object.fromEntries(
