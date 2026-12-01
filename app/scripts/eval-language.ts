@@ -10,6 +10,8 @@
 //          [--rounds n] [--budget usd] [--concurrency n] [--temperature t] [--base-url url]
 //        pnpm eval-language --out dir --summary
 //        pnpm eval-language --grade <task> <file> [--start file]
+//        pnpm eval-language --out dir --refs <project> [--render-images] [--rounds 25]
+//        pnpm eval-language --out dir --refs <project> --judge <model>
 //   --out          the folder of the results: results.jsonl (a line per run), runs/<run>/ with
 //                  the files and the transcript of every run, renders/<run>.png of its last file.
 //                  Runs already in results.jsonl are skipped, so a stopped evaluation goes on
@@ -25,6 +27,14 @@
 //   --summary      prints the tables of the results in results.jsonl as Markdown
 //   --grade        runs the check of a task on a file, without a model; a task that changes a
 //                  plant compares with its start file, --start gives another one
+//   --refs         the folder of a project of nodarium-modeller (project.json, description.md,
+//                  template.md, refs/*.small.jpg): the one task is then to copy that plant from
+//                  its description and photos, which go with the first message, starting from
+//                  the template of the project
+//   --render-images  sends what render draws back to the model as a picture
+//   --judge        scores every render in <out>/renders against the photos of --refs with this
+//                  vision model, which isn't told how the plant was written; into judged.jsonl,
+//                  with its cost in the budget. --summary then adds the table of the scores
 //
 // A run counts:
 //   first_check_ok   the first version of the plant file the model wrote has no errors in check
@@ -33,7 +43,7 @@
 //   tokens_in, tokens_out, cost (from the usage of the API), ms
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { appendFile, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -67,7 +77,10 @@ const { values: options, positionals } = parseArgs({
     'base-url': { type: 'string', default: 'https://openrouter.ai/api/v1' },
     summary: { type: 'boolean', default: false },
     grade: { type: 'boolean', default: false },
-    start: { type: 'string' }
+    start: { type: 'string' },
+    refs: { type: 'string' },
+    'render-images': { type: 'boolean', default: false },
+    judge: { type: 'string' }
   }
 });
 
@@ -235,6 +248,8 @@ type Task = {
   prompt: string;
   /** a template the run starts from, given in the format of the run */
   start?: string;
+  /** pictures that go with the task */
+  images?: string[];
   grade: (dir: string, file: string, start?: string) => Promise<Grade>;
 };
 
@@ -356,6 +371,44 @@ const TASKS: Task[] = [
   }
 ];
 
+type Project = {
+  title: string;
+  template: string;
+  taxon?: { name: string };
+  references: { modelFile?: string; attribution?: string }[];
+};
+
+/** The task to copy the plant of a project of nodarium-modeller */
+async function referenceTask(dir: string): Promise<Task> {
+  const project = JSON.parse(await readFile(join(dir, 'project.json'), 'utf8')) as Project;
+  const description = await readFile(join(dir, 'description.md'), 'utf8');
+  const template = await readFile(join(dir, 'template.md'), 'utf8');
+  const name = project.taxon ? `${project.title} (${project.taxon.name})` : project.title;
+  return {
+    id: 'copy',
+    start: project.template,
+    images: project.references.flatMap((
+      r
+    ) => (r.modelFile ? [join(dir, 'refs', r.modelFile)] : [])),
+    prompt:
+      `Copy this plant, ${name}, as closely as you can: the photos show it, and this is its description.\n\n${description}\n\nThe file is the template ${project.template}, start from it and change it into the ${project.title}. This is how the template is built:\n\n${template}`,
+    async grade(dir, file) {
+      const run = await runFile(dir, file);
+      if (!run) return { pass: false, note: 'does not build' };
+      return { pass: true, note: `${round2(run.height)} m high, ${run.instances} instances` };
+    }
+  };
+}
+
+const imagePart = async (path: string) => ({
+  type: 'image_url',
+  image_url: {
+    url: `data:image/${path.endsWith('.png') ? 'png' : 'jpeg'};base64,${
+      (await readFile(path)).toString('base64')
+    }`
+  }
+});
+
 // ---------------------------------------------------------------------------------------------
 // what a model gets
 
@@ -373,7 +426,9 @@ async function startFile(template: string, mode: Mode) {
   }
   const graph = JSON.parse(await readFile(join(TEMPLATES, `${template}.json`), 'utf8'));
   // positions are only where the editor draws a node, the text has none either
-  for (const node of graph.nodes) delete node.position;
+  for (const node of [graph, ...(graph.groups ?? [])].flatMap((g) => g.nodes)) {
+    delete node.position;
+  }
   return JSON.stringify(graph, null, 2) + '\n';
 }
 
@@ -546,7 +601,7 @@ class BudgetError extends Error {}
 const budget = Number(options.budget);
 let spent = 0;
 
-async function chat(model: string, messages: Message[]) {
+async function chat(model: string, messages: Message[], tools: unknown[] | undefined = TOOLS) {
   const key = process.env.EVAL_API_KEY;
   if (!key) throw new Error('EVAL_API_KEY is not set');
   for (let attempt = 0;; attempt++) {
@@ -557,7 +612,7 @@ async function chat(model: string, messages: Message[]) {
       body: JSON.stringify({
         model,
         messages,
-        tools: TOOLS,
+        tools,
         temperature: Number(options.temperature),
         max_tokens: 16000,
         usage: { include: true }
@@ -604,7 +659,12 @@ async function runOne(
 
   const messages: Message[] = [
     { role: 'system', content: systemPrompt(mode, context.docs, context.nodes) },
-    { role: 'user', content: prompt }
+    {
+      role: 'user',
+      content: task.images
+        ? [{ type: 'text', text: prompt }, ...(await Promise.all(task.images.map(imagePart)))]
+        : prompt
+    }
   ];
   const record: Record_ = {
     id,
@@ -640,6 +700,7 @@ async function runOne(
       const calls = (message.tool_calls as ToolCall[] | undefined) ?? [];
       if (calls.length === 0) break;
       const before = await readIfExists(join(dir, file));
+      const renders: string[] = [];
       for (const call of calls) {
         // the folder is no business of the model, and its path names the user
         const result = (await callTool(dir, call.function.name, call.function.arguments))
@@ -651,6 +712,21 @@ async function runOne(
         ) {
           record.model_render_round = round;
         }
+        const png = /\.\/(renders\/[\w.-]+\.png)/.exec(result)?.[1];
+        if (options['render-images'] && png && /exit code 0$/.test(result)) renders.push(png);
+      }
+      // a tool result carries no picture, the renders follow as a message of their own
+      if (renders.length > 0) {
+        messages.push({
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: `What render drew (${renders.join(', ')}): front, side and top view.`
+            },
+            ...(await Promise.all(renders.map((png) => imagePart(join(dir, png)))))
+          ]
+        });
       }
       // the file as it is after a round counts, an edit in several steps is one change
       const after = await readIfExists(join(dir, file));
@@ -757,6 +833,103 @@ function summary(records: Record_[]) {
   return lines.join('\n');
 }
 
+// ---------------------------------------------------------------------------------------------
+// the judge
+
+const CRITERIA = ['likeness', 'flower', 'buds', 'stem', 'leaves', 'proportions'] as const;
+type Judged = {
+  id: string;
+  scores: Record<(typeof CRITERIA)[number], number>;
+  why: string;
+  cost: number;
+};
+
+const JUDGE_PROMPT =
+  `The first pictures are photos of a plant. The last picture is a render of a 3D model of it: front, side and top view, side by side, on a plain background. Score how well the model copies the plant, each from 1 (not at all) to 5 (very well):
+
+- likeness: the overall likeness of the model to the plant of the photos
+- flower: flowers with four broad red petals and a dark spot at the base of each
+- buds: buds, nodding on their stalks
+- stem: thin, upright, branched stems, hairy
+- leaves: the shape of the leaves and their lobes
+- proportions: height, the share of stems, leaves and flowers
+
+Judge only what the render shows. Answer with JSON alone: {"likeness": n, "flower": n, "buds": n, "stem": n, "leaves": n, "proportions": n, "why": "one sentence"}`;
+
+async function judgeRenders(out: string, model: string, task: Task) {
+  const done = new Set((await readJudged(out)).map((j) => j.id));
+  const photos = await Promise.all((task.images ?? []).map(imagePart));
+  for (const file of (await readdir(join(out, 'renders'))).filter((f) => f.endsWith('.png'))) {
+    const id = file.slice(0, -4);
+    if (done.has(id)) continue;
+    const content = [
+      { type: 'text', text: JUDGE_PROMPT },
+      ...photos,
+      await imagePart(join(out, 'renders', file))
+    ];
+    const response = await chat(model, [{ role: 'user', content }], undefined);
+    spent += response.usage?.cost ?? 0;
+    const text = String(response.choices[0].message.content ?? '');
+    const answer = parseJson<Record<string, unknown>>(/\{[\s\S]*\}/.exec(text)?.[0] ?? '');
+    if (!answer) {
+      console.error(`${id}: the judge answered no JSON: ${text.slice(0, 200)}`);
+      continue;
+    }
+    const scores = Object.fromEntries(
+      CRITERIA.map((c) => [c, Number(answer[c])])
+    ) as Judged['scores'];
+    const line: Judged = {
+      id,
+      scores,
+      why: String(answer.why ?? ''),
+      cost: response.usage?.cost ?? 0
+    };
+    await appendFile(join(out, 'judged.jsonl'), JSON.stringify(line) + '\n');
+    console.log(
+      `${id}: ${CRITERIA.map((c) => `${c} ${scores[c]}`).join(', ')}, total $${spent.toFixed(3)}`
+    );
+  }
+}
+
+function judgeSummary(records: Record_[], judged: Judged[]) {
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const spread = (v: number[]) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2)));
+  const cell = (v: number[]) => `${mean(v).toFixed(1)} ± ${spread(v).toFixed(1)}`;
+  const lines = [
+    `| model | mode | judged | ${CRITERIA.join(' | ')} | mean of all |`,
+    `|---|---|---|${CRITERIA.map(() => '---|').join('')}---|`
+  ];
+  for (const group of new Set(records.map((r) => `${r.model} ${r.mode}`))) {
+    const ids = new Set(records.filter((r) => `${r.model} ${r.mode}` === group).map((r) => r.id));
+    const js = judged.filter((j) => ids.has(j.id));
+    if (js.length === 0) continue;
+    const [model, mode] = group.split(' ');
+    lines.push(
+      `| ${short(model)} | ${mode} | ${js.length} | ${
+        CRITERIA.map((c) => cell(js.map((j) => j.scores[c]))).join(' | ')
+      } | ${cell(js.map((j) => mean(CRITERIA.map((c) => j.scores[c]))))} |`
+    );
+  }
+  // renders of no run, like the result of the modeller to compare with
+  for (const j of judged.filter((j) => !records.some((r) => r.id === j.id))) {
+    lines.push(
+      `| ${j.id} | | 1 | ${CRITERIA.map((c) => j.scores[c]).join(' | ')} | ${
+        mean(CRITERIA.map((c) => j.scores[c])).toFixed(1)
+      } |`
+    );
+  }
+  lines.push('', `The judge cost $${judged.reduce((s, j) => s + j.cost, 0).toFixed(3)}.`);
+  return lines.join('\n');
+}
+
+async function readJudged(out: string) {
+  const path = join(out, 'judged.jsonl');
+  if (!existsSync(path)) return [];
+  return (await readFile(path, 'utf8')).split('\n').filter(Boolean).map((l) =>
+    JSON.parse(l) as Judged
+  );
+}
+
 async function readRecords(out: string) {
   const path = join(out, 'results.jsonl');
   if (!existsSync(path)) return [];
@@ -790,18 +963,29 @@ async function main() {
   if (!options.out) throw new Error('--out is needed');
   const out = resolve(options.out);
   await mkdir(out, { recursive: true });
+  const judged = await readJudged(out);
   if (options.summary) {
     console.log(summary(await readRecords(out)));
+    if (judged.length > 0) console.log(`\n${judgeSummary(await readRecords(out), judged)}`);
     return;
   }
 
   const done = new Set((await readRecords(out)).map((r) => r.id));
-  spent = (await readRecords(out)).reduce((s, r) => s + r.cost, 0);
+  spent = (await readRecords(out)).reduce((s, r) => s + r.cost, 0)
+    + judged.reduce((s, j) => s + j.cost, 0);
+  const reference = options.refs ? await referenceTask(resolve(options.refs)) : undefined;
+  if (options.judge) {
+    if (!reference) throw new Error('--judge needs the photos of --refs');
+    await judgeRenders(out, options.judge, reference);
+    return;
+  }
   const nodes = (await cli(out, ['nodes'])).stdout;
   const docs = { json: await docsFor('json'), text: await docsFor('text') };
   const models = options.models.split(',');
   const modes = options.modes.split(',') as Mode[];
-  const tasks = options.tasks
+  const tasks = reference
+    ? [reference]
+    : options.tasks
     ? TASKS.filter((t) => options.tasks!.split(',').includes(t.id))
     : TASKS;
 
