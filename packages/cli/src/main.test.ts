@@ -143,8 +143,8 @@ describe('nodarium', () => {
 
     expect((await run('compile', json)).err).toContain('compile takes a text');
     const groups = await run('print', 'porcini');
-    expect(groups.code).toBe(1);
-    expect(groups.err).toContain('groups');
+    expect(groups.code).toBe(0);
+    expect(groups.out).toMatch(/^group Stipe\(/m);
   });
 
   it('formats a text, rewrites it with --write and reports it with --check', async () => {
