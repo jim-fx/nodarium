@@ -23,6 +23,8 @@ pnpm nodarium compile plant.nds --write plant.json   # the JSON graph of a text
 
 `fmt --check` exits with 1 for a text that isn't formatted. In code they are `printGraph(graph, definitions)`, `formatSource(text)` and `compileGraph(text, definitions)` of `@nodarium/lang`.
 
+In the app, the Code tab of the Graph Source panel (in the advanced mode) shows the open graph as text and prints it again when the graph changes (`app/src/lib/code`). It completes the names of nodes and inputs, shows the description of a node or input under the pointer and marks the mistakes of what is typed. What is typed is not yet applied to the graph (#562).
+
 ## A plant
 
 ```

@@ -1,0 +1,138 @@
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap
+} from '@codemirror/autocomplete';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { bracketMatching, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
+import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
+import { EditorState } from '@codemirror/state';
+import {
+  drawSelection,
+  EditorView,
+  highlightActiveLine,
+  keymap,
+  lineNumbers,
+  tooltips
+} from '@codemirror/view';
+import { compileGraph, type DiagnosticCode } from '@nodarium/lang';
+import type { NodeDefinition } from '@nodarium/runtime';
+import { nodscriptCompletion } from './completion';
+import { nodscriptHover } from './hover';
+import { nodscript, nodscriptHighlight } from './nodscript-language';
+
+// a suggestion of these replaces the range; those of validateGraph name a node or input of the JSON
+const TEXT_CODES = new Set<string>(
+  [
+    'unknown-node',
+    'ambiguous-node',
+    'unknown-input',
+    'unknown-output',
+    'unknown-name',
+    'version'
+  ] satisfies DiagnosticCode[]
+);
+
+/** The mistakes `compileGraph` finds in the text, without applying it to the graph */
+export function diagnosticsOf(text: string, definitions: NodeDefinition[]): Diagnostic[] {
+  const compiled = compileGraph(text, new Map(definitions.map((d) => [d.id, d])));
+  return compiled.diagnostics.map((d) => {
+    const from = Math.min(d.span.start, text.length);
+    return {
+      from,
+      to: Math.max(from, Math.min(d.span.end, text.length)),
+      severity: d.severity,
+      source: d.code,
+      message: d.message,
+      actions: d.suggestion === undefined || !TEXT_CODES.has(d.code) ? [] : [{
+        name: d.suggestion,
+        apply: (view: EditorView, from: number, to: number) => {
+          view.dispatch({ changes: { from, to, insert: d.suggestion } });
+        }
+      }]
+    };
+  });
+}
+
+const theme = EditorView.theme({
+  '&': {
+    fontSize: '12px',
+    backgroundColor: 'var(--color-layer-1)',
+    color: 'var(--color-text)'
+  },
+  '.cm-scroller': { fontFamily: 'var(--font-family)', lineHeight: '1.6' },
+  '.cm-content': { caretColor: 'var(--color-text)' },
+  '&.cm-focused': { outline: 'none' },
+  '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--color-text)' },
+  '.cm-gutters': {
+    backgroundColor: 'var(--color-layer-1)',
+    color: 'color-mix(in srgb, var(--color-text) 30%, transparent)',
+    borderRight: '1px solid var(--color-outline)'
+  },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--color-layer-2)' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+    backgroundColor: 'var(--color-layer-3)'
+  },
+  '.cm-tooltip': {
+    backgroundColor: 'var(--color-layer-1)',
+    color: 'var(--color-text)',
+    border: '1px solid var(--color-outline)',
+    borderRadius: '5px'
+  },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    backgroundColor: 'var(--color-layer-2)',
+    color: 'var(--color-active)'
+  },
+  '.cm-completionDetail': { opacity: '0.5', marginLeft: '1em', fontStyle: 'normal' },
+  '.cm-diagnostic': { padding: '4px 8px' },
+  '.cm-diagnostic-error': { borderLeftColor: 'var(--color-error)' },
+  '.cm-diagnosticAction': {
+    backgroundColor: 'var(--color-layer-2)',
+    color: 'var(--color-text)',
+    borderRadius: '2px'
+  }
+}, { dark: true });
+
+export function createEditor(
+  parent: HTMLElement,
+  text: string,
+  definitions: () => NodeDefinition[]
+) {
+  return new EditorView({
+    parent,
+    state: EditorState.create({
+      doc: text,
+      extensions: [
+        lineNumbers(),
+        // the sidebar scrolls and would cut off a tooltip at its edge
+        tooltips({ parent: document.body }),
+        history(),
+        drawSelection(),
+        highlightActiveLine(),
+        bracketMatching(),
+        closeBrackets(),
+        StreamLanguage.define(nodscript),
+        syntaxHighlighting(nodscriptHighlight),
+        autocompletion({ override: [nodscriptCompletion(definitions)], icons: false }),
+        nodscriptHover(definitions),
+        linter((view) => diagnosticsOf(view.state.doc.toString(), definitions()), { delay: 300 }),
+        lintGutter(),
+        keymap.of([
+          ...closeBracketsKeymap,
+          ...defaultKeymap,
+          ...historyKeymap,
+          ...completionKeymap,
+          indentWithTab
+        ]),
+        theme
+      ]
+    })
+  });
+}
+
+/** Replaces the whole text, as one change the history of the editor keeps */
+export function replaceText(view: EditorView, text: string) {
+  if (view.state.doc.toString() === text) return;
+  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+}
