@@ -187,6 +187,27 @@ describe('nodarium mcp', () => {
     expect(run.instancers).toMatchObject([{ id: 4, count: 6 }]);
   });
 
+  it('probes and renders a node of a text by its binding', async () => {
+    const text = 'nodarium 19\nlet stems = stem(length: 50cm, thickness: 2cm)\n'
+      + 'let leaves = stems |> instance(geometry: leaf(shape([0,0, 50,100, 100,0])), '
+      + 'amount: 4, size: random(0.5, 1))\noutput(to_geometry(leaves))\n';
+    const values = textOf(await call('probe_node', { graph: text, node: 'leaves.size' }));
+    expect(values.split('\n')[0]).toBe('graph: random (leaves.size)');
+    expect(values).toContain('into instance (leaves) size: 4 values');
+    const missing = await call('probe_node', { graph: text, node: 'leafs' });
+    expect(missing.isError).toBe(true);
+    expect(textOf(missing)).toContain('the text has no node leafs, its bindings are leaves, stems');
+
+    const node = await call('render_graph', { graph: text, node: 'stems', size: 64 });
+    expect(JSON.parse((node.content[1] as { text: string }).text)).toMatchObject({
+      path: 'stems',
+      type: 'path'
+    });
+    const run = JSON.parse(textOf(await call('run_graph', { graph: text })).split('\n')[0]);
+    expect(run.instancers).toMatchObject([{ path: 'leaves', count: 4 }]);
+    expect(run.nodes.map((n: { path: string }) => n.path)).toContain('stems');
+  }, 60_000);
+
   it('answers a broken graph with an error that lists its issues', async () => {
     const cycle = { ...handWritten, edges: [...handWritten.edges, [2, 0, 1, 'points']] };
     for (const tool of ['run_graph', 'render_graph', 'graph_link']) {

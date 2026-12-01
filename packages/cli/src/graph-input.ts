@@ -139,6 +139,8 @@ export type CheckedGraph = {
   invalid?: string;
   /** whether the graph can run: no error among the issues and a graph that passed */
   ok: boolean;
+  /** of a text: the name path of every node, by its id */
+  paths?: Map<number, string>;
 };
 
 /**
@@ -206,7 +208,88 @@ export function checkSource(
     if (span) Object.assign(issue, at(span.start));
     issue.message = withNames(issue.message, compiled.paths);
   }
-  return { ...checked, issues: [...issues, ...checked.issues] };
+  return { ...checked, issues: [...issues, ...checked.issues], paths: compiled.paths };
+}
+
+/** The nodes of the graph itself that don't lead to the output, as `validateGraph` finds them */
+export function unreachableNodes(json: unknown, definitions: Map<string, NodeDefinition>) {
+  const written = writtenGraph(json);
+  if (!written || typeof written !== 'object') return new Set<number>();
+  const issues = validateGraph(written as Graph, definitions);
+  return new Set(
+    issues
+      .filter((i) => i.code === 'unreachable-node' && i.groupId === undefined)
+      .map((i) => i.nodeId!)
+  );
+}
+
+/** The ids of the name paths of a compiled text, and of each name of a binding of several */
+function nameIds(paths: Map<number, string>) {
+  const ids = new Map([...paths].map(([id, path]) => [path, id]));
+  // `let (stipe, strands) = …` gives its node the path `stipe,strands`, either name means it
+  for (const [path, id] of [...ids]) {
+    const head = path.match(/^[^.<\/]*/)![0];
+    if (!head.includes(',')) continue;
+    for (const name of head.split(',')) ids.set(name + path.slice(head.length), id);
+  }
+  return ids;
+}
+
+const typeName = (graph: Graph, id: number) => {
+  const node = graph.nodes.find((n) => n.id === id);
+  if (node?.type === GROUP_INSTANCE) {
+    return graph.groups?.find((g) => g.id === node.props?.groupId)?.name;
+  }
+  return node?.type.split('/').pop();
+};
+
+/**
+ * The id of the node of the graph itself a compiled text names: by its name path, `stems` for the
+ * last node of the chain `stems`, `stems<` for the one before, `stems.length` for the node in the
+ * `length` of `stems`. Of a node in an input of a chain the `<` may be left out, `scapes.amount`
+ * is `scapes<<.amount` when only one node of the chain has a node in its `amount`. Throws for a
+ * name the text doesn't have, one that fits several nodes and one inside a group.
+ */
+export function nodeByName(name: string, graph: Graph, paths: Map<number, string>) {
+  const ids = nameIds(paths);
+  let id = ids.get(name);
+  if (id === undefined) {
+    const head = name.match(/^[^.<\/]*/)![0];
+    const rest = name.slice(head.length);
+    const candidates = rest.startsWith('.')
+      ? [...ids.keys()].filter((p) =>
+        p.startsWith(head + '<') && p.endsWith(rest)
+        && /^<+$/.test(p.slice(head.length, -rest.length))
+      )
+      : [];
+    if (candidates.length > 1) {
+      const which = candidates.sort((a, b) => a.length - b.length).map((p) =>
+        `${p} (${typeName(graph, ids.get(p)!)})`
+      );
+      throw new Error(`${name} fits more than one node, name one: ${which.join(', ')}`);
+    }
+    if (candidates.length === 0) {
+      const bindings = [...ids.keys()].filter((p) => /^[a-zA-Z]\w*$/.test(p));
+      throw new Error(
+        `the text has no node ${name}, its bindings are ${bindings.sort().join(', ')}`
+      );
+    }
+    id = ids.get(candidates[0])!;
+  }
+  if (!graph.nodes.some((n) => n.id === id)) {
+    throw new Error(`${name} is inside a group, name the group node`);
+  }
+  return id;
+}
+
+/**
+ * The node of an argument like `probe <graph> <node>`: an id, or in a text a binding name or a
+ * name path ({@link nodeByName})
+ */
+export function nodeOf(arg: string | number, graph: Graph, paths?: Map<number, string>) {
+  if (typeof arg === 'number' || /^\d+$/.test(arg)) return Number(arg);
+  if (!paths) throw new Error(`${arg} is no node id, a graph in JSON names its nodes by their id`);
+  return nodeByName(arg, graph, paths);
 }
 
 /** A `--set` of an input of a node the text names by its binding, `stems.amount=8` */
@@ -225,13 +308,7 @@ export function namedSets(
   paths: Map<number, string>,
   definitions: Map<string, NodeDefinition>
 ) {
-  const ids = new Map([...paths].map(([id, path]) => [path, id]));
-  // `let (stipe, strands) = …` gives its node the path `stipe,strands`, either name means it
-  for (const [path, id] of [...ids]) {
-    const head = path.match(/^[^.<\/]*/)![0];
-    if (!head.includes(',')) continue;
-    for (const name of head.split(',')) ids.set(name + path.slice(head.length), id);
-  }
+  const ids = nameIds(paths);
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const groups = new Map((graph.groups ?? []).map((group) => [group.id, group]));
   const inputsOf = (id: number) => {

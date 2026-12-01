@@ -198,12 +198,27 @@ export type ProbedOutput = {
   data?: DataSummary;
 };
 
-export type ProbeReport = { node: number; type: string; outputs: ProbedOutput[] };
+export type ProbeReport = {
+  node: number;
+  type: string;
+  /** the name path of the node in a text */
+  path?: string;
+  outputs: ProbedOutput[];
+};
 
 type Edge = Graph['edges'][number];
 
-const nodeName = (node: { id: number; type: string } | undefined, id: number) =>
-  node ? `${node.type.split('/').pop()}#${id}` : `node ${id}`;
+/** `instance#45`, in a text `instance (flower_spikes)`, as the messages of a text name a node */
+export function nodeName(
+  node: { type: string } | undefined,
+  id: number,
+  paths?: Map<number, string>
+) {
+  if (!node) return `node ${id}`;
+  const type = node.type.split('/').pop();
+  const path = paths?.get(id);
+  return path === undefined ? `${type}#${id}` : `${type} (${path})`;
+}
 
 /**
  * The graph with a node of the command on every edge out of the outputs `outputs` of the node
@@ -303,13 +318,14 @@ function plainValue(data: Int32Array | undefined, type: string) {
  * What comes out of the node `id` of a graph: for a float or integer output every value a node
  * read from it, by the edge it came through and the node that read it, for a path, geometry or
  * points output the paths by depth, the instances and the geometry in it. Throws when the graph
- * has no such node or fails.
+ * has no such node or fails. `paths`, the name paths of a text, name the nodes by them.
  */
 export async function probeGraph(
   registry: NodeRegistry,
   graph: Graph,
   settings: Record<string, unknown>,
-  id: number
+  id: number,
+  paths?: Map<number, string>
 ): Promise<ProbeReport> {
   const node = graph.nodes.find((n) => n.id === id);
   if (!node) {
@@ -336,8 +352,8 @@ export async function probeGraph(
     for (const r of read) {
       const edge = tags[r.tag]?.edge;
       if (!edge || tags[r.tag].output !== output) continue;
-      const into = `${nodeName(names.get(edge[2]), edge[2])} ${edge[3]}`;
-      const readIn = r.node === edge[2] ? undefined : nodeName(names.get(r.node), r.node);
+      const into = `${nodeName(names.get(edge[2]), edge[2], paths)} ${edge[3]}`;
+      const readIn = r.node === edge[2] ? undefined : nodeName(names.get(r.node), r.node, paths);
       const key = `${into}|${readIn}`;
       const group = groups.get(key) ?? { into, readIn, values: [], paths: new Set() };
       group.values.push(r.value);
@@ -361,13 +377,16 @@ export async function probeGraph(
     const tag = tags.findIndex((t) => t.output === output);
     return { output, type, value: plainValue(captured.get(tag), type) };
   });
-  return { node: id, type: node.type, outputs };
+  const path = paths?.get(id);
+  return { node: id, type: node.type, ...(path !== undefined && { path }), outputs };
 }
 
 /** The instances an instance node placed, by its id, in m */
 export type InstancerSummary = {
   id: number;
   type: string;
+  /** the name path of the node in a text */
+  path?: string;
   count: number;
   length?: Spread;
   width?: Spread;
@@ -375,7 +394,7 @@ export type InstancerSummary = {
 
 const INSTANCERS = new Set(['max/plantarium/instance', 'max/plantarium/instance_from_points']);
 
-function merge(blocks: InstanceBlock[]): Omit<InstancerSummary, 'id' | 'type'> {
+function merge(blocks: InstanceBlock[]): Omit<InstancerSummary, 'id' | 'type' | 'path'> {
   const count = blocks.reduce((sum, b) => sum + b.count, 0);
   const join = (key: 'length' | 'width') => {
     const parts = blocks.map((b) => b[key]).filter((s): s is Spread => !!s);
@@ -392,12 +411,14 @@ function merge(blocks: InstanceBlock[]): Omit<InstancerSummary, 'id' | 'type'> {
 /**
  * Runs a graph and gives for every instance and instance_from_points node of it how many
  * instances it placed and how long and wide they are in m. Its output brings the instances of
- * the nodes before it along, only the blocks after those are its own.
+ * the nodes before it along, only the blocks after those are its own. `paths`, the name paths of a
+ * text, give every node its path.
  */
 export async function instancers(
   registry: NodeRegistry,
   graph: Graph,
-  settings: Record<string, unknown>
+  settings: Record<string, unknown>,
+  paths?: Map<number, string>
 ): Promise<InstancerSummary[]> {
   const nodes = graph.nodes.filter((n) => INSTANCERS.has(n.type));
   if (!nodes.length) return [];
@@ -419,7 +440,13 @@ export async function instancers(
     if (!out) return [];
     const into = graph.edges.find((e) => e[2] === n.id && e[3] === 'plant');
     const before = into ? blocksOf(into[0], into[1])?.length ?? 0 : 0;
-    return [{ id: n.id, type: n.type, ...merge(out.slice(before)) }];
+    const path = paths?.get(n.id);
+    return [{
+      id: n.id,
+      type: n.type,
+      ...(path !== undefined && { path }),
+      ...merge(out.slice(before))
+    }];
   });
 }
 
@@ -436,7 +463,8 @@ export function instancerLine(i: InstancerSummary) {
   const size = i.length && i.width
     ? `, ${range(i.length, ' m')} long, ${range(i.width, ' m')} wide`
     : '';
-  return `${nodeName(i, i.id)}: ${i.count} instances${size}`;
+  const paths = i.path === undefined ? undefined : new Map([[i.id, i.path]]);
+  return `${nodeName(i, i.id, paths)}: ${i.count} instances${size}`;
 }
 
 function dataLines(data: DataSummary) {
@@ -469,7 +497,8 @@ function dataLines(data: DataSummary) {
 
 /** What `nodarium probe` prints */
 export function probeLines(name: string, report: ProbeReport) {
-  const lines = [`${name}: ${nodeName({ id: report.node, type: report.type }, report.node)}`];
+  const paths = report.path === undefined ? undefined : new Map([[report.node, report.path]]);
+  const lines = [`${name}: ${nodeName(report, report.node, paths)}`];
   for (const o of report.outputs) {
     const head = `  output ${o.output} (${o.type})`;
     if (o.reads) {

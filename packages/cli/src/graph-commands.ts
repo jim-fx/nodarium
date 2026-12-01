@@ -101,6 +101,8 @@ export type RunSummary = {
 export type NodeTiming = {
   id: number;
   type: string;
+  /** the name path of the node in a text, inside its group for a node of a group */
+  path?: string;
   /** the group instance the node runs in */
   group?: number;
   ms: number;
@@ -110,16 +112,18 @@ export type NodeTiming = {
 
 /**
  * Builds a graph and measures what came out. With `timings` the groups are expanded and every
- * node that ran is listed, slowest first. Throws when the graph fails.
+ * node that ran is listed, slowest first. `paths`, the name paths of a text, give every node of
+ * the instance lines and the timings its path. Throws when the graph fails.
  */
 export async function runGraph(
   registry: NodeRegistry,
   graph: Graph,
   settings: Record<string, unknown>,
-  { timings = false } = {}
+  { timings = false, paths }: { timings?: boolean; paths?: Map<number, string> } = {}
 ): Promise<{ summary: RunSummary; nodes?: NodeTiming[] }> {
   const origins = new Map<number, number>();
-  const run = timings ? expandGroups(graph, origins) : graph;
+  const sources = new Map<number, { instance: number; node: number }>();
+  const run = timings ? expandGroups(graph, origins, sources) : graph;
   const runtime = new MemoryRuntimeExecutor(registry);
   const started = performance.now();
   let ran;
@@ -144,7 +148,7 @@ export async function runGraph(
     width: empty ? undefined : round(Math.max(max[0] - min[0], max[2] - min[2])),
     ms: Math.round(ms * 10) / 10
   };
-  const placed = await instancers(registry, graph, settings);
+  const placed = await instancers(registry, graph, settings, paths);
   if (placed.length) Object.assign(summary, { instancers: placed });
   if (!timings) return { summary };
   const types = new Map(run.nodes.map((node) => [node.id, node.type]));
@@ -153,6 +157,7 @@ export async function runGraph(
     .map(([id, ms]) => ({
       id: Number(id),
       type: types.get(Number(id))!,
+      path: paths?.get(sources.get(Number(id))?.node ?? Number(id)),
       group: origins.get(Number(id)),
       ms: Math.round(ms * 100) / 100,
       bytes: ran.outputBytes?.[Number(id)] ?? 0
