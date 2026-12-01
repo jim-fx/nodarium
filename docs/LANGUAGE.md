@@ -1,6 +1,6 @@
 # Nodscript (draft)
 
-**Status: compiling works, printing a graph as text and groups don't yet.** The plan is in [GRAPH_LANGUAGE_PLAN.md](../GRAPH_LANGUAGE_PLAN.md). `packages/runtime/src/lang/examples` holds the fern, the daisy and the Arnica as text; each compiles to the graph of its template.
+**Status: compiling works, printing a graph as text and groups don't yet.** The plan and its issues are in milestone "Nodscript" (#553). `packages/runtime/src/lang/examples` holds the fern, the daisy and the Arnica as text; each compiles to the graph of its template.
 
 Nodscript is a text form of a Nodarium graph, written to be easy for a person or an LLM to write and to read. A `.nds` file compiles to the same JSON graph that [GRAPHS.md](./GRAPHS.md) describes, and every graph will print as a `.nds` file. Compiling is exact. Printing loses what the text doesn't hold (see "What the text doesn't hold" below).
 
