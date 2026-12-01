@@ -1,8 +1,11 @@
 <script lang="ts">
   import type { Graph } from '#lib/types.ts';
-  import { JsonViewer } from '@nodarium/ui';
+  import type { NodeRegistry } from '@nodarium/runtime';
+  import { JsonViewer, Spinner, Tabs } from '@nodarium/ui';
 
-  const { graph }: { graph?: Graph } = $props();
+  const { graph, registry }: { graph?: Graph; registry: NodeRegistry } = $props();
+
+  let tab = $state<'Code' | 'JSON'>('Code');
 
   const data = $derived(
     graph
@@ -14,10 +17,21 @@
   );
 </script>
 
-<div class="overflow-auto p-2">
-  {#if data}
-    <JsonViewer value={data} path="graph" />
-  {:else}
+<div class="flex flex-col p-2 gap-2">
+  <Tabs tabs={['Code', 'JSON']} bind:value={tab} label="Graph source" />
+  {#if !graph}
     <span class="font-mono text-xs text-neutral-500">No graph loaded</span>
+  {:else if tab === 'Code'}
+    <div class="rounded-[2px] outline-1 outline-outline overflow-hidden">
+      {#await import('#lib/code/CodeEditor.svelte')}
+        <div class="p-4"><Spinner /></div>
+      {:then { default: CodeEditor }}
+        <CodeEditor {graph} {registry} />
+      {/await}
+    </div>
+  {:else}
+    <div class="overflow-auto">
+      <JsonViewer value={data} path="graph" />
+    </div>
   {/if}
 </div>
