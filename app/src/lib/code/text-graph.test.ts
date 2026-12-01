@@ -2,7 +2,15 @@ import { compileGraph, formatDiagnostic, printGraph } from '@nodarium/lang';
 import { CURRENT_GRAPH_VERSION, type Graph, type NodeDefinition } from '@nodarium/runtime';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bindingNames, graphKey, indexOfText, mergeCompiled, type TextIndex } from './text-graph';
+import {
+  bindingNames,
+  graphKey,
+  indexOfText,
+  mergeCompiled,
+  nodeAtOffset,
+  spanOfNode,
+  type TextIndex
+} from './text-graph';
 
 function readDefinitions() {
   const root = new URL('../../../../nodes/max/', import.meta.url);
@@ -166,5 +174,59 @@ describe('mergeCompiled', () => {
     const call = merged.nodes.find((n) => n.props?.groupId !== undefined)!;
     expect(call.props!.groupId).toBe(after.id);
     expect(call.id).toBe(graph.nodes.find((n) => n.props?.groupId !== undefined)!.id);
+  });
+});
+
+describe('the source map of the panel', () => {
+  const GROUPED = 'group Bend(stipe: path, strength: float = 0.3) -> (stipe: path) {\n'
+    + '  let bent = stipe |> gravity(strength: strength)\n'
+    + '  return bent\n'
+    + '}\n'
+    + 'let stems = stem(length: 30cm) |> Bend(strength: 0.2)\n'
+    + 'output(to_geometry(stems))';
+
+  it('finds the call of a node in the text, also of one inside a group', () => {
+    const graph = editorGraph(GROUPED);
+    const { text, index } = opened(graph);
+    const span = (ref: { id: number; group?: number }) => {
+      const found = spanOfNode(index, ref);
+      return found && text.slice(found.start, found.end);
+    };
+    expect(span({ id: byType(graph, 'plantarium/stem')[0].id })).toBe('stem(length: 30cm)');
+    const group = graph.groups[0];
+    const gravity = group.nodes.find((n) => n.type.endsWith('/gravity'))!;
+    expect(span({ id: gravity.id, group: group.id })).toBe('gravity(strength: strength)');
+    expect(span({ id: gravity.id })).toBeUndefined();
+  });
+
+  it('finds the node at the cursor: a binding name or the smallest call around it', () => {
+    const graph = editorGraph(GROUPED);
+    // the text as it was typed, its print would name the bindings after the nodes
+    const text = `nodarium ${CURRENT_GRAPH_VERSION}\n${GROUPED}`;
+    const index = indexOfText(graph, text, definitions);
+    const at = (needle: string, shift = 1) =>
+      nodeAtOffset(index, text, text.indexOf(needle) + shift);
+    const stem = byType(graph, 'plantarium/stem')[0].id;
+    const call = graph.nodes.find((n) => n.props?.groupId !== undefined)!.id;
+    const group = graph.groups[0];
+    const gravity = group.nodes.find((n) => n.type.endsWith('/gravity'))!.id;
+
+    expect(at('stem(length')).toEqual({ id: stem });
+    expect(at('length: 30cm', 9)).toEqual({ id: stem });
+    // the binding stems is the group call at the end of its chain
+    expect(at('let stems', 5)).toEqual({ id: call });
+    expect(at('(stems)', 2)).toEqual({ id: call });
+    expect(at('let bent', 5)).toEqual({ id: gravity, group: group.id });
+    expect(at('return bent', 8)).toEqual({ id: gravity, group: group.id });
+    expect(at('nodarium', 0)).toBeUndefined();
+  });
+
+  it('moves with the text that was applied', () => {
+    const graph = editorGraph(PLANT);
+    const { text, index } = opened(graph);
+    const edited = `// a comment\n${text}`;
+    const merged = apply(graph, index, edited);
+    const stem = byType(graph, 'plantarium/stem')[0].id;
+    expect(spanOfNode(merged.index, { id: stem })!.start).toBe(edited.indexOf('stem('));
   });
 });

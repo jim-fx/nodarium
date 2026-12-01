@@ -37,12 +37,21 @@ describe('readUrlOptions', () => {
   it('takes a graph only from the fragment', () => {
     expect(readUrlOptions(url('/?graph=abc')).graph).toBeUndefined();
   });
+
+  it('reads the text of a source link', () => {
+    expect(readUrlOptions(url('/?seed=2#source=abc'))).toEqual({
+      tutorial: true,
+      seed: 2,
+      source: 'abc'
+    });
+  });
 });
 
 describe('withoutUrlOptions', () => {
   it('removes the options and the graph, keeps the rest', () => {
     expect(withoutUrlOptions(url('/?template=fern&seed=7&tutorial=0&panel=general'))).toBe('');
     expect(withoutUrlOptions(url('/?tutorial=0&foo=1#graph=abc'))).toBe('?foo=1');
+    expect(withoutUrlOptions(url('/?foo=1#source=abc'))).toBe('?foo=1');
     expect(withoutUrlOptions(url('/#other'))).toBeUndefined();
     expect(withoutUrlOptions(url('/?foo=1'))).toBeUndefined();
   });

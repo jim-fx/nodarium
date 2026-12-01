@@ -22,6 +22,24 @@ export type BuildResult = {
   ms: { total: number; nodes: Record<number, number> };
 };
 
+/** A mistake of a Nodscript text, with the line and column it starts at, both from 1 */
+export type SourceDiagnostic = {
+  severity: 'error' | 'warning';
+  /** a mistake of the text, like `unknown-input`, or an issue code of validateGraph */
+  code: string;
+  message: string;
+  line: number;
+  column: number;
+  /** the offsets of the range of the text it is about */
+  from: number;
+  to: number;
+  /** text to write instead */
+  suggestion?: string;
+};
+
+/** What `graph.loadSource` gave: the build of the graph, or none when the text has an error */
+export type SourceResult = BuildResult & { diagnostics: SourceDiagnostic[] };
+
 export type ScreenshotView = 'default' | 'front' | 'side' | 'top';
 
 export type BenchmarkResult = { samples: number[]; median: number; stdev: number };
@@ -41,6 +59,10 @@ export interface NodariumApi {
     get(): Graph;
     /** opens the graph or project file as a new project, its issues are those of an import */
     load(graph: unknown, options?: { title?: string }): Promise<BuildResult>;
+    /** compiles a Nodscript text and opens its graph as a new project, unless it has an error */
+    loadSource(text: string, options?: { title?: string }): Promise<SourceResult>;
+    /** the open graph as Nodscript text, with the binding names of the last `loadSource` */
+    source(): string;
     /** opens a template as a new project, as the project browser does */
     loadTemplate(id: string): Promise<BuildResult>;
     /** adds a node in the middle of the editor and returns its id */

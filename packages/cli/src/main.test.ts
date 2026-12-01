@@ -441,6 +441,23 @@ describe('nodarium', () => {
     expect(stderr.join()).toContain('the graph in the link is broken');
   });
 
+  it('links a text as its text, under half the length of the link of its graph', async () => {
+    const text = (await run('print', 'fern')).out + '\n';
+    const nds = join(dir, 'fern.nds');
+    await writeFile(nds, text);
+    const { code, out } = await run('link', nds);
+    expect(code).toBe(0);
+    expect(out).toMatch(/^https:\/\/nodes\.max-richter\.dev\/#source=[\w-]+$/);
+    expect(out.length).toBeLessThan((await run('link', 'fern')).out.length / 2);
+    expect((await run('print', out)).out).toBe((await run('print', nds)).out);
+
+    // a text changed by --set is no longer the text, its graph is linked
+    expect((await run('link', nds, '--set', 'resolution.curve=8')).out).toContain('#graph=');
+    const named = (await run('link', nds, '--set', 'fronds.taper=0.4')).out;
+    expect(named).toContain('#graph=');
+    expect((await run('print', named)).out).toContain('taper: 0.4');
+  });
+
   it('places the nodes that have no position', async () => {
     const graph = await file('hand.json', handWritten);
     expect((await run('format', graph, '--check')).code).toBe(1);

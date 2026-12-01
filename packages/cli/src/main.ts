@@ -14,6 +14,7 @@ import {
   placeNodes,
   RENDER_VIEWS,
   type RenderView,
+  sourceLink,
   writtenGraph
 } from '@nodarium/runtime/node';
 import { lstatSync } from 'node:fs';
@@ -66,7 +67,7 @@ export const USAGE = `Usage: nodarium <command> [options]
       [--write] [--check]      with --check exits with 1 when one isn't formatted
   compile <file.nds>           compiles a text to the JSON of its graph
       [--write file.json [--overwrite]]
-  link <graph...> [--base url] prints a link that opens the graph in the app
+  link <graph...> [--base url] prints a link that opens the graph in the app, #source= for a text
   docs [topic]                 the guides that come with the package, a list without a topic
   mcp                          starts an MCP server on stdio with these commands as tools
 
@@ -674,11 +675,17 @@ class Cli {
     if (!/^https?:\/\/[^/]/.test(base)) {
       throw new CliError(`--base takes an http(s) address, not ${base}`);
     }
+    const changed = this.sets.props.length > 0 || Object.keys(this.sets.settings).length > 0;
     for (const target of targets) {
-      const prepared = await this.prepare(target);
+      const loaded = await this.load(target);
+      const prepared = loaded && await this.prepare(target, loaded);
       if (!prepared) continue;
       const { name } = prepared;
-      const link = await linkGraph(prepared.graph, name, prepared.settings, base);
+      // a text links as the text, under half the length; one changed by --set as its graph
+      const text = loaded.source.text;
+      const link = text !== undefined && !changed
+        ? await sourceLink(text, base)
+        : await linkGraph(prepared.graph, name, prepared.settings, base);
       this.print(this.options.json ? { name, link, length: link.length } : link);
     }
   }

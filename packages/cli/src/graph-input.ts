@@ -7,6 +7,7 @@ import {
 } from '@nodarium/lang';
 import {
   decodeGraph,
+  decodeSource,
   type Graph,
   type GraphIssue,
   type GraphIssueCode,
@@ -14,6 +15,7 @@ import {
   GROUP_INSTANCE,
   type NodeDefinition,
   parseProjectFile,
+  sourceLinkData,
   validateGraph,
   writtenGraph
 } from '@nodarium/runtime/node';
@@ -61,7 +63,12 @@ function fileName(title: unknown) {
 }
 
 async function linkSource(link: string): Promise<GraphSource | undefined> {
-  const data = /^https?:\/\//.test(link) ? graphLinkData(link) : undefined;
+  if (!/^https?:\/\//.test(link)) return undefined;
+  const source = sourceLinkData(link);
+  if (source !== undefined) {
+    return { name: 'link', json: undefined, text: await decodeSource(source) };
+  }
+  const data = graphLinkData(link);
   if (data === undefined) return undefined;
   const json = await decodeGraph(data);
   return { name: graphName(json) ?? 'link', json };

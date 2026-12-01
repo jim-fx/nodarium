@@ -20,11 +20,15 @@ export * from './errors';
 export { expandGroups, expandWithChains } from './expand-groups';
 export {
   decodeGraph,
+  decodeSource,
   encodeGraph,
+  encodeSource,
   GRAPH_LINK_BASE,
   graphLink,
   graphLinkData,
-  MAX_GRAPH_LINK_BYTES
+  MAX_GRAPH_LINK_BYTES,
+  sourceLink,
+  sourceLinkData
 } from './graph-link';
 export {
   ANGLE_INPUTS,

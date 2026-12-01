@@ -1,4 +1,11 @@
-import { type Compiled, compileGraph, fingerprint, groupLines, nodeLines } from '@nodarium/lang';
+import {
+  type Compiled,
+  compileGraph,
+  fingerprint,
+  groupLines,
+  nodeLines,
+  type Span
+} from '@nodarium/lang';
 import {
   type Frame,
   type Graph,
@@ -19,6 +26,8 @@ export type TextIndex = {
   nodes: Map<string, number>;
   /** the id in the graph of the group with a name of the text */
   groups: Map<string, number>;
+  /** the range of the text that made the node at a name path */
+  spans: Map<string, Span>;
 };
 
 type Level = { nodes: SerializedNode[]; edges: Graph['edges']; frames?: Frame[] };
@@ -36,6 +45,15 @@ function textNames(compiled: Compiled) {
     if (path) names.set(group.id, path.slice(0, path.lastIndexOf('/')));
   }
   return names;
+}
+
+function spansOf(compiled: Compiled) {
+  const spans = new Map<string, Span>();
+  for (const [id, path] of compiled.paths) {
+    const span = compiled.sourceMap.get(id);
+    if (span) spans.set(path, span);
+  }
+  return spans;
 }
 
 /** The nodes of a level by what they are, with all they read, and where they go up to the end */
@@ -112,7 +130,7 @@ export function indexOfText(
   definitions: Map<string, NodeDefinition>
 ): TextIndex {
   const compiled = compileGraph(text, definitions, { validate: false });
-  const index: TextIndex = { nodes: new Map(), groups: new Map() };
+  const index: TextIndex = { nodes: new Map(), groups: new Map(), spans: spansOf(compiled) };
   const names = textNames(compiled);
   const groups = sameGroups(compiled.graph, graph, definitions);
   const add = (pairs: Map<number, number>) => {
@@ -344,7 +362,7 @@ export function mergeCompiled(
     if (!groupIds.has(group.id)) groupIds.set(group.id, nextFree(group.id, taken));
   }
 
-  const nextIndex: TextIndex = { nodes: new Map(), groups: new Map() };
+  const nextIndex: TextIndex = { nodes: new Map(), groups: new Map(), spans: spansOf(compiled) };
   for (const [id, name] of names) nextIndex.groups.set(name, groupIds.get(id)!);
 
   const merged = levels.map(({ level, old }, i) => {
@@ -433,4 +451,74 @@ export function mergeCompiled(
 function textName(group: GroupDefinition, index: TextIndex) {
   for (const [name, id] of index.groups) if (id === group.id) return name;
   return undefined;
+}
+
+/** A node of the open graph: its id and the group it is in, none at the root */
+export type NodeRef = { id: number; group?: number };
+
+/** The range of the text that made a node, undefined for a node the text doesn't have */
+export function spanOfNode(index: TextIndex, { id, group }: NodeRef) {
+  const path = pathsOf(index).get(`${group ?? ''}:${id}`);
+  return path === undefined ? undefined : index.spans.get(path);
+}
+
+function refOf(index: TextIndex, path: string): NodeRef | undefined {
+  const id = index.nodes.get(path);
+  if (id === undefined) return;
+  const slash = path.indexOf('/');
+  if (slash < 0) return { id };
+  const group = index.groups.get(path.slice(0, slash));
+  return group === undefined ? undefined : { id, group };
+}
+
+/** The offset of the `}` that closes the first `{` from `start` on */
+function closingBrace(text: string, start: number) {
+  let depth = 0;
+  for (let i = text.indexOf('{', start); i >= 0 && i < text.length; i++) {
+    const c = text[i];
+    if (c === '/' && text[i + 1] === '/') i = text.indexOf('\n', i) >>> 0;
+    else if (c === '"') i = text.indexOf('"', i + 1) >>> 0;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return i;
+  }
+  return text.length;
+}
+
+/** `Stipe/` when the offset is inside the group Stipe, else empty */
+function scopeAt(index: TextIndex, text: string, offset: number) {
+  for (const [path, span] of index.spans) {
+    // the Group Input node of a group stands for its head
+    if (!path.endsWith('/(input)') || offset < span.start) continue;
+    if (offset <= closingBrace(text, span.end)) return path.slice(0, path.indexOf('/') + 1);
+  }
+  return '';
+}
+
+/**
+ * The node at an offset of the text the index is of: the one a binding name at the offset is
+ * bound to, else the one of the smallest call around it
+ */
+export function nodeAtOffset(index: TextIndex, text: string, offset: number) {
+  let start = offset;
+  let end = offset;
+  while (start > 0 && /\w/.test(text[start - 1])) start--;
+  while (end < text.length && /\w/.test(text[end])) end++;
+  const word = text.slice(start, end);
+  // `stem(` calls the node stem, it is not the binding of that name
+  if (IDENTIFIER.test(word) && text[end] !== '(') {
+    const scope = scopeAt(index, text, offset);
+    for (const path of index.spans.keys()) {
+      if (!path.startsWith(scope) || path.includes('/', scope.length)) continue;
+      if (path.slice(scope.length).split(',').includes(word)) return refOf(index, path);
+    }
+  }
+
+  let smallest: [string, Span] | undefined;
+  for (const [path, span] of index.spans) {
+    if (span.start > offset || offset > span.end) continue;
+    if (!smallest || span.end - span.start < smallest[1].end - smallest[1].start) {
+      smallest = [path, span];
+    }
+  }
+  return smallest && refOf(index, smallest[0]);
 }

@@ -7,8 +7,10 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
-import { EditorState } from '@codemirror/state';
+import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import {
+  Decoration,
+  type DecorationSet,
   drawSelection,
   EditorView,
   highlightActiveLine,
@@ -16,7 +18,7 @@ import {
   lineNumbers,
   tooltips
 } from '@codemirror/view';
-import { type Compiled, compileGraph, type DiagnosticCode } from '@nodarium/lang';
+import { type Compiled, compileGraph, type DiagnosticCode, type Span } from '@nodarium/lang';
 import type { NodeDefinition } from '@nodarium/runtime';
 import { nodscriptCompletion } from './completion';
 import { nodscriptHover } from './hover';
@@ -77,6 +79,10 @@ const theme = EditorView.theme({
     borderRight: '1px solid var(--color-outline)'
   },
   '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--color-layer-2)' },
+  '.cm-node-span': {
+    backgroundColor: 'color-mix(in srgb, var(--color-selected) 25%, transparent)',
+    borderRadius: '2px'
+  },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
     backgroundColor: 'var(--color-layer-3)'
   },
@@ -108,7 +114,8 @@ export function createEditor(
   parent: HTMLElement,
   text: string,
   definitions: () => NodeDefinition[],
-  oncompile?: (text: string, compiled: Compiled) => void
+  oncompile?: (text: string, compiled: Compiled) => void,
+  oncursor?: (offset: number) => void
 ) {
   return new EditorView({
     parent,
@@ -141,9 +148,52 @@ export function createEditor(
           ...completionKeymap,
           indentWithTab
         ]),
+        nodeSpan,
+        EditorView.updateListener.of((update) => {
+          // only a cursor the user moved, one moved to the node of the editor would select it
+          if (!update.transactions.some((tr) => tr.isUserEvent('select'))) return;
+          oncursor?.(update.state.selection.main.head);
+        }),
         theme
       ]
     })
+  });
+}
+
+const setNodeSpan = StateEffect.define<Span | undefined>();
+
+const nodeSpanMark = Decoration.mark({ class: 'cm-node-span' });
+
+/** The range of the node selected in the editor, marked in the text */
+const nodeSpan = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(marks, tr) {
+    marks = marks.map(tr.changes);
+    for (const effect of tr.effects) {
+      if (!effect.is(setNodeSpan)) continue;
+      const span = effect.value;
+      marks = span && span.end > span.start
+        ? Decoration.set([nodeSpanMark.range(span.start, span.end)])
+        : Decoration.none;
+    }
+    return marks;
+  },
+  provide: (field) => EditorView.decorations.from(field)
+});
+
+/**
+ * Marks the range of a node, and with `moveCursor` puts the cursor at its start and scrolls it
+ * into view. Neither is a user event, `oncursor` doesn't hear of it.
+ */
+export function showNodeSpan(view: EditorView, span: Span | undefined, moveCursor: boolean) {
+  const length = view.state.doc.length;
+  const inside = span && span.end <= length ? span : undefined;
+  view.dispatch({
+    effects: [
+      setNodeSpan.of(inside),
+      ...(inside && moveCursor ? [EditorView.scrollIntoView(inside.start, { y: 'center' })] : [])
+    ],
+    ...(inside && moveCursor && { selection: { anchor: inside.start } })
   });
 }
 

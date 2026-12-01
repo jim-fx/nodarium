@@ -4,22 +4,36 @@
   import type { Graph, NodeDefinition, NodeRegistry } from '@nodarium/runtime';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
-  import { createEditor, replaceText } from './editor';
-  import { bindingNames, graphKey, indexOfText, mergeCompiled, type TextIndex } from './text-graph';
+  import { definitionMap as textDefinitions } from './compile-source';
+  import { createEditor, replaceText, showNodeSpan } from './editor';
+  import {
+    bindingNames,
+    graphKey,
+    indexOfText,
+    mergeCompiled,
+    nodeAtOffset,
+    type NodeRef,
+    spanOfNode,
+    type TextIndex
+  } from './text-graph';
 
-  const { graph, registry, onchange }: {
+  const { graph, registry, onchange, selected, onselect }: {
     graph: Graph;
     registry: NodeRegistry;
     /** a valid text changed the graph into this one */
     onchange?: (graph: Graph) => void;
+    /** the active node of the editor, its range of the text is marked */
+    selected?: NodeRef;
+    /** the cursor was moved onto the text of this node */
+    onselect?: (node: NodeRef) => void;
   } = $props();
 
-  function definitions(): NodeDefinition[] {
-    return [...new Map(registry.getAllNodes().map((d) => [d.id, d])).values()];
+  function definitionMap() {
+    return textDefinitions(registry.getAllNodes());
   }
 
-  function definitionMap() {
-    return new Map(definitions().map((d) => [d.id, d]));
+  function definitions(): NodeDefinition[] {
+    return [...definitionMap().values()];
   }
 
   let clientWidth = $state(0);
@@ -34,6 +48,25 @@
   /** The text the graph stands for, printed or typed, and the key of that graph */
   let source = { text: '', key: '', width: undefined as number | undefined, printed: true };
   let index: TextIndex | undefined;
+  /** The node the cursor selected last, the editor selecting it doesn't move the cursor back */
+  let picked: NodeRef | undefined;
+
+  const same = (a?: NodeRef, b?: NodeRef) => a?.id === b?.id && a?.group === b?.group;
+
+  /** The index, while it is of the text the panel shows */
+  function currentIndex() {
+    return view && index && view.state.doc.toString() === source.text ? index : undefined;
+  }
+
+  function markSelected(moveCursor: boolean) {
+    if (!view) return;
+    const node = untrack(() => selected);
+    const at = currentIndex();
+    const span = node && at && spanOfNode(at, node);
+    const head = view.state.selection.main.head;
+    const onIt = span && span.start <= head && head <= span.end;
+    showNodeSpan(view, span, moveCursor && !onIt);
+  }
 
   /** Prints the graph again, unless the text has edits not applied or already says the same */
   function sync(graph: Graph, width: number | undefined) {
@@ -52,8 +85,12 @@
     }
     printError = undefined;
     index = indexOfText(graph, text, map);
+    const first = !source.text;
     source = { text, key, width, printed: true };
-    if (view) replaceText(view, text);
+    if (view) {
+      replaceText(view, text);
+      markSelected(first);
+    }
   }
 
   function oncompile(text: string, compiled: Compiled) {
@@ -64,8 +101,18 @@
     index = merged.index;
     const key = graphKey(merged.graph, map);
     if (key !== graphKey(current, map)) onchange?.(merged.graph);
-    // the graph the editor made of it, which may differ in what the text doesn't hold
+    // the key of the graph before the edit, on purpose: the graph of the edit comes with another
+    // key, so the text is printed again and takes the form a print gives it
     source = { text, key: graphKey(untrack(() => graph), map), width, printed: false };
+    markSelected(false);
+  }
+
+  function oncursor(offset: number) {
+    const at = currentIndex();
+    const node = at && nodeAtOffset(at, source.text, offset);
+    if (!node || same(node, untrack(() => selected))) return;
+    picked = node;
+    onselect?.(node);
   }
 
   $effect(() => {
@@ -74,8 +121,17 @@
     untrack(() => sync(current, w));
   });
 
+  $effect(() => {
+    const node = selected;
+    untrack(() => {
+      markSelected(!same(node, picked));
+      picked = undefined;
+    });
+  });
+
   const editor: Attachment<HTMLElement> = (element) => {
-    view = createEditor(element, source.text, definitions, oncompile);
+    view = createEditor(element, source.text, definitions, oncompile, oncursor);
+    markSelected(true);
     return () => {
       view?.destroy();
       view = undefined;
