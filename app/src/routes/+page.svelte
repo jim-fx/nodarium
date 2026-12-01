@@ -854,7 +854,11 @@
           icon="i-[tabler--code]"
         >
           {#if manager?.status === 'idle'}
-            <GraphSource graph={manager.serialize()} registry={nodeRegistry} />
+            <GraphSource
+              graph={manager.serialize()}
+              registry={nodeRegistry}
+              onchange={(graph) => manager.setGraph(graph)}
+            />
           {/if}
         </Panel>
         {#if import.meta.env.DEV}

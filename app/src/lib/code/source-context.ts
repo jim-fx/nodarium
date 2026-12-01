@@ -10,13 +10,15 @@ export type SourceContext = {
   argumentStart: boolean;
   /** brackets open at the offset */
   depth: number;
+  /** the innermost open bracket is the `{` of the body of a frame or a group */
+  inBody: boolean;
 };
 
 const IDENT = /[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/y;
 
 /** What surrounds an offset of a text: the call it is in and whether an argument starts there */
 export function sourceContext(text: string, offset: number): SourceContext {
-  const open: { bracket: string; callee?: string }[] = [];
+  const open: { bracket: string; callee?: string; body?: boolean }[] = [];
   let lastSignificant = '';
   let lastName: string | undefined;
   let i = 0;
@@ -25,7 +27,7 @@ export function sourceContext(text: string, offset: number): SourceContext {
     if (text.startsWith('//', i)) {
       const end = text.indexOf('\n', i);
       if (end === -1 || end >= offset) {
-        return { inert: true, argumentStart: false, depth: open.length };
+        return { inert: true, argumentStart: false, depth: open.length, inBody: false };
       }
       i = end;
       continue;
@@ -33,7 +35,9 @@ export function sourceContext(text: string, offset: number): SourceContext {
     if (c === '"') {
       let end = i + 1;
       while (end < text.length && text[end] !== '"' && text[end] !== '\n') end++;
-      if (end >= offset) return { inert: true, argumentStart: false, depth: open.length };
+      if (end >= offset) {
+        return { inert: true, argumentStart: false, depth: open.length, inBody: false };
+      }
       i = end + 1;
       lastSignificant = '"';
       lastName = undefined;
@@ -53,7 +57,11 @@ export function sourceContext(text: string, offset: number): SourceContext {
     }
     if (c === '(') {
       open.push({ bracket: c, callee: lastSignificant === 'a' ? lastName : undefined });
-    } else if (c === '[' || c === '{') {
+    } else if (c === '{') {
+      // `meta {` and `settings {` hold entries, not statements
+      const entries = lastSignificant === 'a' && (lastName === 'meta' || lastName === 'settings');
+      open.push({ bracket: c, body: !entries });
+    } else if (c === '[') {
       open.push({ bracket: c });
     } else if (c === ')' || c === ']' || c === '}') {
       open.pop();
@@ -68,7 +76,8 @@ export function sourceContext(text: string, offset: number): SourceContext {
     callee: inner?.callee,
     argumentStart: inner?.bracket === '(' && inner.callee !== undefined
       && (lastSignificant === '(' || lastSignificant === ','),
-    depth: open.length
+    depth: open.length,
+    inBody: !!inner?.body
   };
 }
 

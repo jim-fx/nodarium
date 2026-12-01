@@ -3,7 +3,12 @@
   import type { NodeRegistry } from '@nodarium/runtime';
   import { JsonViewer, Spinner, Tabs } from '@nodarium/ui';
 
-  const { graph, registry }: { graph?: Graph; registry: NodeRegistry } = $props();
+  const { graph, registry, onchange }: {
+    graph?: Graph;
+    registry: NodeRegistry;
+    /** the Code tab changed the graph into this one */
+    onchange?: (graph: Graph) => void;
+  } = $props();
 
   let tab = $state<'Code' | 'JSON'>('Code');
 
@@ -26,7 +31,7 @@
       {#await import('#lib/code/CodeEditor.svelte')}
         <div class="p-4"><Spinner /></div>
       {:then { default: CodeEditor }}
-        <CodeEditor {graph} {registry} />
+        <CodeEditor {graph} {registry} {onchange} />
       {/await}
     </div>
   {:else}

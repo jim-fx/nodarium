@@ -16,7 +16,7 @@ import {
   lineNumbers,
   tooltips
 } from '@codemirror/view';
-import { compileGraph, type DiagnosticCode } from '@nodarium/lang';
+import { type Compiled, compileGraph, type DiagnosticCode } from '@nodarium/lang';
 import type { NodeDefinition } from '@nodarium/runtime';
 import { nodscriptCompletion } from './completion';
 import { nodscriptHover } from './hover';
@@ -34,9 +34,15 @@ const TEXT_CODES = new Set<string>(
   ] satisfies DiagnosticCode[]
 );
 
-/** The mistakes `compileGraph` finds in the text, without applying it to the graph */
+/** The mistakes `compileGraph` finds in the text */
 export function diagnosticsOf(text: string, definitions: NodeDefinition[]): Diagnostic[] {
-  const compiled = compileGraph(text, new Map(definitions.map((d) => [d.id, d])));
+  return diagnosticsOfCompiled(
+    text,
+    compileGraph(text, new Map(definitions.map((d) => [d.id, d])))
+  );
+}
+
+function diagnosticsOfCompiled(text: string, compiled: Compiled): Diagnostic[] {
   return compiled.diagnostics.map((d) => {
     const from = Math.min(d.span.start, text.length);
     return {
@@ -94,10 +100,15 @@ const theme = EditorView.theme({
   }
 }, { dark: true });
 
+/**
+ * `oncompile` gets every compile of the text, 300 ms after the typing stopped, also those of a
+ * text set with `replaceText`
+ */
 export function createEditor(
   parent: HTMLElement,
   text: string,
-  definitions: () => NodeDefinition[]
+  definitions: () => NodeDefinition[],
+  oncompile?: (text: string, compiled: Compiled) => void
 ) {
   return new EditorView({
     parent,
@@ -116,7 +127,12 @@ export function createEditor(
         syntaxHighlighting(nodscriptHighlight),
         autocompletion({ override: [nodscriptCompletion(definitions)], icons: false }),
         nodscriptHover(definitions),
-        linter((view) => diagnosticsOf(view.state.doc.toString(), definitions()), { delay: 300 }),
+        linter((view) => {
+          const text = view.state.doc.toString();
+          const compiled = compileGraph(text, new Map(definitions().map((d) => [d.id, d])));
+          oncompile?.(text, compiled);
+          return diagnosticsOfCompiled(text, compiled);
+        }, { delay: 300 }),
         lintGutter(),
         keymap.of([
           ...closeBracketsKeymap,
