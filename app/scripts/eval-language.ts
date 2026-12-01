@@ -615,31 +615,35 @@ async function chat(model: string, messages: Message[], tools: unknown[] | undef
   if (!key) throw new Error('EVAL_API_KEY is not set');
   for (let attempt = 0;; attempt++) {
     if (spent >= budget) throw new BudgetError(`the budget of $${budget} is spent`);
-    const response = await fetch(`${options['base-url']}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model,
-        messages,
-        tools,
-        temperature: Number(options.temperature),
-        max_tokens: 32000,
-        usage: { include: true }
-      }),
-      signal: AbortSignal.timeout(300_000)
-    }).catch((error: Error) => error);
-    if (response instanceof Response && response.ok) {
-      const body = await response.json();
-      if (body.choices?.[0]?.message) {
-        return body as { choices: { message: Message; finish_reason: string }[]; usage?: Usage };
+    let failure: string;
+    try {
+      // the timeout also covers reading the body, an answer that streams for minutes may abort there
+      const response = await fetch(`${options['base-url']}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model,
+          messages,
+          tools,
+          temperature: Number(options.temperature),
+          max_tokens: 32000,
+          usage: { include: true }
+        }),
+        signal: AbortSignal.timeout(600_000)
+      });
+      if (response.ok) {
+        const body = await response.json();
+        if (body.choices?.[0]?.message) {
+          return body as { choices: { message: Message; finish_reason: string }[]; usage?: Usage };
+        }
+        failure = `no answer: ${JSON.stringify(body)}`;
+      } else {
+        failure = `the API failed: ${response.status} ${await response.text()}`;
       }
-      if (attempt >= 3) throw new Error(`no answer: ${JSON.stringify(body).slice(0, 300)}`);
-    } else {
-      const status = response instanceof Response
-        ? `${response.status} ${await response.text()}`
-        : String(response);
-      if (attempt >= 3) throw new Error(`the API failed: ${status.slice(0, 300)}`);
+    } catch (error) {
+      failure = `the API failed: ${(error as Error).message}`;
     }
+    if (attempt >= 3) throw new Error(failure.slice(0, 300));
     await new Promise((r) => setTimeout(r, 5000 * (attempt + 1)));
   }
 }
