@@ -453,7 +453,8 @@ class Cli {
       }
       let text;
       try {
-        text = printGraph(graph, definitions);
+        const settings = { ...graph.settings, ...this.sets.settings };
+        text = printGraph({ ...graph, settings }, definitions);
       } catch (error) {
         if (!(error instanceof PrintError)) throw error;
         this.fail(name, error.message);
@@ -745,11 +746,25 @@ function rootOf(options: Options, command: string) {
   return new PathRule(roots[0]);
 }
 
+/** The first positional argument: the command, after the options and their values before it */
+function commandOf(args: string[]) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') return args[i + 1];
+    if (!arg.startsWith('-')) return arg;
+    const option = OPTIONS[arg.slice(2) as keyof typeof OPTIONS];
+    if (arg.startsWith('--') && !arg.includes('=') && option?.type === 'string') i++;
+  }
+  return undefined;
+}
+
 /** Runs the command line `args` (without `node` and the script), returns the exit code */
 export async function main(args: string[]): Promise<number> {
   let parsed;
   // fmt --write rewrites the files it formats, it takes no file of its own
-  const fmtArgs = args[0] === 'fmt' ? args.map((a) => (a === '--write' ? '--write=' : a)) : args;
+  const fmtArgs = commandOf(args) === 'fmt'
+    ? args.map((a) => (a === '--write' ? '--write=' : a))
+    : args;
   try {
     parsed = parseArgs({ args: fmtArgs, options: OPTIONS, allowPositionals: true });
   } catch (error) {

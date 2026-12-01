@@ -137,6 +137,9 @@ describe('nodarium', () => {
     expect(await run('compile', text, '--write', json)).toMatchObject({ code: 0 });
     expect((await run('check', json)).out).toBe('fern: no issues');
     expect((await run('print', json)).out).toBe(printed.out);
+    expect((await run('print', 'fern', '--set', 'resolution.curve=16')).out).toContain(
+      'resolution.curve: 16'
+    );
 
     expect((await run('compile', json)).err).toContain('compile takes a text');
     const groups = await run('print', 'porcini');
@@ -160,6 +163,16 @@ describe('nodarium', () => {
     expect((await run('fmt', plant, '--write')).out).toBe(`${plant}: formatted`);
     expect(await readFile(plant, 'utf8')).toBe(`${formatted}\n`);
     expect((await run('fmt', plant, '--check')).code).toBe(0);
+
+    // --write takes no file also with an option before the command
+    await writeFile(plant, 'nodarium 19\nlet s=stem()\noutput(to_geometry(s))');
+    expect(await inRoot('fmt', 'plant.nds', '--write')).toMatchObject({
+      code: 0,
+      out: 'plant.nds: formatted'
+    });
+    expect(await readFile(plant, 'utf8')).toBe(
+      'nodarium 19\n\nlet s = stem()\noutput(to_geometry(s))\n'
+    );
 
     await writeFile(plant, 'nodarium 19\nlet s = stem(\n');
     const broken = await run('fmt', plant, '--write');
