@@ -1,5 +1,5 @@
 // stem-leaves: leaves along a stem that unfold one after another behind its growing tip, smaller toward the top
-// from: sage, lavender, knotweed and sapling (path.age into the size, a random per leaf),
+// from: sage, lavender, knotweed and sapling (path.age into the scale, a random per leaf),
 // devils-backbone (a curve of alpha that makes the leaves smaller toward the tip)
 // change: leaf (at the length of the lowest leaves), amount, angle and rotation (golden for a spiral, 180deg for two ranks);
 // two of them with rotation 90deg, the second two steps lower, give decussate pairs (sage)
