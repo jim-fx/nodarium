@@ -84,7 +84,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             continue;
         }
         let centre = positions.len();
-        positions.push(Vec3::new(0.0, 0.0, profile[i].1 * sizes[i]));
+        positions.push(Vec3::new(0.0, 0.0, profile[i].1 * sizes[i] / LENGTH));
         for j in 0..segments {
             let k = (j + 1) % segments;
             faces.push(if cap_from_inside {
@@ -195,7 +195,17 @@ mod tests {
         let mut out = __nodarium_execute_inner(&[&shape(&points), &ramp, &[4]]);
         let geometry = wrap_geometry_data(&mut out);
         let zs: Vec<f32> = geometry.positions.chunks_exact(3).map(|p| p[2]).collect();
-        // the tip at alpha 1 is twice as far out as it would be at size 1
-        assert!((zs.iter().cloned().fold(f32::MAX, f32::min) + 200.0).abs() < 1e-3);
+        // the tip at alpha 1 is 2 m out, the size there
+        assert!((zs.iter().cloned().fold(f32::MAX, f32::min) + 2.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_centre_of_an_open_end_lies_in_its_rim() {
+        let (positions, _, _) = run(&[(20.0, 100.0), (20.0, 0.0)], 0.3, 8);
+        // two rings of 8, then the centres of the base and of the tip
+        let (base, tip) = (positions[16], positions[17]);
+        assert_eq!(base.z, positions[0].z);
+        assert_eq!(tip.z, positions[8].z);
+        assert!((tip.z + 0.3).abs() < 1e-6);
     }
 }
