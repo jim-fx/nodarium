@@ -393,7 +393,7 @@ The leaves are grown live, in chains of their own that a `join` adds to the stal
   - an `instance` at the base of the pinna with `angle 1.5708`, so the blade lies along the pinna
   - its `scale` is `path_info` length of the pinna times 94, so the blade is as long as the pinna
 
-The petals are tiny, so their `leaf.size` was small and the `scale` of their `instance` large. Before #480 an instance that scaled below about 1e-4 was dropped as collapsed, now only one smaller than a thousandth of the largest of its node is, so the split no longer matters.
+The petals are tiny: their leaf is the full-size `leaf(size: 100cm)` and the `scale` of their `instance` is tiny, the smallest in the template (about 0.0013 to 0.002). Before #480 an instance that scaled below about 1e-4 was dropped as collapsed, now only one smaller than a thousandth of the largest of its node is, so the split no longer matters.
 
 **Colours:** The stems are green, a little browner at the base, the leaves green. The rays of the open umbel are pale green, the florets white and the bracts green. The bud has pinkish florets, the bird's nest is olive to brown. A single dark purple floret sits in the middle of the open umbel on most plants (a `random` once for the graph): an `instance` on the stub puts a leaf there whose bare stalk reaches the florets and whose round end a curve of `alpha` into `y_curve` turns to face along the axis.
 
