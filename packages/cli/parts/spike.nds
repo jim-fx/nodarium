@@ -1,0 +1,59 @@
+// spike: a dense spike of florets on the tip of a stem that flowers in a band from its base up, buds above and spent florets below
+// from: plantain (the spike as a branch at the tip, green or brown bracts by the index of a band),
+// lavender (florets angled up along the spike), mullein (the band that climbs the spike)
+// change: length, florets and the three floret bodies; open moves the band, 0 all buds and 1 all
+// spent; a short branch of pedicels before the florets makes a raceme (see the mullein)
+nodarium 19
+meta { title: "Part: spike", unit: cm }
+settings { resolution.circle: 8 }
+
+group Spike(
+  // The paths the spikes sit on, one at the tip of each
+  plant: path,
+  // The length of a spike
+  length: float = 5cm in 0..50cm,
+  // How many florets a spike has
+  florets: integer = 80 in 1..300,
+  // The length of a floret
+  floret: float = 0.6cm in 0..3cm,
+  // Where the band of open florets is: 0 all buds, 1 all spent
+  open: float = 0.5 in 0..1,
+  bud_color: color = #546038,
+  color: color = #8A68C4,
+  spent_color: color = #6E5640,
+) -> (spike: path) {
+  let body = shape([50,100, 30,88, 24,60, 30,25, 42,6, 50,0])
+
+  let spike = plant
+    |> branch(length: length, thickness: 0.8, lowest_branch: 1, amount: 1, angle: 90deg, taper: 0.6)
+    |> instance(
+      geometry: join(
+        body |> revolve(size: 0.007) |> set_color(bud_color),
+        body |> revolve(size: 0.01) |> set_color(color),
+        body |> revolve(size: 0.006) |> set_color(spent_color),
+      ),
+      amount: florets,
+      lowest_instance: 0.02,
+      rotation: golden,
+      size: floret * 100 * curve([0,0.7, 0.15,1, 0.85,1, 1,0.6]),
+      angle: 45deg,
+      pick: index,
+      // below 0 a bud, 0 to 0.35 open, above it spent: the band climbs with open
+      index: curve(
+        [0,0, 0.32,0, 0.34,0.5, 0.6,0.5, 0.62,1, 1,1],
+        open * 1.7 - alpha + 0.33 + random(-0.05, 0.05, uniform, per_instance),
+      ),
+    )
+
+  return spike
+}
+
+// Five stems, the band of flowers from the base of the spike to its tip
+let stems = stem(amount: 5, length: 20cm, thickness: 0.15cm, taper: 0.3)
+  |> rotate(axis: x, angle: 15deg)
+  |> rotate(axis: y, angle: path.index * golden)
+  |> set_color(#708454)
+
+let spikes = stems |> Spike(open: path.position)
+
+output(to_geometry(spikes))

@@ -32,6 +32,7 @@ import {
 import { checkSource, graphSourceOf, nodeOf } from '../graph-input';
 import { nodeListText, nodesText } from '../node-text';
 import { type PartNames, withPartNames } from '../part-names';
+import { findPart, partList, PARTS_ABOUT } from '../parts';
 import { lengthUnit, probeGraph, probeLines, textNames } from '../probe';
 
 /** The largest view `render_graph` draws, in pixels; four views of it are 4096 × 1024 */
@@ -75,7 +76,9 @@ const INSTRUCTIONS = paragraph(
   'Nodarium makes 3D plants and mushrooms from graphs of nodes: nodes with values on their',
   'inputs, and links between them. The tools work on the graphs you pass, nothing is saved.',
   TEXT_FIRST,
-  'The order that works: list_templates and print_graph for a graph to start from, list_nodes',
+  'The order that works: list_templates and print_graph for a graph to start from, list_parts',
+  'and get_part for the groups of the patterns a plant needs (the age of a flower, a rosette, a',
+  'flower head), list_nodes',
   'and get_node for the nodes you use, check_graph before run_graph, render_graph to see it,',
   'probe_node to see the values or the sizes one node gives, and',
   'graph_link for a link that opens it in the editor. get_docs gives the guide to the language',
@@ -282,6 +285,26 @@ export function createServer(dir = nodesDir): McpServer {
     answer(async () => {
       const { graph } = await prepare(id);
       return { content: [text(stringifyGraph(printedGraph(graph, {})))] };
+    }));
+
+  server.registerTool('list_parts', {
+    title: 'List the parts',
+    description: `${PARTS_ABOUT} The list is "id: what it makes", get_part gives the text.`,
+    annotations: READ_ONLY
+  }, () => answer(async () => ({ content: [text(partList())] })));
+
+  server.registerTool('get_part', {
+    title: 'Get a part',
+    description: 'The Nodscript text of a part: where it comes from and what to change in its '
+      + 'first lines, then the group or bindings, then a small plant that uses it. The text '
+      + 'builds as it is, pass it to render_graph to see the part.',
+    inputSchema: { id: z.string().describe('The id of a part, like "organ-age" or "rosette"') },
+    annotations: READ_ONLY
+  }, ({ id }) =>
+    answer(async () => {
+      const part = findPart(id);
+      if (!part) throw new Error(`there is no part ${id}, the parts are:\n${partList()}`);
+      return { content: [text(part.text)] };
     }));
 
   server.registerTool('print_graph', {

@@ -55,6 +55,8 @@ describe('nodarium mcp', () => {
       'get_node',
       'list_templates',
       'get_template',
+      'list_parts',
+      'get_part',
       'print_graph',
       'compile',
       'check_graph',
@@ -105,6 +107,14 @@ describe('nodarium mcp', () => {
     expect(textOf(await call('get_template', { id: 'fren' }))).toContain(
       'there is no template fren'
     );
+  });
+
+  it('lists the parts and gives the text of one', async () => {
+    expect(textOf(await call('list_parts'))).toMatch(/^organ-age: \S/m);
+    expect(textOf(await call('get_part', { id: 'rosette' }))).toMatch(
+      /^\/\/ rosette: [^]*group Rosette\(/
+    );
+    expect(await call('get_part', { id: 'rosete' })).toMatchObject({ isError: true });
   });
 
   it('prints a graph as text and compiles a text to its graph', async () => {

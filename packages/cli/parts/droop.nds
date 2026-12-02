@@ -1,0 +1,36 @@
+// droop: stems that arch under their weight by their lean and length, stiff while young
+// from: maidenhair (one random per path is the lean and the gravity: upright fronds arch over,
+// leaning ones less), sapling (a long twig hangs, a short one only droops), fern and lady-fern
+// (one stiffness per seed), daisy and dandelion (a negative strength curves a scape up)
+// change: strength, stiffness and length; a negative strength curves the paths up
+nodarium 19
+meta { title: "Part: droop", unit: cm }
+settings { time.t: 1 }
+
+group Droop(
+  plant: path,
+  // How far a path as long as length bends: 1 turns an upright tip to horizontal
+  strength: float = 1 in -2..2,
+  // The length at which a path droops fully, shorter paths droop less
+  length: float = 30cm in 0..5m,
+  // 0 bends near the base, 1 only the tip
+  stiffness: float = 0.5 in 0..1,
+) -> (plant: path) {
+  let drooped = plant |> gravity(
+    strength: strength
+      * curve([0,0.15, 0.5,0.55, 1,1], path.length / length)
+      * curve([0,0.3, 0.6,1, 1,1], time),
+    elasticity: stiffness,
+  )
+  return drooped
+}
+
+let lean = random(0.05, 0.9, uniform, per_path)
+
+let fronds = stem(amount: 9, length: random(15cm, 35cm, uniform, per_path), thickness: 0.3cm)
+  |> rotate(axis: x, angle: lean)
+  |> rotate(axis: y, angle: 6.28rad, spread)
+  |> Droop(strength: random(0.6, 1.3, uniform, once) * lerp(1.2, 0.4, lean / 0.9))
+  |> set_color(#58802E)
+
+output(to_geometry(fronds))

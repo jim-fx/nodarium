@@ -1,0 +1,38 @@
+// leaf-arch: four variants of one leaf, curled into a channel, twisted and arched down toward the tip, each by its own amount
+// from: plantain (curl, twist and bend by a random per variant on a join of outlines), agave
+// (a bend that starts above the middle), devils-backbone and grass (variants with their own
+// y_curve)
+// change: bend (more for long soft leaves, little for stiff ones), curl and twist; join other
+// outlines instead of four of the same for leaves that differ in shape too
+nodarium 19
+meta { title: "Part: leaf arch", unit: cm }
+
+group LeafArch(
+  // The leaf to bend, made at leaf(size: 1cm)
+  leaf: any,
+  // How far the tip bends down, in radians at the tip
+  bend: float = 1.6 in 0..3,
+  // How far the margins roll up into a channel
+  curl: float = 0.35 in -1.5..1.5,
+  // How far a leaf twists around its midrib, at most
+  twist: float = 0.5 in 0..1.5,
+) -> (leaves: geometry) {
+  let leaves = join(leaf, leaf, leaf, leaf)
+    |> deform(mode: curl, amount: curl)
+    |> deform(mode: twist, amount: twist * random(-1, 1, uniform, per_path))
+    |> deform(amount: curve([0,0.05, 0.5,0.5, 1,1]) * -bend * random(0.55, 1.25, uniform, per_path))
+  return leaves
+}
+
+let rosette = spiral(amount: 18, height: 0.5cm)
+  |> instance_from_points(
+    geometry: LeafArch(
+      leaf: shape([50,100, 48,88, 46,70, 44,50, 45,30, 47,12, 50,0])
+        |> leaf(size: 1cm, thickness: 1, x_resolution: 5)
+        |> set_color(mix_color(#3E6A2A, #6A8C3C, factor: curve())),
+    ),
+    size: 0.15 * random(0.85, 1.15, uniform, per_instance),
+    angle: curve(min: 0.5rad, max: 1.2rad) + random(-0.2rad, 0.2rad, uniform, per_instance),
+  )
+
+output(to_geometry(rosette))

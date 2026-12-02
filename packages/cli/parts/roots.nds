@@ -1,0 +1,42 @@
+// roots: fibrous roots that spread all around the crown, wander, bend down and grow first
+// from: plantain (a growth per root, before the leaves), daisy (side roots by a branch), dandelion
+// (a taproot is one stem turned down with a few side roots)
+// change: amount, length, thickness and colour; amount 1 with a thick stem and outward 0 is a taproot
+nodarium 19
+meta { title: "Part: roots", unit: cm }
+settings { time.t: 1 }
+
+group Roots(
+  amount: integer = 10 in 1..40,
+  length: float = 6cm in 0..1m,
+  thickness: float = 0.08cm in 0..5cm,
+  // How far the roots spread from straight down: 0 down, 1 sideways
+  outward: float = 0.6 in 0..1,
+  color: color = #D6CCBC,
+) -> (roots: path) {
+  let roots = stem(
+    amount: amount,
+    length: length * random(0.7, 1.2, uniform, per_path),
+    thickness: thickness,
+    taper: 0.8,
+    // the roots come before the leaves, each at its own time
+    growth: curve([0,0.02, 1,1], time * 2.2 - random(0, 0.35, uniform, per_path)),
+  )
+    |> rotate(axis: x, angle: 180deg - outward * random(40deg, 90deg, uniform, per_path))
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 8, strength: 0.006)
+    |> branch(
+      length: length * 0.35,
+      thickness: 0.5,
+      lowest_branch: 0.15,
+      highest_branch: 0.9,
+      amount: random_int(2, 5),
+      angle: 40deg,
+    )
+    |> gravity(strength: 0.5, elasticity: 0.9)
+    |> set_color(mix_color(#B09C78, color, factor: curve()), depth: 2)
+
+  return roots
+}
+
+output(to_geometry(Roots()))

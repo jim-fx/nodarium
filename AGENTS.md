@@ -9,7 +9,7 @@ Nodarium is a node editor for procedural 3D models that runs in the browser. Eve
 | `app/`                                                         | the app: viewer in `app/src/lib/result-viewer`, tools in `app/scripts`, bench in `app/benchmark`, e2e test in `app/e2e`   |
 | `packages/runtime/`                                            | runs graphs, migrates old ones, holds the templates and their text (`templates/source`); published as `@nodarium/runtime` |
 | `packages/lang/`                                               | Nodscript, the text form of a graph (`.nds`) and its compiler; published as `@nodarium/lang`                              |
-| `packages/cli/`                                                | the `nodarium` command and its MCP server (`nodarium mcp`); published as `@nodarium/cli`                                  |
+| `packages/cli/`                                                | the `nodarium` command, its MCP server (`nodarium mcp`) and the parts (`parts`); published as `@nodarium/cli`             |
 | `packages/types/`, `packages/utils/`                           | shared TypeScript types and helpers, and the Rust crates `nodarium_types` and `nodarium_utils`                            |
 | `packages/macros/`                                             | the Rust macros every node uses (`nodarium_definition_file!`, `#[nodarium_execute]`)                                      |
 | `packages/myzel/`                                              | `myzel_core`, the mesh and path formats of the Myzel nodes                                                                |
@@ -36,6 +36,7 @@ Write a graph as text, in Nodscript (`.nds`, [docs/LANGUAGE.md](docs/LANGUAGE.md
 pnpm nodarium nodes                  # every node as a call of Nodscript and the first sentence of its description
 pnpm nodarium nodes stem noise       # the inputs of these nodes, with their descriptions
 pnpm nodarium print fern --write plant.nds   # a template as text, to start from
+pnpm nodarium parts organ-age        # a part: a group for one pattern of the templates (packages/cli/parts), `parts` lists them
 pnpm nodarium check plant.nds        # every mistake of the text and of validateGraph, with its line and the fix
 pnpm nodarium run plant.nds --timings   # size and bounds, the instances of every instance node, the ms and bytes of every node
 pnpm nodarium render plant.nds       # front, side and top view in screenshots/plant.png

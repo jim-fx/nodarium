@@ -1,0 +1,76 @@
+// leaf-outlines: the outlines of the templates by leaf type, to copy into leaf() or revolve()
+// from: grass, plantain, bamboo, daisy, devils-backbone, sage, knotweed, maidenhair, wild-carrot,
+// lavender (the shape of each)
+// change: copy one outline and scale its x: a shape is one half, x from the margin (0) to the
+// midrib (50), y from the tip (0) to the base (100); the narrowest x of the blade sets the width,
+// 46 is a twelfth as wide as long, 25 half as wide; y_curve, x_curve and a deform shape it further
+nodarium 19
+meta { title: "Part: leaf outlines", unit: cm }
+
+frame "Outlines" green {
+  // linear: a grass blade or a strap, a long fine tip (grass)
+  let linear = shape([50,100, 49.2,90, 49.1,60, 49.3,30, 49.6,12, 50,0])
+  // linear with the margins rolled under: use with x_curve -0.6 (lavender)
+  let linear_revolute = shape([50,100, 46.5,95, 45.5,85, 45.2,55, 46,25, 47.2,12, 50,0])
+  // lanceolate: widest a little above the middle, a narrow wedge into the base (plantain)
+  let lanceolate = shape([50,0, 49.15,4, 47.45,12, 45.33,25, 44.05,40, 44.48,55, 45.75,70, 47.45,85,
+                          48.3,95, 48.64,100])
+  // lanceolate with a long drawn-out tip, a bamboo or a willow leaf (bamboo)
+  let acuminate = shape([50,100, 47,96, 44.5,88, 43.5,76, 43.5,62, 44.2,48, 45.2,34, 46.5,20, 48,10,
+                         50,0])
+  // spathulate: a winged petiole half the leaf, a rounded blade with shallow teeth (daisy)
+  let spathulate = shape([50,100, 47.5,97, 46.8,85, 46.2,72, 45,63, 43,56, 40,50, 37,45, 38,42,
+                          35,38, 33.5,34, 34.5,31, 33,27, 32.5,22, 33.5,19, 33.5,15, 35,11,
+                          37.5,7.5, 40.5,4.5, 44.5,2, 50,0])
+  // ovate: 2:1, broadest a third of the way up, a pointed tip (devils-backbone)
+  let ovate = shape([50,100, 46.5,98.5, 39,95, 32,88.5, 27.5,80, 25.5,70, 25.3,61, 26.8,51, 29.8,41,
+                     33.8,31, 38.2,22, 42.6,14, 46.2,7.5, 48.6,3, 50,0])
+  // broad ovate on a petiole, a straight base and a short cusp (knotweed)
+  let cuspidate = shape([50,100, 49,99, 49,83, 30,81, 22,77, 19,68, 19,56, 22,44, 27,33, 33,23,
+                         40,15, 45,10, 48,6, 49.5,2, 50,0])
+  // oblong on a petiole a third of the blade, a crenate margin (sage)
+  let oblong_crenate = shape([50,100, 48.35,98, 48.11,88, 47.88,78, 45.28,75.5, 40.56,73,
+                              39.97,71.5, 37.26,70, 37.26,68, 35.13,66, 35.66,63.5, 34.07,61,
+                              34.9,58, 33.6,55, 34.66,52, 33.6,49, 34.84,46, 33.95,43, 35.37,40,
+                              34.66,37, 36.25,34, 35.72,31, 37.49,28, 37.14,25, 39.09,22, 38.91,19,
+                              41.03,16.25, 41.03,13.5, 43.33,11, 43.51,8.5, 45.81,6.5, 45.99,4.5,
+                              48.11,1.8, 50,0])
+  // fan-shaped on a thin stalk with a lobed outer margin (maidenhair)
+  let flabellate = shape([45.1,100, 46.1,84.6, 44.9,76.8, 42,66, 34,52, 26,40, 19,29, 14,21, 12,15,
+                          18,13, 14,10, 15,7, 24,6, 21,4, 30,2.5, 37,1.2, 50,0])
+  // pinnatifid: deep lobes on both sides of a blade (wild-carrot)
+  let pinnatifid = shape([50,100, 44,95, 48,90, 34,84, 44,78, 26,70, 41,63, 20,54, 38,47, 20,37,
+                          37,30, 26,20, 42,13, 38,6, 47,2, 50,0])
+  // a ray of a composite head: no width for the inner third, so it starts at the edge of the disc
+  // (daisy)
+  let ray = shape([50,100, 44,98, 40,92, 38,80, 38,60, 39,40, 42,20, 46,6, 50,0])
+  // an oblong bract, blunt at both ends (dandelion, bract-star)
+  let bract = shape([50,100, 42,94, 37,78, 36,50, 38,24, 44,7, 50,0])
+}
+
+group Flat(outline: shape) -> (leaf: path) {
+  return outline |> leaf(size: 1cm, thickness: 1) |> set_color(#5C803A)
+}
+
+let outlines = join(
+  join(Flat(linear), Flat(linear_revolute), Flat(lanceolate), Flat(acuminate)),
+  join(Flat(spathulate), Flat(ovate), Flat(cuspidate), Flat(oblong_crenate)),
+  join(Flat(flabellate), Flat(pinnatifid), Flat(ray), Flat(bract)),
+)
+
+// Every outline once, in a row from the base of a flat stem to its tip
+let row = stem(length: 60cm, thickness: 0.2cm, taper: 0)
+  |> rotate(axis: z, angle: 90deg)
+  |> set_color(#8A7A5A)
+  |> instance(
+    geometry: outlines,
+    amount: 12,
+    lowest_instance: 0.04,
+    highest_instance: 0.96,
+    rotation: 0,
+    size: 8,
+    pick: index,
+    index: alpha,
+  )
+
+output(to_geometry(row))

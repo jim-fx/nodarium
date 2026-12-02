@@ -109,6 +109,36 @@ Every template grows over the `time.t` setting and gives a different plant for e
 - **Per seed:** a `random_int` on the amounts, and a `random` with `once for the graph` on the `max` of a growth curve or of another random, for the height, the leaf size or the lean of the whole plant. `uniform` spreads plants evenly over the range, without it most of them look alike. Seeds differ clearly when one such random drives several traits together through curves of its own: in the dandelion one `habit` from 0 (a small lawn plant: short flat leaves, many short scapes that lean out, small heads) to 1 (a plant of the meadow: long ascending leaves that arch over, few tall scapes) sets the length, angle and arch of the leaves, the number, length, lean and thickness of the scapes, the size of the heads and the taproot. A second one sets how deep the leaves are lobed, two more how far the plant is in its flowering. Traits drawn one by one average out, the plants look alike.
 - **Small instances are dropped.** An instance scaled below about 1e-4 counts as collapsed. A leaf of `size 1` under an instance size of 0.01 is close to that and vanishes while it grows. Keep the leaf small and the instance size near 1.
 
+### Parts
+
+The patterns above recur in the templates, and a plant written from scratch tends to rebuild them and get them wrong. `packages/cli/parts` holds them as parts: each a Nodscript text with a group (or a few bindings) for one pattern, its purpose, the templates it comes from and what to change in its first lines, and a small plant below that uses it. `pnpm nodarium parts` lists them, `pnpm nodarium parts organ-age` prints one (the MCP tools `list_parts` and `get_part`). Copy the group into the plant and call it; a group sees nothing of the graph, everything comes in through its parameters, and `time`, `alpha` and `path.…` inside it are read where its outputs are read.
+
+| part            | what it makes                                                                     | from                                   |
+| --------------- | --------------------------------------------------------------------------------- | -------------------------------------- |
+| `habit`         | one `random` with `once` that sets counts, lengths, lean and sizes through curves | dandelion, devil's backbone, horsetail |
+| `organ-age`     | the age of an organ, read as size, opening, stage (for `pick` index) and spent    | dandelion, wild carrot, daisy          |
+| `scapes`        | flower stalks that come up one after another, lean out and curve up               | dandelion, daisy                       |
+| `shoots`        | leafy stems that come up one after another by their `growth`                      | horsetail, devil's backbone, knotweed  |
+| `stem-leaves`   | leaves that unfold behind the growing tip of a stem                               | sage, lavender, knotweed, sapling      |
+| `rosette`       | a spiral of leaves, one after another from the outside in, upright while young    | dandelion, plantain, agave, mullein    |
+| `disc-rays`     | a composite head: a domed disc, two rings of rays and bracts                      | daisy, dandelion                       |
+| `bract-star`    | a flat star of bracts around a dome of small heads                                | dandelion, daisy, horsetail            |
+| `umbel`         | a compound umbel of florets, from a tight bud to a flat top                       | wild carrot, yarrow                    |
+| `spike`         | a spike that flowers in a band from its base up                                   | plantain, lavender, mullein            |
+| `leaf-outlines` | the outlines of the templates by leaf type                                        | ten templates                          |
+| `leaf-arch`     | four variants of a leaf, curled, twisted and arched by their own amount           | plantain, agave, devil's backbone      |
+| `gradient`      | a colour from base to tip, a margin, a shade per seed                             | daisy, agave, devil's backbone         |
+| `droop`         | a `gravity` by the length of a path, stiff while young                            | maidenhair, sapling, fern              |
+| `roots`         | roots that spread around the crown and grow first                                 | plantain, daisy, dandelion             |
+
+Their pieces fit together: `organ-age` with `order: path.position` gives the age that `scapes` takes and the `open` and `size` of a head part on their tips. What the parts show that is easy to get wrong:
+
+- **A head sits on a point that goes on along its stem.** The `branch` at the tip has `angle: 90deg` (along the path), so an instance on it with `angle 0` lies flat and one with `angle 90deg` points up. A point with `angle 0` sticks out sideways, and the star or the rays on it stand on edge.
+- **A colour by age is a pick.** `set_color` colours a leaf before it is placed, without the path it ends on, so a `mix_color` by the age of a head gives every head the same colour. Join a fresh and a spent copy and let the `instance` pick by `index`, as `organ-age` and the dandelion do.
+- **One order for a scape and its head.** A `random` with `per_path` is drawn for the path that reads it, and the head on a scape is another path than the scape. `path.position` is the place of a scape among the scapes and of its head among the heads, so both read the same age.
+- **A head rides on a scape that grows by its length.** On a stem that grows by `growth`, a `branch` at its tip waits until the stem is full-grown. `scapes` grows by `length`, `shoots` by `growth`.
+- **An integer parameter takes no arithmetic.** A count that a group computes with is a `float` parameter, rounded where it goes in: `amount: round(bracts / 3)`.
+
 ### Frames
 
 Every template names its parts with frames (`frames` in [GRAPHS.md](./GRAPHS.md)), so a graph of a hundred nodes reads as a handful of parts. Frame the nodes by what they make, in the words this file uses for the plant: "Rosette", "Scapes", "Flower heads", "Roots". A helper (a `random`, `curve`, `alpha` or `math`) goes into the frame of the nodes it feeds; one that feeds several parts goes into "Growth and time" when it is a clock or a per-seed value. Three to seven frames are enough for a plant, two or three for a small graph, and a leaf group gets its own few (veins, margin, vein colour, blade). `to_geometry`, `join` and `output` at the end stay outside. The colour says what kind of part it is, the same in every template:

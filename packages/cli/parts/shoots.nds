@@ -1,0 +1,47 @@
+// shoots: leafy stems that come up one after another by their growth, so the leaves and branches on them stay where they are
+// from: horsetail and devils-backbone (a clock per stem, growth that rises past 1, a profile with
+// taper 0, origins apart, lean and spread), knotweed (the length rises from 0.7 to 1 while it grows)
+// change: amount, length, thickness, lean, radius and stagger; stem-leaves puts leaves on them that
+// unfold behind the tip; for a flower on the tip use scapes, a stem that grows by growth holds its
+// tip back until it is full-grown
+nodarium 19
+meta { title: "Part: shoots", unit: cm }
+settings { time.t: 1 }
+
+group Shoots(
+  amount: integer = 7 in 1..40,
+  // The length of a full-grown shoot, every shoot 0.8 to 1.2 of it
+  length: float = 40cm in 0..5m,
+  thickness: float = 0.5cm in 0..10cm,
+  // The lean of the most leaning shoot from upright
+  lean: float = 0.35 in 0..1.5,
+  // How far from the middle the shoots come up
+  radius: float = 4cm in 0..1m,
+  // How far the last shoot is behind the first, in time
+  stagger: float = 0.45 in 0..1,
+  color: color = #5A8C48,
+  base: color = #78705A,
+) -> (shoots: path) {
+  let clock = time * (1 + stagger) - random(0, stagger, uniform, per_path)
+
+  let shoots = stem(
+    vec3(random(-1, 1) * radius, 0.1cm, random(-1, 1) * radius),
+    amount: amount,
+    length: length * random(0.8, 1.2, uniform, per_path) * curve(clock, min: 0.7),
+    thickness: thickness
+      * curve([0,1, 0.5,0.86, 0.85,0.55, 1,0.1])
+      * curve([0,0.3, 0.6,0.9, 1,1], clock),
+    taper: 0,
+    // past 1 the path ages on, so what grows behind the tip finishes
+    growth: curve([0,0.02, 0.2,0.15, 0.5,0.45, 0.75,0.8, 1,1], clock, max: 1.5),
+  )
+    |> rotate(axis: x, angle: lean * random(0.15, 1, uniform, per_path))
+    |> rotate(axis: y, angle: 6.28rad, spread)
+    |> noise(scale: 12, strength: 0.006)
+    |> gravity(strength: 0.15, elasticity: 0.6)
+    |> set_color(mix_color(base, color, factor: curve([0,0, 0.25,1, 1,1])))
+
+  return shoots
+}
+
+output(to_geometry(Shoots()))

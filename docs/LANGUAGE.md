@@ -24,7 +24,7 @@ pnpm nodarium compile plant.nds --write plant.json   # the JSON graph of a text
 pnpm nodarium link plant.nds                   # a #source= link that opens the text in the app
 ```
 
-`fmt --check` exits with 1 for a text that isn't formatted. `pnpm nodarium nodes` writes every node as a call, with the types and defaults of its inputs in the syntax of the text, and `nodes stem` every input like the parameters of a group:
+`pnpm nodarium parts` lists the parts, small texts of the patterns of the templates with a group to copy into a plant, and `pnpm nodarium parts rosette` prints one (Parts in [PLANT_TEMPLATES.md](./PLANT_TEMPLATES.md#parts)). `fmt --check` exits with 1 for a text that isn't formatted. `pnpm nodarium nodes` writes every node as a call, with the types and defaults of its inputs in the syntax of the text, and `nodes stem` every input like the parameters of a group:
 
 ```
 stem(origin: vec3 = vec3(0, 0, 0), points: points, amount: integer = 1, length: float = 5m, thickness: float = 20cm, …) -> path

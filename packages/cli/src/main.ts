@@ -47,6 +47,7 @@ import {
 } from './graph-input';
 import { nodeJson, nodeListText, nodesText } from './node-text';
 import { nameWithType, type PartNames, withPartNames } from './part-names';
+import { findPart, partList, PARTS } from './parts';
 import {
   instancerLine,
   inUnit,
@@ -81,6 +82,8 @@ export const USAGE = `Usage: nodarium <command> [options]
       [--write file.json [--overwrite]]
   link <graph...> [--base url] prints a link that opens the graph in the app, #source= for a text
   docs [topic]                 the guides that come with the package, a list without a topic
+  parts [part...]              the parts: small texts of patterns from the templates, a list
+                               without a name, the text of every named part
   mcp                          starts an MCP server on stdio with these commands as tools
 
   <graph>        a template id (fern, porcini, ...), the path of a graph, of a
@@ -419,6 +422,23 @@ class Cli {
       throw new CliError(`there is no doc ${topic}, the topics are:\n${docList()}`);
     }
     this.print(this.options.json ? { topic, text } : text.trimEnd());
+  }
+
+  parts(ids: string[]) {
+    if (ids.length === 0) {
+      this.print(
+        this.options.json ? PARTS.map(({ text: _, ...part }) => part) : partList()
+      );
+      return;
+    }
+    const parts = ids.map((id) => {
+      const part = findPart(id);
+      if (!part) throw new CliError(`there is no part ${id}, the parts are:\n${partList()}`);
+      return part;
+    });
+    this.print(
+      this.options.json ? parts : parts.map((part) => part.text.trimEnd()).join('\n\n')
+    );
   }
 
   async check(targets: string[]) {
@@ -923,6 +943,9 @@ export async function main(args: string[]): Promise<number> {
         break;
       case 'docs':
         cli.docs(rest);
+        break;
+      case 'parts':
+        cli.parts(rest);
         break;
       case 'check':
       case 'run':

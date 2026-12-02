@@ -1,0 +1,54 @@
+// rosette: leaves on a spiral at the ground that come one after another from the outside in, stand up while young and lie down with age
+// from: dandelion and plantain (a spiral into instance_from_points, every leaf at its own time),
+// agave (a leaf stands up while it grows and lies down as it gets old), mullein, daisy
+// change: leaf, amount, length and the angles; stagger 0 lets all leaves come together; a join of
+// several leaves gives every leaf one of them
+nodarium 19
+meta { title: "Part: rosette", unit: cm }
+settings { time.t: 1 }
+
+group Rosette(
+  // The leaf, made at leaf(size: 1cm): it is then 1 m long at size 1
+  leaf: any,
+  amount: integer = 16 in 3..80,
+  // The length of the longest leaf, the innermost are half of it
+  length: float = 10cm in 0..1m,
+  // The angle of the oldest, outer leaves above the ground, and of the young inner ones
+  outer: float = 10deg in -30deg..90deg,
+  inner: float = 60deg in 0deg..90deg,
+  // How far the youngest leaf is behind the first, in time: 0 all at once
+  stagger: float = 0.7 in 0..1,
+  // How far the inner leaves sit above the outer ones
+  height: float = 0.8cm in 0..10cm,
+) -> (rosette: path) {
+  // alpha is the place of a leaf in the spiral, 0 the first and outermost
+  let age = curve(
+    [0,0, 0.15,0.3, 0.5,0.85, 0.8,1, 1,1],
+    time * (1 + stagger) - alpha * stagger - random(0, 0.3, uniform, per_instance),
+  )
+
+  let rosette = spiral(amount: amount, height: height)
+    |> instance_from_points(
+      geometry: leaf,
+      size: length
+        * curve([0,0.9, 0.3,1, 0.7,0.85, 1,0.5])
+        * random(0.85, 1.15, uniform, per_instance)
+        * age,
+      angle: lerp(
+        80deg,
+        curve([0,0, 0.5,0.2, 1,1], min: outer, max: inner),
+        curve([0,0, 0.5,0.4, 1,1], age),
+      )
+        + random(-6deg, 6deg, uniform, per_instance),
+    )
+
+  return rosette
+}
+
+let rosette = Rosette(
+  leaf: shape([50,100, 47,97, 46,85, 45,72, 43,56, 38,45, 34,34, 33,22, 35,11, 40,4, 50,0])
+    |> leaf(size: 1cm, thickness: 2, y_curve: 0.4rad, x_curve: 0.5rad)
+    |> set_color(mix_color(#466E30, #64863C, factor: curve())),
+)
+
+output(to_geometry(rosette))
