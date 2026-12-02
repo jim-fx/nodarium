@@ -38,6 +38,12 @@ export type Compiled = {
   sourceMap: Map<number, Span>;
   /** the name path of each node, which its id is made of */
   paths: Map<number, string>;
+  /**
+   * The text of the value of every input written in the call of a node, like `4cm` of
+   * `stem(length: 4cm)` or `random_int(1, 8)` of `amount: random_int(1, 8)`, and of the operands
+   * of `a * b`; not the value piped in with `|>`, nor the inputs left at their default
+   */
+  inputSpans: Map<number, Map<string, Span>>;
   /** no diagnostic is an error */
   ok: boolean;
 };
@@ -107,7 +113,7 @@ export function compileGraph(
   const diagnostics: Diagnostic[] = [];
   const program: Program = parse(text, diagnostics);
   const lowered = lower(program, [...definitions.values()], diagnostics);
-  const { sourceMap, paths } = lowered;
+  const { sourceMap, paths, inputSpans } = lowered;
   let graph = lowered.graph;
   // a text of an older version is that graph, the migrations turn it into one of today
   if ((graph.version ?? CURRENT_GRAPH_VERSION) < CURRENT_GRAPH_VERSION) {
@@ -142,6 +148,7 @@ export function compileGraph(
     diagnostics,
     sourceMap,
     paths,
+    inputSpans,
     ok: !diagnostics.some((d) => d.severity === 'error')
   };
 }
