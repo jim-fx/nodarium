@@ -273,7 +273,7 @@ The text has no ids. A node's id is a hash (FNV-1a) of its **name path**, betwee
 | `stems.length.range`  | `b - a` of a `lerp`; `.step` is `· t`, the result is `stems.length`            |
 | `x.offset`, `x.value` | `x - min` and the quotient of a `clamp`, `.range` is `max - min`               |
 
-So reordering lines or frames doesn't change the plant. Renaming a binding gives its nodes new ids, and with them new random values: `random` and the other nodes with a seed take theirs from the id of their node. `compileGraph()` gives the paths in `paths` and the span of the text of every node in `sourceMap`, the messages of `validateGraph` name a node by its path, `gravity (fronds)` instead of `gravity#606376753`.
+So reordering lines or frames doesn't change the plant. Renaming a binding gives its nodes new ids, and with them new random values: `random` and the other nodes with a seed take theirs from the id of their node. `compileGraph()` gives the paths in `paths`, the span of the text of every node in `sourceMap` and of every input written in its call in `inputSpans`, the messages of `validateGraph` name a node by its path, `gravity (fronds)` instead of `gravity#606376753`.
 
 ## Node names
 

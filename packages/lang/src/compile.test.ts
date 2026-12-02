@@ -441,6 +441,55 @@ describe('compileGraph', () => {
     });
   });
 
+  describe('input spans', () => {
+    function spans(text: string) {
+      const compiled = compileGraph(text, definitions);
+      const byPath = new Map<string, Record<string, string>>();
+      for (const [id, inputs] of compiled.inputSpans) {
+        byPath.set(
+          compiled.paths.get(id)!,
+          Object.fromEntries([...inputs].map(([key, s]) => [key, text.slice(s.start, s.end)]))
+        );
+      }
+      return byPath;
+    }
+
+    it('gives the text of every written input, positional ones by their input', () => {
+      const text = `let v = random(0.85, 1.2, uniform, once)
+let s = stem(amount: random_int(1, 8), length: 4cm * v) |> gravity(strength: 0.05)
+output(to_geometry(s))`;
+      const found = spans(text);
+      expect(found.get('v')).toEqual({
+        min: '0.85',
+        max: '1.2',
+        uniform: 'uniform',
+        once: 'once'
+      });
+      expect(found.get('s<')).toEqual({ amount: 'random_int(1, 8)', length: '4cm * v' });
+      expect(found.get('s<.amount')).toEqual({ min: '1', max: '8' });
+      expect(found.get('s<.length')).toEqual({ a: '4cm', b: 'v' });
+      expect(found.get('s')).toEqual({ strength: '0.05' });
+    });
+
+    it('leaves out the value piped in and the inputs at their default', () => {
+      const found = spans('let s = stem() |> noise(scale: 25)\noutput(to_geometry(s))');
+      expect(found.get('s<')).toBeUndefined();
+      expect(found.get('s')).toEqual({ scale: '25' });
+    });
+
+    it('lets a value be changed in place, the node keeps its id', () => {
+      const text = 'let s = stem(amount: random_int(1, 8))\noutput(to_geometry(s))';
+      const before = compileGraph(text, definitions);
+      const id = [...before.paths].find(([, path]) => path === 's.amount')![0];
+      const span = before.inputSpans.get(id)!.get('max')!;
+      const after = compileGraph(
+        text.slice(0, span.start) + '5' + text.slice(span.end),
+        definitions
+      );
+      expect(after.graph.nodes.find((node) => node.id === id)?.props).toEqual({ min: 1, max: 5 });
+    });
+  });
+
   describe('the version header', () => {
     it('migrates a text of an older version: angles before 14 were degrees', () => {
       const old = stem('', 'nodarium 13').graph;

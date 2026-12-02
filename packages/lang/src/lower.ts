@@ -209,6 +209,8 @@ export type Lowered = {
   sourceMap: Map<number, Span>;
   /** the name path of each node, which its id is made of */
   paths: Map<number, string>;
+  /** the text of the value of each input written in the call of a node or as an operand */
+  inputSpans: Map<number, Map<string, Span>>;
 };
 
 /** Turns a parsed program into a graph, every mistake becomes a diagnostic */
@@ -239,6 +241,7 @@ class Lowerer {
   private usedGroupIds = new Set<number>();
   private sourceMap = new Map<number, Span>();
   private paths = new Map<number, string>();
+  private inputSpans = new Map<number, Map<string, Span>>();
   private root = newScope();
   private scope = this.root;
   private groups = new Map<string, GroupState>();
@@ -316,7 +319,7 @@ class Lowerer {
     if (settings) graph.settings = settings;
     const frames = frameList(this.root);
     if (frames) graph.frames = frames;
-    return { graph, sourceMap: this.sourceMap, paths: this.paths };
+    return { graph, sourceMap: this.sourceMap, paths: this.paths, inputSpans: this.inputSpans };
   }
 
   literal(expr: Expr, { type, key, input }: { type: string; key: string; input: NodeInput }) {
@@ -981,6 +984,8 @@ class Lowerer {
     if (!definition) return this.error('unknown-node', `the catalog has no ${MATH}`, span);
     const node = this.addNode(MATH, path, span, frame);
     node.props!.op_type = OPS[op];
+    if (spans[0] !== span) this.inputSpan(node.id, 'a', spans[0]);
+    if (spans[1] !== span) this.inputSpan(node.id, 'b', spans[1]);
     this.assign(node, 'a', definition.inputs!.a, left, spans[0], true);
     this.assign(node, 'b', definition.inputs!.b, right, spans[1], true);
     return this.nodeVal(node, dim);
@@ -1298,6 +1303,10 @@ class Lowerer {
     let mixed = false;
     const unitInputs = UNIT_INPUTS[definition.id] ?? [];
     for (const [key, { value, span }] of assigned) {
+      // the piped value is the call before it in the chain, not text of this call
+      if (!piped || span !== piped.span) {
+        this.inputSpan(node.id, key, isExpr(value) ? value.span : span);
+      }
       const input = definition.inputs![key] ?? OLD_INPUT;
       const val = this.argument(node, key, input, value, `${path}.${key}`, frame);
       if (!val) continue;
@@ -1313,6 +1322,12 @@ class Lowerer {
       }
     }
     return mixed ? ERROR : this.nodeVal(node, dim, definition);
+  }
+
+  private inputSpan(id: number, key: string, span: Span) {
+    let spans = this.inputSpans.get(id);
+    if (!spans) this.inputSpans.set(id, spans = new Map());
+    spans.set(key, span);
   }
 
   /** Whether an expression is a value written on a node, not a node: a number, list or color */
