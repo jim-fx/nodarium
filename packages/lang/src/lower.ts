@@ -198,6 +198,20 @@ export function lower(
   return new Lowerer(definitions, diagnostics).program(program);
 }
 
+/**
+ * The value a literal gives an input of a node as the text writes it there: `10cm`, `45deg`,
+ * `golden`, `#C8D2C2`, `[0,0, 1,1]`, the name of an option or `true`. A literal that doesn't fit
+ * the input gives the diagnostic the text would, and no value.
+ */
+export function inputLiteral(
+  expr: Expr,
+  node: { type: string; key: string; input: NodeInput },
+  definitions: NodeDefinition[],
+  diagnostics: Diagnostic[]
+): unknown {
+  return new Lowerer(definitions, diagnostics).literal(expr, node);
+}
+
 class Lowerer {
   private usedIds = new Set<number>();
   private usedGroupIds = new Set<number>();
@@ -271,6 +285,24 @@ class Lowerer {
     const frames = frameList(this.root);
     if (frames) graph.frames = frames;
     return { graph, sourceMap: this.sourceMap, paths: this.paths };
+  }
+
+  literal(expr: Expr, { type, key, input }: { type: string; key: string; input: NodeInput }) {
+    const option = input.type === 'select' && expr.kind === 'name';
+    if (!option && !this.isPlainValue(expr)) {
+      this.error(
+        'wrong-type',
+        `${
+          shortName(type)
+        } ${key} takes a value like 10cm, 45deg, #58802E or [0,0, 1,1], not a node`,
+        expr.span
+      );
+      return undefined;
+    }
+    const node: SerializedNode = { id: 0, type: type as SerializedNode['type'], props: {} };
+    const value = this.argument(node, key, input, expr, key);
+    if (value) this.assign(node, key, input, value, expr.span, !!UNIT_INPUTS[type]?.includes(key));
+    return node.props![key];
   }
 
   // ---- groups

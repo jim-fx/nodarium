@@ -409,8 +409,8 @@ export function createServer(dir = nodesDir): McpServer {
         + '"front-side-top-below"), all at the same scale, or the views of a list like ["front"]. '
         + 'Stems are brown, leaves green, geometry in its colors. Answers with the image and '
         + 'JSON of what it shows: triangles, instances, leaf area in m² and the bounds in meters. '
-        + 'With "node" it draws what comes out of that node instead, paths as tubes and points as '
-        + 'dots. With "seeds" or "times" it draws a sheet: the graph once per seed and time, a row '
+        + 'With "node" it draws what comes out of that node instead, paths as tubes in the colors '
+        + 'of set_color (brown without one) and points as dots. With "seeds" or "times" it draws a sheet: the graph once per seed and time, a row '
         + 'per time and a column per seed, all at the same scale, each cell labelled "s<seed> '
         + 't<time>", and the JSON lists the cells with their seed, time, place and numbers.',
       inputSchema: {

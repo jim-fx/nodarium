@@ -1,4 +1,10 @@
-import { isPath, PATH_HEADER_SIZE, pathPointCount, splitNestedArray } from '@nodarium/utils';
+import {
+  isPath,
+  PATH_HEADER_SIZE,
+  pathPointCount,
+  readPathColors,
+  splitNestedArray
+} from '@nodarium/utils';
 import { GEOMETRY_FLAGS, RESULT_TAGS } from '../result/decode-result';
 
 export type Vec3 = [number, number, number];
@@ -19,13 +25,13 @@ function floats(data: Int32Array, offset: number, length: number) {
   return new Float32Array(data.buffer, data.byteOffset + offset * 4, length);
 }
 
-/** The mean sRGB color of the corners of a face, over `fallback` by their alpha */
+/** The mean sRGB color of the corners of a face or the ends of a segment, over `fallback` by their alpha */
 function blend(colors: Uint8Array | undefined, corners: number[], fallback: number[]) {
   if (!colors) return undefined;
   return [0, 1, 2].map((c) =>
     corners.reduce((sum, v) => {
       const alpha = colors[v * 4 + 3] / 255;
-      return sum + (colors[v * 4 + c] * alpha + fallback[c] * (1 - alpha)) / 3;
+      return sum + (colors[v * 4 + c] * alpha + fallback[c] * (1 - alpha)) / corners.length;
     }, 0)
   ) as Vec3;
 }
@@ -82,19 +88,21 @@ function addGeometry(part: Int32Array, triangles: Triangle[]) {
   return instanced ? instanceCount : 0;
 }
 
-type Segment = { a: Vec3; b: Vec3; ra: number; rb: number };
+type Segment = { a: Vec3; b: Vec3; ra: number; rb: number; color?: Vec3 };
 type Dot = { p: Vec3; r: number };
 
 function pathSegments(path: Int32Array, segments: Segment[]) {
   const f = floats(path, 0, path.length);
   const count = pathPointCount(path);
+  const colors = readPathColors(path);
   for (let i = 0; i + 1 < count; i++) {
     const o = PATH_HEADER_SIZE + i * 4;
     segments.push({
       a: [f[o], f[o + 1], f[o + 2]],
       b: [f[o + 4], f[o + 5], f[o + 6]],
       ra: f[o + 3],
-      rb: f[o + 7]
+      rb: f[o + 7],
+      color: blend(colors, [i, i + 1], STEM_COLOR)
     });
   }
 }
@@ -118,7 +126,7 @@ function perpendicular(d: Vec3): [Vec3, Vec3] {
   return [un, cross(d, un)];
 }
 
-function addTube({ a, b, ra, rb }: Segment, triangles: Triangle[]) {
+function addTube({ a, b, ra, rb, color }: Segment, triangles: Triangle[]) {
   const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const length = Math.hypot(...d);
   if (!(length > 0)) return;
@@ -136,8 +144,8 @@ function addTube({ a, b, ra, rb }: Segment, triangles: Triangle[]) {
   const ringA = ring(a, ra), ringB = ring(b, rb);
   for (let i = 0; i < TUBE_SIDES; i++) {
     const j = (i + 1) % TUBE_SIDES;
-    triangles.push({ a: ringA[i], b: ringB[i], c: ringB[j], instanced: false });
-    triangles.push({ a: ringA[i], b: ringB[j], c: ringA[j], instanced: false });
+    triangles.push({ a: ringA[i], b: ringB[i], c: ringB[j], instanced: false, color });
+    triangles.push({ a: ringA[i], b: ringB[j], c: ringA[j], instanced: false, color });
   }
 }
 

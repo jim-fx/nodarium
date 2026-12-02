@@ -42,6 +42,7 @@ import {
   namedSets,
   nodeOf,
   readGraphSource,
+  setValue,
   unreachableNodes
 } from './graph-input';
 import { nodeJson, nodeListText, nodesText } from './node-text';
@@ -341,6 +342,14 @@ class Cli {
         props = [...props, ...named.props];
       }
       if (props.length) reachedBefore = unreachableNodes(json, definitions);
+      props = props.map((prop) => ({
+        ...prop,
+        value: setValue(
+          json,
+          { ...prop, text: prop.text ?? this.sets.texts[prop.key!] },
+          definitions
+        )
+      }));
       const lines = applySets(json, props);
       for (const line of lines) {
         const named = namesOf(line, props);
