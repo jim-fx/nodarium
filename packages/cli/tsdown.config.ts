@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'tsdown';
 import { DOC_FILES } from './src/docs/files.ts';
 
@@ -32,6 +32,22 @@ export default defineConfig({
               + `export const DOC_TEXTS = ${JSON.stringify(texts)};`,
             moduleType: 'js'
           };
+        }
+      }
+    },
+    {
+      // the parts are texts beside src, `nodarium parts` and the MCP server give them
+      name: 'nodarium-parts',
+      load: {
+        filter: { id: /[\\/]src[\\/]parts[\\/]texts\.ts$/ },
+        handler() {
+          const texts = Object.fromEntries(
+            readdirSync('parts')
+              .filter((file) => file.endsWith('.nds'))
+              .sort()
+              .map((file) => [file.slice(0, -4), readFileSync(`parts/${file}`, 'utf8')])
+          );
+          return { code: `export const PART_TEXTS = ${JSON.stringify(texts)};`, moduleType: 'js' };
         }
       }
     }

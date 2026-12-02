@@ -1,0 +1,99 @@
+// disc-rays: a composite head, a domed disc with rays around it and green bracts below, that opens from a bud
+// from: daisy (disc sectors, two rings of rays at the golden angle, bracts), dandelion (rays by
+// the phase, face path)
+// change: rays, radius, the colours and the ray outline; open and size from organ-age; a ray
+// outline without width at its inner end starts the ray at the edge of the disc
+nodarium 19
+meta { title: "Part: disc and rays", unit: cm }
+
+group DiscRays(
+  // The paths the heads sit on, one head at the tip of each
+  plant: path,
+  // How many rays a head has, in two rings
+  rays: float = 34 in 5..120,
+  // The radius of the head, the disc is a third of it
+  radius: float = 1.2cm in 0..10cm,
+  // 0 a closed bud, 1 the rays spread flat
+  open: float = 1 in 0..1,
+  // The size of the whole head, for a bud that swells
+  size: float = 1 in 0..1,
+  ray_color: color = #F6F4EE,
+  disc_color: color = #F0AC18,
+  bract_color: color = #60823C,
+) -> (head: path) {
+  let point = plant |> branch(
+    length: 0.02cm,
+    thickness: 0.01,
+    lowest_branch: 1,
+    amount: 1,
+    angle: 90deg,
+    taper: 0,
+  )
+
+  // no width for the inner third: the ray starts at the edge of the disc
+  let ray = shape([50,100, 50,68, 44,64, 40,55, 39,35, 41,15, 45,4, 50,0])
+    |> leaf(size: 1cm, thickness: 2, y_curve: -0.12rad, x_curve: 0.3rad)
+    |> set_color(ray_color)
+
+  let head = point
+    |> instance(
+      geometry: shape([50,100, 43,97, 38,88, 36,70, 36,40, 38,15, 43,4, 50,0])
+        |> leaf(size: 1cm, thickness: 5, y_curve: 1rad, x_curve: 0.3rad)
+        |> set_color(mix_color(disc_color, #FCD632, factor: curve([0,0, 0.5,0.6, 1,1]))),
+      amount: 12,
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: 30deg,
+      size: radius * 38 * size,
+      angle: 50deg,
+      face: path,
+    )
+    |> instance(
+      geometry: ray,
+      amount: round(rays * 0.6),
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: golden,
+      size: radius * 100 * size * random(0.9, 1.1, uniform, per_instance),
+      angle: lerp(80deg, 3deg, open),
+      face: path,
+    )
+    |> instance(
+      geometry: ray,
+      amount: round(rays * 0.4),
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: golden,
+      size: radius * 88 * size * random(0.9, 1.1, uniform, per_instance),
+      angle: lerp(85deg, 12deg, open),
+      face: path,
+    )
+    |> instance(
+      geometry: shape([50,100, 38,96, 33,80, 32,50, 36,20, 44,4, 50,0])
+        |> leaf(size: 1cm, thickness: 6, x_curve: 0.4rad)
+        |> set_color(bract_color),
+      amount: 13,
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: tau / 13,
+      size: radius * 50 * size,
+      angle: lerp(88deg, -10deg, open),
+      face: path,
+    )
+
+  return head
+}
+
+// Five stems, the heads from a bud to wide open
+let stems = stem(amount: 5, length: 10cm, thickness: 0.12cm, taper: 0.1)
+  |> rotate(axis: x, angle: 25deg)
+  |> rotate(axis: y, angle: path.index * golden)
+  |> gravity(strength: -0.3)
+  |> set_color(#6A8C46)
+
+let heads = stems |> DiscRays(
+  open: curve([0,0, 0.5,0.6, 1,1], path.position),
+  size: curve([0,0.5, 0.5,0.9, 1,1], path.position),
+)
+
+output(to_geometry(heads))

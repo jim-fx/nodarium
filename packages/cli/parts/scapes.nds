@@ -1,0 +1,58 @@
+// scapes: leafless flower stalks that come up one after another, lean out and curve up so the head faces the sky
+// from: dandelion (scapes, the golden turn, gravity by lean), daisy (scapes), plantain
+// change: amount, length, lean and age; pass the age of organ-age so the head on the tip and its
+// scape agree, the tip of a scape is where a head part goes
+nodarium 19
+meta { title: "Part: scapes", unit: cm }
+settings { time.t: 1 }
+
+group Scapes(
+  amount: integer = 6 in 1..30,
+  // The length of a full-grown scape, every scape 0.8 to 1.2 of it
+  length: float = 20cm in 0..1m,
+  thickness: float = 0.2cm in 0..2cm,
+  // The lean of the most leaning scape from upright, the others lean less
+  lean: float = 0.6 in 0..1.5,
+  // The age of the scape: below 0 not there, 0 a short scape with a bud, 1 full-grown; the age of
+  // organ-age with order path.position
+  age: float = 1 in 0..1,
+  color: color = #6A8C46,
+  base: color = #8C5A4E,
+) -> (scapes: path) {
+  // read by rotate and gravity on the same scape, so a scape that leans far curves up more
+  let tilt = lean * random(0.25, 1, uniform, per_path)
+  let grown = curve([0,0, 0.02,0.12, 0.3,0.55, 0.7,0.9, 1,1], age + 0.02)
+
+  let scapes = stem(
+    amount: amount,
+    length: length * grown * random(0.8, 1.2, uniform, per_path),
+    thickness: thickness * curve([0,0.4, 0.4,0.85, 1,1], grown),
+    taper: 0.2,
+  )
+    |> rotate(axis: x, angle: tilt)
+    |> rotate(axis: y, angle: path.index * golden + random(0, tau, uniform, once))
+    |> noise(scale: 8, strength: 0.003)
+    |> gravity(strength: tilt * -0.65, elasticity: 0.25)
+    |> set_color(mix_color(base, color, factor: curve([0,0, 0.12,1, 1,1])))
+
+  return scapes
+}
+
+// Scapes at their own age, the last one just coming up
+let scapes = Scapes(amount: 7, length: 18cm, age: (time - 0.1) * 1.5 - path.position * 0.7)
+
+let heads = scapes
+  |> branch(length: 0.02cm, thickness: 0.01, lowest_branch: 1, amount: 1, angle: 90deg, taper: 0)
+  |> instance(
+    geometry: shape([50,100, 30,80, 26,40, 40,8, 50,0])
+      |> revolve(size: 0.01)
+      |> set_color(#D8B640),
+    amount: 1,
+    lowest_instance: 0,
+    highest_instance: 0,
+    size: 1.5,
+    angle: 90deg,
+    face: path,
+  )
+
+output(to_geometry(heads))

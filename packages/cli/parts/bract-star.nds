@@ -1,0 +1,107 @@
+// bract-star: a flat star of bracts in two rings around a dome of small heads, closed in the bud and flat when open
+// from: dandelion (the rings of bracts with face path, their angle by the phase), daisy (the
+// bracts and the disc on a point at the tip), horsetail (a ring of teeth)
+// change: bracts, length, the bract outline and colours; open, size and spent from organ-age;
+// the angles of the rings say how far the star opens
+nodarium 19
+meta { title: "Part: bract star", unit: cm }
+
+group BractStar(
+  // The paths the stars sit on, one star at the tip of each
+  plant: path,
+  // How many bracts the outer ring has, the inner ring a third of it
+  bracts: float = 9 in 3..30,
+  // The length of an outer bract
+  length: float = 2.5cm in 0..10cm,
+  // 0 closed around the heads like a bud, 1 a flat star
+  open: float = 1 in 0..1,
+  // The size of the whole star, for a bud that swells
+  size: float = 1 in 0..1,
+  // 0 fresh, 1 withered: the bracts and heads turn to the spent colours and droop
+  spent: float = 0 in 0..1,
+  // How many small heads sit in the middle, and how long each is
+  heads: integer = 7 in 0..30,
+  head_size: float = 0.8cm in 0..3cm,
+  color: color = #F2F0E6,
+  head_color: color = #C8B88A,
+  spent_color: color = #9C8C70,
+) -> (star: path) {
+  // The bracts sit on a point at the tip that goes on along the path, so angle 0 is flat
+  let point = plant |> branch(
+    length: 0.02cm,
+    thickness: 0.01,
+    lowest_branch: 1,
+    amount: 1,
+    angle: 90deg,
+    taper: 0,
+  )
+
+  let bract_leaf = shape([50,100, 42,94, 37,78, 36,50, 38,24, 44,7, 50,0])
+    |> leaf(size: 1cm, thickness: 5, x_resolution: 5, y_curve: -0.15rad, x_curve: 0.25rad)
+
+  // a leaf is coloured before it is placed: the spent one is a second leaf to pick
+  let bract = join(
+    bract_leaf |> set_color(mix_color(color, #FFFFFF, factor: curve([0,0, 0.6,0.4, 1,0.7]))),
+    bract_leaf |> set_color(mix_color(spent_color, #6E5E48, factor: curve())),
+  )
+
+  let head = shape([50,100, 34,92, 24,70, 22,45, 30,18, 42,4, 50,0]) |> revolve(size: 0.01)
+
+  let star = point
+    |> instance(
+      geometry: bract,
+      amount: round(bracts),
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: tau / bracts,
+      size: length * 100 * size * random(0.8, 1.15, uniform, per_instance),
+      angle: lerp(80deg, -4deg, open) - 30deg * spent + random(-4deg, 4deg, uniform, per_instance),
+      pick: index,
+      index: spent,
+      face: path,
+    )
+    |> instance(
+      geometry: bract,
+      amount: round(bracts / 3),
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: golden,
+      size: length * 70 * size * random(0.8, 1.15, uniform, per_instance),
+      angle: lerp(85deg, 14deg, open) - 30deg * spent,
+      pick: index,
+      index: spent,
+      face: path,
+    )
+    |> instance(
+      geometry: join(
+        head |> set_color(mix_color(head_color, #8A7A56, factor: curve([0,0, 0.6,0.2, 1,1]))),
+        head |> set_color(#6E5E48),
+      ),
+      amount: heads,
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: golden,
+      size: head_size * 100 * size,
+      angle: random(15deg, 75deg, uniform, per_instance),
+      pick: index,
+      index: spent,
+      face: path,
+    )
+
+  return star
+}
+
+// Six stems, the stars from a bud to wide open and the last one spent
+let stems = stem(amount: 6, length: 8cm, thickness: 0.15cm, taper: 0.2)
+  |> rotate(axis: x, angle: 20deg)
+  |> rotate(axis: y, angle: path.index * golden)
+  |> gravity(strength: -0.2)
+  |> set_color(#8E9A82)
+
+let stars = stems |> BractStar(
+  open: curve([0,0, 0.5,0.6, 1,1], path.position),
+  size: curve([0,0.4, 0.5,0.9, 1,1], path.position),
+  spent: curve([0,0, 0.9,0, 1,1], path.position),
+)
+
+output(to_geometry(stars))

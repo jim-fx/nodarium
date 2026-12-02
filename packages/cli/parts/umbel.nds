@@ -1,0 +1,59 @@
+// umbel: a compound umbel, rays that carry umbellets of florets, that opens from a tight bud to a flat top
+// from: wild-carrot (the open umbel and the bud: umbel with depth 2, three petals at every pedicel
+// tip), yarrow (umbel with layers on a corymb)
+// change: rays, length, top (0 a flat top, 1 a dome, below 0 a cup) and the florets; open and
+// size from organ-age; depth 1 for a simple umbel
+nodarium 19
+meta { title: "Part: umbel", unit: cm }
+settings { resolution.circle: 6, resolution.curve: 12 }
+
+group Umbel(
+  // The paths the umbels sit on, one at the tip of each
+  plant: path,
+  // How many rays an umbel has, and every umbellet as many pedicels
+  rays: integer = 24 in 3..60,
+  // The length of the outer rays
+  length: float = 4cm in 0..20cm,
+  // 0 a closed bud, 1 open
+  open: float = 1 in 0..1,
+  // Where the tips lie: 0 a flat top, 1 a dome, below 0 a cup
+  top: float = 0.3 in -1..1,
+  // The length of a petal of a floret
+  floret: float = 2mm in 0..1cm,
+  color: color = #F6F4EC,
+  ray_color: color = #8C9C68,
+) -> (umbel: path) {
+  let umbels = plant
+    |> umbel(
+      amount: rays,
+      length: length * lerp(0.4, 1, open),
+      length_variation: 0.08,
+      opening: lerp(22deg, 82deg, open),
+      shape: lerp(1, top, open),
+      thickness: 0.05cm,
+      depth: 2,
+      umbellet_scale: 0.19,
+    )
+    |> set_color(mix_color(ray_color, #D4D8BE, factor: curve()), depth: 2)
+    |> instance(
+      geometry: shape([50,100, 12,42, 50,0]) |> leaf(size: 1cm) |> set_color(color),
+      amount: 3,
+      lowest_instance: 1,
+      rotation: 120deg,
+      size: floret * 100 * lerp(0.6, 1, open),
+      angle: lerp(60deg, 15deg, open),
+    )
+
+  return umbels
+}
+
+// Four stems, the umbels from a bud to open
+let stems = stem(amount: 4, length: 25cm, thickness: 0.3cm, taper: 0.5)
+  |> rotate(axis: x, angle: 20deg)
+  |> rotate(axis: y, angle: path.index * golden)
+  |> gravity(strength: -0.2)
+  |> set_color(#648040)
+
+let umbels = stems |> Umbel(open: curve([0,0, 0.6,0.7, 1,1], path.position))
+
+output(to_geometry(umbels))

@@ -690,6 +690,20 @@ describe('nodarium', () => {
     expect(stderr.join()).toContain('there is no doc gardening');
   });
 
+  it('lists the parts and prints the text of the named ones', async () => {
+    const list = await run('parts');
+    expect(list.code).toBe(0);
+    expect(list.out).toMatch(/^organ-age: \S/m);
+
+    const two = await run('parts', 'organ-age', 'rosette');
+    expect(two.out).toMatch(/^\/\/ organ-age: [^]*group OrganAge\([^]*\n\n\/\/ rosette: /);
+    const [part] = JSON.parse((await run('parts', 'scapes', '--json')).out);
+    expect(part).toMatchObject({ id: 'scapes', from: expect.stringContaining('dandelion') });
+
+    expect((await run('parts', 'stemm')).code).toBe(1);
+    expect(stderr.join()).toContain('there is no part stemm');
+  });
+
   it('keeps frames through --print-graph, --write and a link, and checks them', async () => {
     const frames = [{ id: 1, label: 'Stem', color: 'brown', nodes: [1, 2] }];
     const graph = await file('framed.json', { ...handWritten, frames });

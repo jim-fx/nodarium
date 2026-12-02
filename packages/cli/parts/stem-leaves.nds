@@ -1,0 +1,66 @@
+// stem-leaves: leaves along a stem that unfold one after another behind its growing tip, smaller toward the top
+// from: sage, lavender, knotweed and sapling (path.age into the size, a random per leaf),
+// devils-backbone (a curve of alpha that makes the leaves smaller toward the tip)
+// change: leaf, amount, length, angle and rotation (golden for a spiral, 180deg for two ranks);
+// two of them with rotation 90deg, the second two steps lower, give decussate pairs (sage)
+nodarium 19
+meta { title: "Part: stem leaves", unit: cm }
+settings { time.t: 1 }
+
+group StemLeaves(
+  // The stems, best grown by their growth so path.age says how long ago the tip passed
+  plant: path,
+  // The leaf, made at leaf(size: 1cm)
+  leaf: any,
+  amount: integer = 12 in 1..100,
+  // The length of the lowest leaves on a stem 1 cm thick, the leaves follow its thickness
+  length: float = 5cm in 0..1m,
+  // How far a leaf stands out of the stem toward its tip
+  angle: float = 40deg in -90deg..90deg,
+  rotation: float = golden in 0deg..360deg,
+  // Where the first and the last leaf sit on a stem
+  lowest: float = 0.08 in 0..1,
+  highest: float = 0.95 in 0..1,
+) -> (leaves: path) {
+  // 0 at the tip, rising as the tip grows away; every leaf at its own time
+  let unfold = curve(
+    [0,0, 0.3,0.6, 0.65,1, 1,1],
+    path.age * 3 - random(0, 0.3, uniform, per_instance),
+  )
+
+  let leaves = plant |> instance(
+    geometry: leaf,
+    amount: amount,
+    lowest_instance: lowest,
+    highest_instance: highest,
+    rotation: rotation,
+    size: length
+      * 50
+      * curve([0,1, 0.6,0.85, 1,0.55])
+      * random(0.85, 1.15, uniform, per_instance)
+      * unfold,
+    angle: lerp(80deg, angle, unfold) + random(-8deg, 8deg, uniform, per_instance),
+  )
+
+  return leaves
+}
+
+let stems = stem(
+  amount: 3,
+  length: 30cm,
+  thickness: 0.4cm,
+  taper: 0.4,
+  growth: curve([0,0, 1,1], time * 1.2, max: 1.4),
+)
+  |> rotate(axis: x, angle: 20deg)
+  |> rotate(axis: y, angle: 6.28rad, spread)
+  |> set_color(#5A7E3A)
+
+let leaves = stems |> StemLeaves(
+  length: 10cm,
+  leaf: shape([50,100, 46,96, 39,88, 33,72, 33,50, 37,30, 43,12, 50,0])
+    |> leaf(size: 1cm, thickness: 2, y_curve: 0.6rad, x_curve: 0.4rad)
+    |> set_color(mix_color(#4A7A3A, #608C46, factor: curve())),
+)
+
+output(to_geometry(leaves))
