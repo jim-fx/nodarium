@@ -1,7 +1,7 @@
 {
   "$schema": "https://nodes.max-richter.dev/graph.schema.json",
   "id": 0,
-  "version": 19,
+  "version": 20,
   "settings": { "time.t": 1, "seed": 1, "resolution.circle": 64 },
   "meta": { "title": "Agave", "lastModified": "2026-10-21T13:00:00.703Z" },
   "groups": [],
@@ -195,12 +195,12 @@
       "position": [-370, -53.56],
       "type": "max/plantarium/leaf",
       "props": {
-        "size": 0.32,
         "y_curve": -0.18,
         "x_curve": 0.45,
         "thickness": 8.7,
         "x_resolution": 10,
-        "y_twist": 0
+        "y_twist": 0,
+        "size": 32
       }
     },
     {
@@ -211,16 +211,29 @@
       "exposed": ["angle"]
     },
     {
+      "id": 136,
+      "position": [-305, -2.09],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 137,
+      "position": [-330, -2.09],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 138, "position": [-355, -2.09], "type": "max/core/math", "props": { "op_type": 2 } },
+    {
       "id": 15,
       "position": [-110, -35.13],
       "type": "max/plantarium/leaf",
       "props": {
-        "size": 0.32,
         "y_curve": -0.12,
         "x_curve": 0.85,
         "thickness": 7.9,
         "x_resolution": 10,
-        "y_twist": 0
+        "y_twist": 0,
+        "size": 32
       }
     },
     {
@@ -229,6 +242,24 @@
       "type": "max/plantarium/instance_from_points",
       "props": {},
       "exposed": ["angle"]
+    },
+    {
+      "id": 139,
+      "position": [-75, -15.479999999999997],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 140,
+      "position": [-100, -15.479999999999997],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    {
+      "id": 141,
+      "position": [-125, -15.479999999999997],
+      "type": "max/core/math",
+      "props": { "op_type": 2 }
     },
     {
       "id": 18,
@@ -569,12 +600,12 @@
       "position": [-370, -28.56],
       "type": "max/plantarium/leaf",
       "props": {
-        "size": 0.32,
         "y_curve": 0.1,
         "x_curve": 0.4,
         "thickness": 8.7,
         "x_resolution": 10,
-        "y_twist": 0.06
+        "y_twist": 0.06,
+        "size": 32
       }
     },
     {
@@ -582,12 +613,12 @@
       "position": [-400, -28.44],
       "type": "max/plantarium/leaf",
       "props": {
-        "size": 0.32,
         "y_curve": -0.1,
         "x_curve": 0.5,
         "thickness": 8.7,
         "x_resolution": 10,
-        "y_twist": -0.05
+        "y_twist": -0.05,
+        "size": 32
       }
     },
     { "id": 101, "position": [-430, 16.56], "type": "max/core/alpha", "props": {} },
@@ -627,7 +658,7 @@
     [16, 0, 66, "input"],
     [66, 0, 10, "input"],
     [18, 0, 25, "a"],
-    [25, 0, 14, "size"],
+    [25, 0, 138, "b"],
     [22, 0, 23, "b"],
     [28, 0, 29, "factor"],
     [30, 0, 31, "value"],
@@ -676,7 +707,7 @@
     [78, 0, 79, "b"],
     [79, 0, 25, "b"],
     [74, 0, 75, "a"],
-    [75, 0, 16, "size"],
+    [75, 0, 141, "b"],
     [23, 0, 14, "angle"],
     [22, 0, 77, "b"],
     [77, 0, 16, "angle"],
@@ -724,6 +755,12 @@
     [107, 0, 106, "a"],
     [62, 0, 106, "b"],
     [106, 0, 105, "y"],
-    [105, 0, 11, "origin"]
+    [105, 0, 11, "origin"],
+    [136, 0, 137, "a"],
+    [137, 0, 138, "a"],
+    [138, 0, 14, "scale"],
+    [139, 0, 140, "a"],
+    [140, 0, 141, "a"],
+    [141, 0, 16, "scale"]
   ]
 }

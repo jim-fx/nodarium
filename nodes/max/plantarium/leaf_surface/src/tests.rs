@@ -84,7 +84,7 @@ fn run(veins: &[i32], smooth: f32, margin: &[i32], relief: f32) -> Vec<i32> {
 fn run_at(veins: &[i32], smooth: f32, margin: &[i32], relief: f32, resolution: i32) -> Vec<i32> {
     __nodarium_execute_inner(&[
         veins,
-        &[encode_float(1.0)],
+        &[encode_float(100.0)],
         &[encode_float(smooth)],
         margin,
         &[encode_float(relief)],
@@ -120,7 +120,7 @@ fn fan(angles: &[f32]) -> Vec<Vec<i32>> {
 fn run_colored(veins: &[i32], color: &[i32]) -> Vec<i32> {
     __nodarium_execute_inner(&[
         veins,
-        &[encode_float(1.0)],
+        &[encode_float(100.0)],
         &[encode_float(0.1)],
         &plain(0.0),
         &[encode_float(0.003)],
@@ -407,14 +407,14 @@ fn a_thin_lobe_keeps_its_tip_with_teeth() {
 
 #[test]
 fn the_leaf_is_placed_like_the_one_of_the_leaf_node() {
-    // the leaf node grows along -z from the origin, 100 long at size 1, and faces +y
+    // the leaf grows along -z from the origin, 100 times as long as its veins at scale 100, and faces +y
     let leaf = |turn: f32, start: Vec3, size: f32| {
         let along = Quat::from_rotation_y(turn) * Vec3::Z;
         let midrib = line(start, start + along, |t| 0.02 + 0.06 * (1.0 - t), 24);
         let veins = path(&midrib, PathLink::root(1, 0), 1);
         read(&__nodarium_execute_inner(&[
             &concat_arg_vecs(vec![veins]),
-            &[encode_float(size)],
+            &[encode_float(size * 100.0)],
             &[encode_float(0.0)],
             &plain(0.0),
             &[encode_float(0.0)],
@@ -583,7 +583,7 @@ fn variants_make_a_leaf_of_every_main_vein_and_the_veins_on_it() {
 #[test]
 fn one_variant_is_one_leaf_of_all_veins() {
     let veins = beech();
-    let leaf = run_variants(&veins, &plain(1.0), 1);
+    let leaf = run_variants(&veins, &plain(100.0), 1);
     assert!(is_geometry(&leaf));
     assert_eq!(leaf, run_at(&veins, 0.1, &plain(0.0), 0.003, 64));
 }

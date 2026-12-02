@@ -2337,7 +2337,7 @@ describe('version 19: one set_color, hyphae_to_mesh reads the colors of the poin
     );
     old.nodes[0].exposed = ['color', 'paths'];
     const migrated = migrateGraph(old);
-    expect(migrated.version).toBe(19);
+    expect(migrated.version).toBe(CURRENT_GRAPH_VERSION);
     expect(migrated.nodes[0]).toEqual({
       ...node(1, 'max/plantarium/set_color', { color: [240, 236, 228], depth: 10 }),
       exposed: ['color', 'plant']
@@ -2372,5 +2372,61 @@ describe('version 19: one set_color, hyphae_to_mesh reads the colors of the poin
     const migrated = migrateGraph(old);
     expect(migrated.nodes[0].props).toEqual({ color: [240, 236, 228], depth: 10 });
     expect(migrated.nodes[1].props).toEqual({ depth: 10 });
+  });
+});
+
+describe('version 20: organs have their real size, instances a scale', () => {
+  const v19 = (nodes: SerializedNode[], edges: Graph['edges'] = []): Graph => ({
+    ...graph(nodes, edges),
+    version: 19
+  });
+  const find = (g: Graph, id: number) => g.nodes.find((n) => n.id === id)!;
+  const into = (g: Graph, id: number, input: string) =>
+    g.edges.filter((e) => e[2] === id && e[3] === input).map((e) => find(g, e[0]));
+
+  it('makes the size of a leaf and a revolve meters and the one of leaf_surface a scale', () => {
+    const migrated = migrateGraph(v19(
+      [
+        node(1, 'max/plantarium/leaf', { size: 0.12 }),
+        node(2, 'max/plantarium/revolve'),
+        node(3, 'max/plantarium/leaf_surface', { size: 0.5 }),
+        node(4, 'max/core/random'),
+        node(5, 'max/plantarium/leaf')
+      ],
+      [[4, 0, 5, 'size']]
+    ));
+    expect(find(migrated, 1).props).toEqual({ size: 12 });
+    expect(find(migrated, 2).props).toEqual({ size: 100 });
+    expect(find(migrated, 3).props).toEqual({ scale: 50 });
+    const [times] = into(migrated, 5, 'size');
+    expect(times).toMatchObject({ type: 'max/core/math', props: { op_type: 2, b: 100 } });
+    expect(into(migrated, times.id, 'a').map((n) => n.id)).toEqual([4]);
+  });
+
+  it('gives an instance the scale of the thickness of its path plus 1 cm, times its size', () => {
+    const migrated = migrateGraph(v19(
+      [
+        node(1, 'max/plantarium/instance', { amount: 3 }),
+        node(2, 'max/plantarium/instance', { size: 0.6 }),
+        node(3, 'max/plantarium/instance_from_points'),
+        node(4, 'max/core/curve')
+      ],
+      [[4, 0, 3, 'size']]
+    ));
+    const scaleOf = (id: number) => {
+      const [scale] = into(migrated, id, 'scale');
+      expect(find(migrated, id).props?.size).toBeUndefined();
+      return scale;
+    };
+    const plus = scaleOf(1);
+    expect(plus.props).toEqual({ op_type: 0, b: 0.01 });
+    expect(into(migrated, plus.id, 'a')).toMatchObject([{
+      type: 'max/plantarium/path_info',
+      props: { info: 8 }
+    }]);
+    expect(scaleOf(2).props).toEqual({ op_type: 2, b: 0.6 });
+    const times = scaleOf(3);
+    expect(into(migrated, times.id, 'b').map((n) => n.id)).toEqual([4]);
+    expect(into(migrated, times.id, 'a')).toMatchObject([{ props: { op_type: 0, b: 0.01 } }]);
   });
 });

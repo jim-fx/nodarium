@@ -111,6 +111,45 @@ describe('compileGraph', () => {
     ]);
   });
 
+  it('gives a geometry its length and an instance a scale', () => {
+    const text = (args: string, version = '') =>
+      compile(`${version}let s = stem() |> instance(${args})\noutput(to_geometry(s))`);
+    const length = text('geometry: leaf(size: 3cm), scale: curve([0,1, 1,0.4])');
+    expect(length.messages).toEqual([]);
+    expect(nodeOf(length.graph, 'plantarium/leaf').props?.size).toBeCloseTo(0.03);
+
+    const plain = text('geometry: leaf(size: 0.035)');
+    expect(plain.ok).toBe(true);
+    expect(plain.messages).toEqual([
+      't:1:43: warning wrong-unit: leaf size is a length, 0.035 is read as 3.5cm; write the unit, like 3.5cm'
+    ]);
+    expect(text('geometry: leaf(), scale: 3cm').messages).toEqual([
+      't:1:46: error wrong-unit: instance scale is a factor of the geometry, not a length; give the geometry its length, like leaf(size: 3cm), and scale it here with a plain number'
+    ]);
+    expect(text('geometry: leaf(), size: 2').messages[0]).toMatch(
+      /^t:1:46: error unknown-input: instance has no input size, since graph version 20 it is scale/
+    );
+  });
+
+  it('reads the organ sizes of a text before version 20 as that version stored them', () => {
+    const old = compile(
+      'nodarium 19\nlet s = stem() |> instance(geometry: leaf(size: 1cm), size: 0.5)\n'
+        + 'output(to_geometry(s))'
+    );
+    expect(old.messages).toEqual([]);
+    expect(nodeOf(old.graph, 'plantarium/leaf').props?.size).toBeCloseTo(1);
+    const instance = nodeOf(old.graph, 'plantarium/instance');
+    expect(instance.props?.size).toBeUndefined();
+    const into = old.graph.edges.find((e) => e[2] === instance.id && e[3] === 'scale');
+    const times = old.graph.nodes.find((n) => n.id === into?.[0]);
+    expect(times).toMatchObject({ type: 'max/core/math', props: { op_type: 2, b: 0.5 } });
+    expect(old.graph.nodes.some((n) => n.type === 'max/plantarium/path_info')).toBe(true);
+    expect(
+      compile('nodarium 19\nlet s = stem() |> instance(geometry: leaf(), scale: 2)\noutput(s)')
+        .messages[0]
+    ).toMatch(/error unknown-input: in a text of version 19 instance has size, scale came with/);
+  });
+
   it('folds arithmetic of plain numbers and makes math nodes for the rest', () => {
     const { graph } = stem('length: 2 * pi / 4 * 1cm, thickness: time * 0.5 - 1mm');
     expect(nodeOf(graph, 'plantarium/stem').props).toEqual({ length: (2 * Math.PI / 4) * 0.01 });
@@ -222,10 +261,10 @@ describe('compileGraph', () => {
 
   it('writes the header, meta and settings into the graph', () => {
     const { graph } = compile(
-      'nodarium 19\nmeta { title: "Fern", unit: cm }\nsettings { time.t: 0.5 }\noutput(to_geometry(stem()))'
+      'nodarium 20\nmeta { title: "Fern", unit: cm }\nsettings { time.t: 0.5 }\noutput(to_geometry(stem()))'
     );
     expect(graph).toMatchObject({
-      version: 19,
+      version: 20,
       meta: { title: 'Fern', unit: 'cm' },
       settings: { 'time.t': 0.5 }
     });
@@ -463,9 +502,12 @@ describe('compileGraph', () => {
       (id) => {
         const text = printGraph(template(id), definitions).replace(/^nodarium \d+/, '');
         for (let version = 0; version < CURRENT_GRAPH_VERSION; version++) {
-          // before 14 an angle node with a unit is refused, the migration would scale it again
+          // before 14 an angle node with a unit is refused, the migration would scale it again,
+          // and before 20 an instance has a size instead of the scale the text of today writes
           const errors = compile(`nodarium ${version}${text}`).diagnostics.filter((d) =>
-            d.severity === 'error' && !(version < 14 && d.code === 'wrong-unit')
+            d.severity === 'error'
+            && !(version < 14 && d.code === 'wrong-unit')
+            && !(version < 20 && d.code === 'unknown-input' && d.suggestion === 'size')
           );
           expect(errors.map((d) => `${version}: ${d.message}`)).toEqual([]);
         }

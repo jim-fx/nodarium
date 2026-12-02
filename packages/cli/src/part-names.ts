@@ -37,7 +37,7 @@ function splitGroup(path: string) {
  * binding and its type, `stems: rotate`, with what it places when it has a `geometry` input,
  * `heads: instance of bract`, the binding of that geometry or its type; two alike in one pipe
  * are numbered from the start of the pipe, `heads: instance of bract 1`. A node in an input of
- * such a node follows it after a comma, `heads: instance of bract 1, size`. Nodes of a group
+ * such a node follows it after a comma, `heads: instance of bract 1, scale`. Nodes of a group
  * keep the name of the group in front, `petal/blade`.
  */
 export function partNames(graph: Graph, paths: Map<number, string>): PartNames {
@@ -133,12 +133,24 @@ export function partNames(graph: Graph, paths: Map<number, string>): PartNames {
       );
     }
   }
+  // the nodes the migration of a text of an older version added have no path, they are named by
+  // the node and input they go into: `path_info (leaves, scale, a)`
+  for (let added = true; added;) {
+    added = false;
+    for (const id of nodes.keys()) {
+      if (names.has(id)) continue;
+      const edge = edges.find((e) => e[0] === id && names.has(e[2]));
+      if (!edge) continue;
+      names.set(id, `${names.get(edge[2])}, ${edge[3]}`);
+      added = true;
+    }
+  }
   return { paths, names, roles, aliases };
 }
 
 /**
  * `instance (rosettes)` for a bound node, the name alone for a step of a pipe, which has its type,
- * `random (heads: instance of bract, size)` for a node in an input of one
+ * `random (heads: instance of bract, scale)` for a node in an input of one
  */
 export function nameWithType(type: string, name: string) {
   return /: [^,]+$/.test(name) ? name : `${type} (${name})`;

@@ -3,7 +3,7 @@
 // bracts and the disc on a point at the tip), horsetail (a ring of teeth)
 // change: bracts, length, the bract outline and colours; open, size and spent from organ-age;
 // the angles of the rings say how far the star opens
-nodarium 19
+nodarium 20
 meta { title: "Part: bract star", unit: cm }
 
 group BractStar(
@@ -37,7 +37,7 @@ group BractStar(
   )
 
   let bract_leaf = shape([50,100, 42,94, 37,78, 36,50, 38,24, 44,7, 50,0])
-    |> leaf(size: 1cm, thickness: 5, x_resolution: 5, y_curve: -0.15rad, x_curve: 0.25rad)
+    |> leaf(size: length, thickness: 5, x_resolution: 5, y_curve: -0.15rad, x_curve: 0.25rad)
 
   // a leaf is coloured before it is placed: the spent one is a second leaf to pick
   let bract = join(
@@ -45,7 +45,7 @@ group BractStar(
     bract_leaf |> set_color(mix_color(spent_color, #6E5E48, factor: curve())),
   )
 
-  let head = shape([50,100, 34,92, 24,70, 22,45, 30,18, 42,4, 50,0]) |> revolve(size: 0.01)
+  let head = shape([50,100, 34,92, 24,70, 22,45, 30,18, 42,4, 50,0]) |> revolve(size: head_size)
 
   let star = point
     |> instance(
@@ -54,7 +54,7 @@ group BractStar(
       lowest_instance: 0,
       highest_instance: 0,
       rotation: tau / bracts,
-      size: length * 100 * size * random(0.8, 1.15, uniform, per_instance),
+      scale: size * random(0.8, 1.15, uniform, per_instance),
       angle: lerp(80deg, -4deg, open) - 30deg * spent + random(-4deg, 4deg, uniform, per_instance),
       pick: index,
       index: spent,
@@ -66,7 +66,7 @@ group BractStar(
       lowest_instance: 0,
       highest_instance: 0,
       rotation: golden,
-      size: length * 70 * size * random(0.8, 1.15, uniform, per_instance),
+      scale: 0.7 * size * random(0.8, 1.15, uniform, per_instance),
       angle: lerp(85deg, 14deg, open) - 30deg * spent,
       pick: index,
       index: spent,
@@ -81,7 +81,7 @@ group BractStar(
       lowest_instance: 0,
       highest_instance: 0,
       rotation: golden,
-      size: head_size * 100 * size,
+      scale: size,
       angle: random(15deg, 75deg, uniform, per_instance),
       pick: index,
       index: spent,

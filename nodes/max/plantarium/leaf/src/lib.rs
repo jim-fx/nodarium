@@ -13,6 +13,9 @@ use nodarium_utils::{split_args, decode_float};
 
 nodarium_definition_file!("src/definition.json");
 
+/// The outline is 100 long, the leaf `size` long
+const OUTLINE_LENGTH: f32 = 100.0;
+
 fn calculate_y(x: f32) -> f32 {
     let term1 = (x * PI * 2.0).sin().abs();
     let term2 = (x * 2.0 * PI + (PI / 2.0)).sin() / 2.0;
@@ -266,7 +269,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     for (layer, (sheet_positions, sheet_normals)) in sheets.iter().enumerate() {
         for k in 0..position_amount {
             let v = layer * position_amount + k;
-            let s = size[k / width_resolution];
+            let s = size[k / width_resolution] / OUTLINE_LENGTH;
             let p = sheet_positions[k];
             write_vec(&mut out, offset + v * 3, [p[0] * s, p[1] * s, p[2] * s]);
             write_vec(&mut out, normals_offset + v * 3, sheet_normals[k]);

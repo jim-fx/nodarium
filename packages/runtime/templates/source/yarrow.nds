@@ -1,9 +1,9 @@
-nodarium 19
+nodarium 20
 meta { title: "Yarrow", unit: cm }
 settings { resolution.circle: 6, resolution.curve: 64, time.t: 1 }
 
 frame "Habit and time" blue {
-  let leaf_size = random(0.8, 1.25, uniform, once)
+  let leaf_scale = random(0.8, 1.25, uniform, once)
   let corymb_amount = random(0, 1, uniform, once)
   let corymb_length = curve(corymb_amount, min: 0.7, max: 1.4)
 }
@@ -63,7 +63,7 @@ frame "Leaves" green {
   let leaf_age = curve([0,1, 0.5,0.55, 1,0.28], max: 105)
     * curve([0,0, 0.12,0.7, 0.35,1, 1,1], path.age)
     * random(0.75, 1.2, uniform, per_instance)
-    * leaf_size
+    * leaf_scale
 
   let leaves = stems
     |> instance(
@@ -72,7 +72,7 @@ frame "Leaves" green {
       lowest_instance: 0.04,
       highest_instance: 0.5,
       rotation: 2.4rad,
-      size: leaf_age,
+      scale: leaf_age2,
       angle: 0.4363rad,
     )
     |> instance(
@@ -80,18 +80,19 @@ frame "Leaves" green {
       amount: random_int(11, 17),
       highest_instance: 0.97,
       rotation: 2.4rad,
-      size: leaf_age,
+      scale: leaf_age3,
       angle: 1.012291rad,
     )
 
+  let leaf_age4 = curve(
+    [0,0, 0.1,0.05, 0.4,1, 1,1],
+    time * 1.15 - random(0, 0.5, uniform, per_instance),
+  )
+    * random(0.901, 1.48, uniform, per_instance)
+    * leaf_scale
+
   let leaf_instances = spiral(amount: random_int(8, 13), rotation: 2.4rad)
-    |> instance_from_points(
-      geometry: leaf_to_geometrys,
-      size: curve([0,0, 0.1,0.05, 0.4,1, 1,1], time * 1.15 - random(0, 0.5, uniform, per_instance))
-        * random(0.901, 1.48, uniform, per_instance)
-        * leaf_size,
-      angle: 0.5236rad,
-    )
+    |> instance_from_points(geometry: leaf_to_geometrys, scale: leaf_age5, angle: 0.5236rad)
 }
 
 frame "Corymb" brown {
@@ -127,13 +128,16 @@ frame "Flower heads" violet {
     |> set_color(color: #708654)
 
   let flower_head_leaves = shape([50,100, 38,97, 22,86, 10,66, 8,44, 22,20, 50,0])
-    |> leaf(size: 1cm, x_curve: 0.05rad)
+    |> leaf(size: 100cm, x_curve: 0.05rad)
 
   let flower_head_age = curve([0,0, 0.55,0.1, 0.75,0.6, 0.92,1, 1,1], time)
+  let flower_head_age2 = 0.95 * flower_head_age
 
   let flower_head_leaves2 = shape([50,100, 30,70, 22,40, 34,12, 50,0])
-    |> leaf(size: 1cm)
+    |> leaf(size: 100cm)
     |> set_color(color: #E2C462)
+
+  let flower_head_age4 = 0.36 * flower_head_age
 
   let flower_head_instances = flower_head_stems
     |> umbel(
@@ -161,7 +165,7 @@ frame "Flower heads" violet {
       amount: 6,
       lowest_instance: 1,
       rotation: 1.0472rad,
-      size: 0.95 * flower_head_age,
+      scale: flower_head_age3,
       angle: 0.1745rad,
     )
     |> instance(
@@ -169,7 +173,7 @@ frame "Flower heads" violet {
       amount: 4,
       lowest_instance: 1,
       rotation: 1.5708rad,
-      size: 0.36 * flower_head_age,
+      scale: flower_head_age5,
       angle: 1.0472rad,
     )
 
@@ -190,7 +194,7 @@ frame "Flower heads" violet {
       amount: 5,
       lowest_instance: 1,
       rotation: 1.2566rad,
-      size: 0.6,
+      scale: flower_head_scale,
       angle: 1.0472rad,
     )
 
@@ -212,11 +216,16 @@ frame "Flower heads" violet {
       amount: 5,
       lowest_instance: 1,
       rotation: 1.2566rad,
-      size: 0.17,
+      scale: flower_head_scale2,
       angle: 1.0472rad,
     )
 
-  let flower_head_age2 = time * 1.5 - random(0, 0.6, uniform, per_instance)
+  let flower_head_age6 = time * 1.5 - random(0, 0.6, uniform, per_instance)
+
+  let flower_head_age7 = 120
+    * ((1.3 - path.depth * 0.15)
+      * curve([0,0.3, 0.25,0.4, 0.55,0.62, 0.85,1, 1,1], flower_head_age6)
+      * corymb_length)
 
   let flower_heads = corymb |> instance(
     geometry: join(
@@ -232,13 +241,18 @@ frame "Flower heads" violet {
     lowest_instance: 1,
     rotation: 0,
     depth: 2,
-    size: 120
-      * ((1.3 - path.depth * 0.15)
-        * curve([0,0.3, 0.25,0.4, 0.55,0.62, 0.85,1, 1,1], flower_head_age2)
-        * corymb_length),
+    scale: flower_head_age8,
     pick: index,
-    index: curve([0,1, 0.5,1, 0.72,0, 1,0], flower_head_age2),
+    index: curve([0,1, 0.5,1, 0.72,0, 1,0], flower_head_age6),
   )
 }
 
+let leaf_age2 = (path.thickness + 0.01) * leaf_age
+let leaf_age3 = (path.thickness + 0.01) * leaf_age
+let flower_head_age3 = (path.thickness + 0.01) * flower_head_age2
+let flower_head_age5 = (path.thickness + 0.01) * flower_head_age4
+let flower_head_scale = (path.thickness + 0.01) * 0.6
+let flower_head_scale2 = (path.thickness + 0.01) * 0.17
+let flower_head_age8 = (path.thickness + 0.01) * flower_head_age7
+let leaf_age5 = (path.thickness + 0.01) * leaf_age4
 output(to_geometry(join(flower_heads, leaf_instances)))

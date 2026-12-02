@@ -38,8 +38,6 @@ use veins::{groove, leaf_space, Segment, Vein};
 
 nodarium_definition_file!("src/definition.json");
 
-/// The leaf node is 100 units long at size 1.
-const LEAF_LENGTH: f32 = 100.0;
 
 const MAX_VARIANTS: i32 = 16;
 
@@ -257,7 +255,7 @@ fn leaves<'a>(paths: &[&'a [i32]], variants: usize) -> Vec<Vec<&'a [i32]>> {
 
 /// The blade of one leaf, `None` for veins that make none.
 fn leaf(ctx: &mut Ctx, args: &[&[i32]], paths: &[&[i32]], resolution: usize) -> Option<Vec<i32>> {
-    let size = ctx.float(args[1]);
+    let scale = ctx.float(args[1]);
     let smooth = ctx.float(args[2]).max(0.0);
     let relief = ctx.float(args[4]);
 
@@ -277,7 +275,7 @@ fn leaf(ctx: &mut Ctx, args: &[&[i32]], paths: &[&[i32]], resolution: usize) -> 
     let density = Density::new(field.cell);
     let outline = Outline::of(&field, &veins, &cuts, &density);
     let mesh = vein_mesh(&outline, &veins, &density);
-    let positions = lift(&mesh, &veins, relief, field.cell, LEAF_LENGTH * size);
+    let positions = lift(&mesh, &veins, relief, field.cell, scale);
     let geometry = encode(&positions, &mesh.faces);
     // an unconnected color, the blade keeps the viewer's material
     Some(match args.get(6).filter(|c| **c != [0, 1, 1, 1]) {

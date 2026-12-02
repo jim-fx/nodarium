@@ -1,10 +1,10 @@
-nodarium 19
+nodarium 20
 meta { unit: cm }
 settings { resolution.circle: 6, resolution.curve: 16, time.t: 1, seed: 1 }
 
 frame "Growth and time" blue {
   let shoot_age = time * 1.45 - random(0, 0.45, uniform, per_path)
-  let sheaths_and_whorl_age2 = path.age - random(0, 0.2, uniform)
+  let sheaths_and_whorl_age6 = path.age - random(0, 0.2, uniform)
 }
 
 frame "Shoots" brown {
@@ -43,13 +43,17 @@ frame "Shoots" brown {
 
 frame "Sheaths and whorls" green {
   let sheaths_and_whorl_bodies = shape([50,100, 12,97, 8,70, 4,30, 2,8, 30,2, 50,0])
-    |> revolve(size: 0.01)
+    |> revolve(size: 100cm)
     |> set_color(color: mix_color(#96A668, #34281E, factor: curve([0,0, 0.55,0.15, 0.85,1, 1,1])))
 
   let sheaths_and_whorl_age = curve([0,0, 0.3,1, 1,1], path.age)
+  let sheaths_and_whorl_age2 = 0.52 * sheaths_and_whorl_age
 
-  let sheaths_and_whorl_leaves = leaf(shape([50,100, 36,92, 38,55, 44,22, 50,0]))
+  let sheaths_and_whorl_leaves = shape([50,100, 36,92, 38,55, 44,22, 50,0])
+    |> leaf(size: 10000cm)
     |> set_color(color: mix_color(#60603E, #1E1814, factor: curve([0,0, 0.3,0.6, 0.6,1, 1,1])))
+
+  let sheaths_and_whorl_age4 = 0.0075 * sheaths_and_whorl_age
 
   let sheaths_and_whorls = shoots
     |> instance(
@@ -58,7 +62,7 @@ frame "Sheaths and whorls" green {
       lowest_instance: 0,
       highest_instance: 0,
       rotation: 0,
-      size: 0.52 * sheaths_and_whorl_age,
+      scale: sheaths_and_whorl_age3,
       angle: 1.5708rad,
     )
     |> instance(
@@ -66,7 +70,7 @@ frame "Sheaths and whorls" green {
       amount: 10,
       lowest_instance: 0,
       rotation: 0.6283rad,
-      size: 0.0075 * sheaths_and_whorl_age,
+      scale: sheaths_and_whorl_age5,
       angle: 1rad,
     )
     |> branch(
@@ -82,10 +86,12 @@ frame "Sheaths and whorls" green {
       rotation: 0.5759587rad,
       angle: 0.6rad,
       taper: 0.45,
-      growth: curve([0,0.02, 0.3,0.02, 0.55,0.4, 0.8,0.9, 1,1], sheaths_and_whorl_age2),
+      growth: curve([0,0.02, 0.3,0.02, 0.55,0.4, 0.8,0.9, 1,1], sheaths_and_whorl_age6),
     )
     |> gravity(strength: 0.12, elasticity: 0.5)
     |> set_color(color: #547438)
 }
 
+let sheaths_and_whorl_age3 = (path.thickness + 0.01) * sheaths_and_whorl_age2
+let sheaths_and_whorl_age5 = (path.thickness + 0.01) * sheaths_and_whorl_age4
 output(to_geometry(sheaths_and_whorls))

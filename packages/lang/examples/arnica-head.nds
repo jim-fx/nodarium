@@ -2,6 +2,8 @@
 // by hand. Same nodes and links as the printed version, so it can't be shorter there:
 // the three bract and the three ray variants differ in one or two numbers each, which
 // the compile-time functions of phase 6 would fold into one definition each.
+nodarium 19
+
 frame "Head" violet {
   let bract_green = mix_color(#5E7F3A, #5A3432, factor: curve([0,0, 0.72,0.05, 0.9,1, 1,1]))
   let bract_shape = shape([50,100, 41,90, 37,62, 38.5,35, 44,12, 50,0])

@@ -1,18 +1,16 @@
 // rosette: leaves on a spiral at the ground that come one after another from the outside in, stand up while young and lie down with age
 // from: dandelion and plantain (a spiral into instance_from_points, every leaf at its own time),
 // agave (a leaf stands up while it grows and lies down as it gets old), mullein, daisy
-// change: leaf, amount, length and the angles; stagger 0 lets all leaves come together; a join of
+// change: leaf (its length is that of the longest leaf), amount and the angles; stagger 0 lets all leaves come together; a join of
 // several leaves gives every leaf one of them
-nodarium 19
+nodarium 20
 meta { title: "Part: rosette", unit: cm }
 settings { time.t: 1 }
 
 group Rosette(
-  // The leaf, made at leaf(size: 1cm): it is then 1 m long at size 1
+  // The leaf, as long as the longest leaf; the innermost are half of it
   leaf: any,
   amount: integer = 16 in 3..80,
-  // The length of the longest leaf, the innermost are half of it
-  length: float = 10cm in 0..1m,
   // The angle of the oldest, outer leaves above the ground, and of the young inner ones
   outer: float = 10deg in -30deg..90deg,
   inner: float = 60deg in 0deg..90deg,
@@ -30,8 +28,7 @@ group Rosette(
   let rosette = spiral(amount: amount, height: height)
     |> instance_from_points(
       geometry: leaf,
-      size: length
-        * curve([0,0.9, 0.3,1, 0.7,0.85, 1,0.5])
+      scale: curve([0,0.9, 0.3,1, 0.7,0.85, 1,0.5])
         * random(0.85, 1.15, uniform, per_instance)
         * age,
       angle: lerp(
@@ -47,7 +44,7 @@ group Rosette(
 
 let rosette = Rosette(
   leaf: shape([50,100, 47,97, 46,85, 45,72, 43,56, 38,45, 34,34, 33,22, 35,11, 40,4, 50,0])
-    |> leaf(size: 1cm, thickness: 2, y_curve: 0.4rad, x_curve: 0.5rad)
+    |> leaf(size: 10cm, thickness: 2, y_curve: 0.4rad, x_curve: 0.5rad)
     |> set_color(mix_color(#466E30, #64863C, factor: curve())),
 )
 

@@ -3,7 +3,7 @@
 // tip), yarrow (umbel with layers on a corymb)
 // change: rays, length, top (0 a flat top, 1 a dome, below 0 a cup) and the florets; open and
 // size from organ-age; depth 1 for a simple umbel
-nodarium 19
+nodarium 20
 meta { title: "Part: umbel", unit: cm }
 settings { resolution.circle: 6, resolution.curve: 12 }
 
@@ -36,11 +36,11 @@ group Umbel(
     )
     |> set_color(mix_color(ray_color, #D4D8BE, factor: curve()), depth: 2)
     |> instance(
-      geometry: shape([50,100, 12,42, 50,0]) |> leaf(size: 1cm) |> set_color(color),
+      geometry: shape([50,100, 12,42, 50,0]) |> leaf(size: floret) |> set_color(color),
       amount: 3,
       lowest_instance: 1,
       rotation: 120deg,
-      size: floret * 100 * lerp(0.6, 1, open),
+      scale: lerp(0.6, 1, open),
       angle: lerp(60deg, 15deg, open),
     )
 

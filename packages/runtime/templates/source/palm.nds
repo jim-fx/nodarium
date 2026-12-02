@@ -1,4 +1,4 @@
-nodarium 19
+nodarium 20
 settings { time.t: 1, resolution.circle: 24, resolution.curve: 40 }
 
 frame "Growth and time" blue {
@@ -53,6 +53,8 @@ frame "Fruit" violet {
     |> rotate(axis: x, angle: 4.7124rad)
     |> set_color(color: mix_color(#707C2A, #96702E, factor: random(0, 1, uniform, per_path)))
 
+  let fruit_scale = random(30, 42)
+
   let fruit_instances = stem(amount: 4, length: random(75cm, 100cm), thickness: 3.5cm, taper: 0.6)
     |> rotate(axis: x, angle: 4.7124rad)
     |> set_color(color: #B09244)
@@ -61,8 +63,14 @@ frame "Fruit" violet {
       amount: 11,
       lowest_instance: 0.45,
       rotation: 2.4rad,
-      size: random(30, 42),
+      scale: fruit_scale2,
       angle: 0.3491rad,
+    )
+
+  let fruit_age = random(5, 7)
+    * curve(
+      [0,0, 0.6,0, 0.8,0.5, 0.95,1, 1,1],
+      time * 1.25 - random(0, 0.25, uniform, per_instance),
     )
 
   let fruit = trunk |> instance(
@@ -71,11 +79,7 @@ frame "Fruit" violet {
     lowest_instance: 0.9,
     highest_instance: 0.93,
     rotation: 2.4rad,
-    size: random(5, 7)
-      * curve(
-        [0,0, 0.6,0, 0.8,0.5, 0.95,1, 1,1],
-        time * 1.25 - random(0, 0.25, uniform, per_instance),
-      ),
+    scale: fruit_age2,
     angle: -0.9599rad,
   )
 }
@@ -85,7 +89,14 @@ frame "Fronds" green {
 
   let frond_leaves = shape([50,100, 47.5,95, 38.2,84.6, 36.2,70.1, 38.5,55, 38.9,40.5, 40.7,25.1,
                             43.8,12.1, 50,0])
-    |> leaf(size: 45cm, y_curve: 1rad, x_curve: -0.5rad)
+    |> leaf(size: 4500cm, y_curve: 1rad, x_curve: -0.5rad)
+
+  let frond_age3 = curve(
+    [0,0.28, 0.14,0.28, 0.3,0.52, 0.45,0.72, 0.6,0.85, 0.75,0.92, 0.9,0.855, 1,0.61],
+    max: 0.62,
+  )
+    * random(1.248145, 1.994739)
+    * curve([0,0, 0.25,0.2, 0.6,0.75, 0.85,1, 1,1], frond_age2)
 
   let fronds = fruit
     |> branch(
@@ -107,16 +118,14 @@ frame "Fronds" green {
       amount: 120,
       lowest_instance: 0.14,
       rotation: 3.14rad,
-      size: curve(
-        [0,0.28, 0.14,0.28, 0.3,0.52, 0.45,0.72, 0.6,0.85, 0.75,0.92, 0.9,0.855, 1,0.61],
-        max: 0.62,
-      )
-        * random(1.248145, 1.994739)
-        * curve([0,0, 0.25,0.2, 0.6,0.75, 0.85,1, 1,1], frond_age2),
+      scale: frond_age4,
       angle: 0.5236rad,
       pick: index,
       index: curve([0,0, 0.93,0, 0.941,0.4, 0.98,0.6, 1,1], path.parent_position),
     )
 }
 
+let fruit_scale2 = (path.thickness + 0.01) * fruit_scale
+let fruit_age2 = (path.thickness + 0.01) * fruit_age
+let frond_age4 = (path.thickness + 0.01) * frond_age3
 output(to_geometry(fronds))

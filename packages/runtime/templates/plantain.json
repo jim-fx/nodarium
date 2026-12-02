@@ -1,5 +1,5 @@
 {
-  "version": 19,
+  "version": 20,
   "meta": {
     "title": "Ribwort Plantain",
     "unit": "cm"
@@ -223,6 +223,19 @@
       "props": {},
       "position": [195, -339.62]
     },
+    {
+      "id": 326,
+      "position": [170, -314.62],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 327,
+      "position": [145, -314.62],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 328, "position": [120, -314.62], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 35,
       "type": "max/core/curve",
@@ -679,12 +692,7 @@
     {
       "id": 97,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.011,
-        "x_resolution": 5,
-        "x_curve": 0.3,
-        "y_curve": 0.25
-      },
+      "props": { "x_resolution": 5, "x_curve": 0.3, "y_curve": 0.25, "size": 1.1 },
       "position": [-15, -64.17]
     },
     {
@@ -702,12 +710,7 @@
     {
       "id": 99,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.011,
-        "x_resolution": 5,
-        "x_curve": 0.45,
-        "y_curve": 0.25
-      },
+      "props": { "x_resolution": 5, "x_curve": 0.45, "y_curve": 0.25, "size": 1.1 },
       "position": [-15, -31.17]
     },
     {
@@ -786,6 +789,19 @@
       },
       "position": [75, -11.21]
     },
+    {
+      "id": 320,
+      "position": [50, 13.79],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 321,
+      "position": [25, 13.79],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 322, "position": [0, 13.79], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 109,
       "type": "max/core/random",
@@ -1093,12 +1109,7 @@
     {
       "id": 204,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.92,
-        "x_resolution": 13,
-        "x_curve": 0.3,
-        "thickness": 0.5
-      },
+      "props": { "x_resolution": 13, "x_curve": 0.3, "thickness": 0.5, "size": 92 },
       "position": [15, -484.67]
     },
     {
@@ -1139,12 +1150,7 @@
     {
       "id": 207,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.92,
-        "x_resolution": 13,
-        "x_curve": 0.3,
-        "thickness": 0.5
-      },
+      "props": { "x_resolution": 13, "x_curve": 0.3, "thickness": 0.5, "size": 92 },
       "position": [15, -451.67]
     },
     {
@@ -1185,12 +1191,7 @@
     {
       "id": 210,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.92,
-        "x_resolution": 13,
-        "x_curve": 0.3,
-        "thickness": 0.5
-      },
+      "props": { "x_resolution": 13, "x_curve": 0.3, "thickness": 0.5, "size": 92 },
       "position": [15, -386.67]
     },
     {
@@ -1231,12 +1232,7 @@
     {
       "id": 213,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.92,
-        "x_resolution": 13,
-        "x_curve": 0.3,
-        "thickness": 0.5
-      },
+      "props": { "x_resolution": 13, "x_curve": 0.3, "thickness": 0.5, "size": 92 },
       "position": [15, -353.67]
     },
     {
@@ -1413,9 +1409,7 @@
     {
       "id": 314,
       "type": "max/plantarium/revolve",
-      "props": {
-        "size": 0.0035
-      },
+      "props": { "size": 0.35 },
       "position": [135, 77.46]
     },
     {
@@ -1459,6 +1453,24 @@
         "angle": 1.5708
       },
       "position": [195, 60.79]
+    },
+    {
+      "id": 323,
+      "position": [170, 85.78999999999999],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 324,
+      "position": [145, 85.78999999999999],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    {
+      "id": 325,
+      "position": [120, 85.78999999999999],
+      "type": "max/core/math",
+      "props": { "op_type": 2 }
     },
     {
       "id": 33,
@@ -1603,12 +1615,7 @@
       46,
       "b"
     ],
-    [
-      46,
-      0,
-      34,
-      "size"
-    ],
+    [46, 0, 328, "b"],
     [
       71,
       0,
@@ -2169,12 +2176,7 @@
       307,
       "b"
     ],
-    [
-      307,
-      0,
-      108,
-      "size"
-    ],
+    [307, 0, 322, "b"],
     [
       122,
       0,
@@ -2241,12 +2243,7 @@
       116,
       "geometry"
     ],
-    [
-      317,
-      0,
-      116,
-      "size"
-    ],
+    [317, 0, 325, "b"],
     [
       116,
       0,
@@ -2254,6 +2251,15 @@
       "b"
     ],
     [36, 0, 33, "amount"],
-    [33, 0, 34, "points"]
+    [33, 0, 34, "points"],
+    [320, 0, 321, "a"],
+    [321, 0, 322, "a"],
+    [322, 0, 108, "scale"],
+    [323, 0, 324, "a"],
+    [324, 0, 325, "a"],
+    [325, 0, 116, "scale"],
+    [326, 0, 327, "a"],
+    [327, 0, 328, "a"],
+    [328, 0, 34, "scale"]
   ]
 }

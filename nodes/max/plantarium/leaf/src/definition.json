@@ -1,7 +1,7 @@
 {
   "id": "max/plantarium/leaf",
   "meta": {
-    "description": "Draws a leaf from a shape, its outline mirrored at the midrib. It grows along -z from its base at the origin and faces up (+y), at size 1 it is 100 long, so instance scales it down by the thickness of the path."
+    "description": "Draws a leaf from a shape, its outline mirrored at the midrib. It grows along -z from its base at the origin and faces up (+y), and is size long."
   },
   "outputs": [
     "geometry"
@@ -28,8 +28,9 @@
     },
     "size": {
       "type": "float",
-      "description": "The scale of the leaf, at 1 it is 100 long. instance scales it again by the thickness of the path, leaves that go into instance take about 0.01 to 1. Read along the leaf, alpha goes from the base (0) to the tip (1).",
-      "value": 1,
+      "description": "How long the leaf is, from its base to its tip; instance places it at this length times its scale. Read along the leaf, alpha goes from the base (0) to the tip (1).",
+      "min": 0,
+      "value": 0.1,
       "unit": "m"
     },
     "thickness": {

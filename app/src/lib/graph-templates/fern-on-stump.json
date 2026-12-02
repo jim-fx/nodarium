@@ -1,6 +1,6 @@
 {
   "id": 451,
-  "version": 19,
+  "version": 20,
   "meta": {
     "title": "Fern on a stump",
     "unit": "cm"
@@ -96,16 +96,9 @@
     },
     {
       "id": 16,
-      "position": [
-        180,
-        81.1
-      ],
+      "position": [180, 81.1],
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.12,
-        "y_curve": 0.3,
-        "x_curve": 0.25
-      }
+      "props": { "y_curve": 0.3, "x_curve": 0.25, "size": 12 }
     },
     {
       "id": 17,
@@ -125,6 +118,19 @@
         "rotation"
       ]
     },
+    {
+      "id": 105,
+      "position": [245, 105],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 106,
+      "position": [220, 105],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 107, "position": [195, 105], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 24,
       "position": [
@@ -1118,12 +1124,7 @@
       80,
       "b"
     ],
-    [
-      80,
-      0,
-      17,
-      "size"
-    ],
+    [80, 0, 107, "b"],
     [
       81,
       0,
@@ -1235,6 +1236,9 @@
       "points"
     ],
     [73, 0, 26, "amount"],
-    [26, 0, 27, "points"]
+    [26, 0, 27, "points"],
+    [105, 0, 106, "a"],
+    [106, 0, 107, "a"],
+    [107, 0, 17, "scale"]
   ]
 }

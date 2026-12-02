@@ -24,6 +24,8 @@ pub enum PathField {
     /// How long ago the tip of the path grew past the spot a node works on: grown minus alpha.
     /// 0 where the tip is, below 0 where the path has not grown yet.
     Age,
+    /// How thick the path is where an instance sits, `Ctx::thickness`.
+    Thickness,
 }
 
 impl PathField {
@@ -38,6 +40,7 @@ impl PathField {
             5 => Self::Length,
             6 => Self::Grown,
             7 => Self::Age,
+            8 => Self::Thickness,
             _ => return None,
         })
     }
@@ -81,6 +84,7 @@ impl PathInfo {
             PathField::Length => self.length,
             PathField::Grown => self.grown,
             PathField::Age => self.grown - alpha,
+            PathField::Thickness => 0.0,
         }
     }
 }
@@ -102,6 +106,9 @@ pub struct Ctx {
     pub vein: f32,
     /// The path the node is working on. The `path_info` node reads it.
     pub path: PathInfo,
+    /// How thick the path is where the instance sits that `instance` or `instance_from_points` is
+    /// placing, 0 for every other node. The `path_info` node with thickness reads it.
+    pub thickness: f32,
     calls: i32,
     /// The path the random values are drawn for, set by `seed_path`
     path_id: i32,
@@ -208,6 +215,7 @@ impl Ctx {
             [[2], [1]] => self.across,
             [[2], [2]] => self.vein,
             [[2], ..] => self.alpha,
+            [[5], [8]] => self.thickness,
             [[5], [field]] => PathField::from_index(*field)
                 .map(|field| self.path.read(field, self.alpha))
                 .unwrap_or(0.0),

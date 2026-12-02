@@ -12,13 +12,13 @@
       "description": "The veins, for example a stem turned flat with rotate, and branch_from_points on the points of points_on_path. The paths without a parent among them start at the base of the leaf.",
       "external": true
     },
-    "size": {
+    "scale": {
       "type": "float",
-      "description": "At 1, a vein 1 m long makes a leaf as long as the one of the leaf node.",
+      "description": "The scale of the leaf: at 1 it is as large as its veins, a vein 3 cm long makes a leaf 3 cm long.",
       "min": 0,
-      "max": 4,
       "step": 0.05,
-      "value": 1
+      "value": 1,
+      "unit": "scale"
     },
     "smooth": {
       "type": "float",

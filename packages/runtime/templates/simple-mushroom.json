@@ -1,7 +1,7 @@
 {
   "$schema": "https://nodes.max-richter.dev/graph.schema.json",
   "id": 0,
-  "version": 19,
+  "version": 20,
   "meta": { "unit": "cm" },
   "settings": { "time.t": 1, "resolution.field": 128, "resolution.curve": 24 },
   "nodes": [

@@ -105,9 +105,9 @@ A graph written by hand is best written as text, in Nodscript ([docs/LANGUAGE.md
 import { compileGraph, formatDiagnostic } from '@nodarium/lang';
 import { createRuntime, listNodes } from '@nodarium/runtime/node';
 
-const text = `nodarium 19
+const text = `nodarium 20
 let stems = stem(length: 40cm, thickness: 1cm) |> gravity(strength: 0.3)
-output(to_geometry(stems |> instance(geometry: leaf(size: 10cm), amount: 8, size: 0.5)))
+output(to_geometry(stems |> instance(geometry: leaf(size: 5cm), amount: 8)))
 `;
 
 const definitions = new Map((await listNodes()).map((node) => [node.id, node]));

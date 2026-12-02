@@ -63,7 +63,8 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         for point in group {
             ctx.alpha = point.alpha;
             ctx.set_instance(point.index);
-            let size = (point.scale + 0.01) * ctx.float(args[3]);
+            ctx.thickness = point.scale;
+            let size = ctx.float(args[3]);
             let angle = ctx.float(args[4]);
             // the path has not grown up to this point yet, it reads its inputs like the others
             // so their random values stay
@@ -144,8 +145,8 @@ mod tests {
             assert!((matrix.w_axis.truncate() - point.position).length() < 1e-5);
             let out = -matrix.z_axis.truncate();
             assert!((out.normalize() - Vec3::X).length() < 1e-5);
-            // the size is the thickness of the path at the point times the size input
-            assert!((out.length() - 1.0).abs() < 1e-5);
+            // the scale is the scale input, whatever the thickness of the path
+            assert!((out.length() - 10.0).abs() < 1e-5);
         }
     }
 
@@ -327,7 +328,7 @@ mod tests {
                 .chunks_exact(16)
                 .map(|m| {
                     let out = -Mat4::from_cols_slice(m).z_axis.truncate();
-                    (out.length() / 0.1, (out.y / out.length()).asin())
+                    (out.length(), (out.y / out.length()).asin())
                 })
                 .collect()
         };
@@ -394,5 +395,34 @@ mod tests {
         assert!(counts.iter().all(|&c| c > 60), "{counts:?}");
         assert_ne!(counts, picked(300, 2), "another seed picks others");
         assert_eq!(counts, picked(300, 1));
+    }
+
+    #[test]
+    fn the_scale_is_the_same_on_any_thickness_and_path_info_reads_the_thickness() {
+        let plant = create_multiple_paths(1, 4, 1, 6);
+        let stem_id = path_link(split_args(&plant)[0]).id;
+        let point = |scale: f32, index: i32| Point {
+            position: Vec3::new(0.0, index as f32, 0.0),
+            direction: Vec3::X,
+            tangent: Vec3::Y,
+            scale,
+            parent_id: stem_id,
+            alpha: index as f32 / 2.0,
+            depth: 1,
+            index,
+        };
+        let points = encode_points(&[point(0.001, 0), point(0.5, 1), point(1.0, 2)]);
+        let lengths = |scale: &[i32]| -> Vec<f32> {
+            let zero = [encode_float(0.0)];
+            let result = __nodarium_execute_inner(&[&plant, &points, &triangle(), scale, &zero, &[0]]);
+            let mut instance_data = split_args(&result)[1].to_vec();
+            wrap_instance_data(&mut instance_data)
+                .instances
+                .chunks_exact(16)
+                .map(|m| Mat4::from_cols_slice(m).z_axis.truncate().length())
+                .collect()
+        };
+        assert_eq!(lengths(&[encode_float(0.5)]), [0.5, 0.5, 0.5]);
+        assert_eq!(lengths(&concat_args(vec![&[5], &[8]])), [0.001, 0.5, 1.0]);
     }
 }

@@ -3,7 +3,7 @@
 // lavender (florets angled up along the spike), mullein (the band that climbs the spike)
 // change: length, florets and the three floret bodies; open moves the band, 0 all buds and 1 all
 // spent; a short branch of pedicels before the florets makes a raceme (see the mullein)
-nodarium 19
+nodarium 20
 meta { title: "Part: spike", unit: cm }
 settings { resolution.circle: 8 }
 
@@ -28,14 +28,14 @@ group Spike(
     |> branch(length: length, thickness: 0.8, lowest_branch: 1, amount: 1, angle: 90deg, taper: 0.6)
     |> instance(
       geometry: join(
-        body |> revolve(size: 0.007) |> set_color(bud_color),
-        body |> revolve(size: 0.01) |> set_color(color),
-        body |> revolve(size: 0.006) |> set_color(spent_color),
+        body |> revolve(size: floret * 0.7) |> set_color(bud_color),
+        body |> revolve(size: floret) |> set_color(color),
+        body |> revolve(size: floret * 0.6) |> set_color(spent_color),
       ),
       amount: florets,
       lowest_instance: 0.02,
       rotation: golden,
-      size: floret * 100 * curve([0,0.7, 0.15,1, 0.85,1, 1,0.6]),
+      scale: curve([0,0.7, 0.15,1, 0.85,1, 1,0.6]),
       angle: 45deg,
       pick: index,
       // below 0 a bud, 0 to 0.35 open, above it spent: the band climbs with open

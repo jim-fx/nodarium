@@ -11,6 +11,7 @@ import { membraneSkirts } from './membrane-skirts';
 import { oneOutput } from './one-output';
 import { oneSetColor } from './one-set-color';
 import { oneSurfaceType } from './one-surface-type';
+import { organSizes } from './organ-sizes';
 import { outputMesh } from './output-mesh';
 import { radians } from './radians';
 import { setMeshColor } from './set-mesh-color';
@@ -24,6 +25,8 @@ export { ANGLE_INPUTS } from './radians';
 
 /** From this version on every angle is radians, before it the ANGLE_INPUTS took degrees or turns */
 export const RADIANS_VERSION = 14;
+/** From this version on the size of a leaf is a length and an instance has a scale */
+export const ORGAN_SIZES_VERSION = 20;
 
 const log = createLogger('graph-migrations');
 
@@ -187,6 +190,12 @@ export const MIGRATIONS: Migration[] = [
     description:
       "Myzel's set_color is gone, hyphae_to_mesh reads the colors of the points that the set_color of Plantarium writes: it takes the place of the Myzel one, its paths input is called plant and its depth colors every level",
     migrate: oneSetColor
+  },
+  {
+    version: ORGAN_SIZES_VERSION,
+    description:
+      'the size of leaf and revolve is their length in meters, no longer 100 long at size 1, and leaf_surface has a scale, 1 as large as its veins; instance and instance_from_points have a scale instead of a size, a plain factor: path_info with thickness gives the scaling by the thickness of the path plus 1 cm they did before',
+    migrate: organSizes
   }
 ];
 

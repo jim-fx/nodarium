@@ -35,11 +35,11 @@ stem(origin: vec3 = vec3(0, 0, 0), points: points, amount: integer = 1, length: 
 ## A plant
 
 ```nds
-nodarium 19
+nodarium 20
 settings { resolution.curve: 16 }
 
 let stems = stem(length: 40cm, thickness: 1cm) |> gravity(strength: 0.3)
-let leaves = stems |> instance(geometry: leaf(size: 10cm), amount: 8, size: 0.5)
+let leaves = stems |> instance(geometry: leaf(size: 5cm), amount: 8)
 
 output(to_geometry(leaves))
 ```
@@ -47,7 +47,7 @@ output(to_geometry(leaves))
 This is the plant of [GRAPHS.md](./GRAPHS.md), 6 nodes and 5 edges, without one id. A plant with frames and value nodes:
 
 ```nds
-nodarium 19
+nodarium 20
 meta { title: "Small plant", unit: cm }
 settings { time.t: 1, resolution.curve: 24 }
 
@@ -68,7 +68,7 @@ frame "Leaves" green {
     geometry: leaf(size: 6cm, y_curve: 40deg)
       |> set_color(mix_color(#324E26, #64863C, factor: alpha)),
     amount: random_int(8, 14),
-    size: curve([0,0.4, 1,1]),
+    scale: curve([0,0.4, 1,1]),
     angle: curve(min: 20deg, max: 60deg),
   )
 }
@@ -78,7 +78,7 @@ output(to_geometry(leaves))
 
 ## The file
 
-- `nodarium 19` on the first line: the version of the graph format the text is written for. A text of an older version is migrated, see "Older versions". Without the line, the text is written for the current version; the commands then know it as text only by its `.nds` extension, not on stdin. `//` comment lines may stand before it.
+- `nodarium 20` on the first line: the version of the graph format the text is written for. A text of an older version is migrated, see "Older versions". Without the line, the text is written for the current version; the commands then know it as text only by its `.nds` extension, not on stdin. `//` comment lines may stand before it.
 - `meta { title: "Daisy", unit: cm }`: the `meta` of the graph. A value is a word or a text in quotes.
 - `settings { time.t: 1, resolution.curve: 40 }`: the `settings` of the graph. A value is a number, `true`, `false` or a text in quotes. A value written with a unit is stored in meters or radians like any other.
 - Then the statements, in any order: `let` bindings, `frame` blocks, `group` definitions and statements without a name, like `output(…)`. A binding can be used before the line that makes it, but a cycle is an error.
@@ -102,7 +102,7 @@ A call is a node. Its name is the last part of the node's id (`stem` for `max/pl
 Arguments are named after the inputs of the node, or positional in the order of the node's inputs. Named arguments may follow positional ones. An input that is left out keeps its default. A node given positionally skips the inputs that take only a value written on the node, like the points of a `curve`: `curve(time, max: 2)` reads `time`, `curve([0,0, 1,1], time)` has both. An input that the editor hides is written like any other.
 
 ```nds
-nodarium 19
+nodarium 20
 
 let crown = spiral(amount: random_int(17, 27), height: 5.44cm)
 let fronds = branch_from_points(points: crown, length: 30cm, taper: 0.6)
@@ -121,7 +121,7 @@ A statement without a name is a node too, usually the one `output` at the end: `
 `a |> f(…)` passes `a` to the **main input** of `f`: the first input of `f` that takes the type of `a`, leaving out the inputs that take only a value written on the node. `spiral(…) |> branch_from_points()` goes into `points`, because the first input, `plant`, takes a path. A chain of nodes that change paths reads from top to bottom:
 
 ```nds
-nodarium 19
+nodarium 20
 
 let fronds = spiral(amount: 22)
   |> branch_from_points(length: 40cm)
@@ -166,6 +166,19 @@ A unit goes through the value nodes and the arithmetic to the input:
 
 A value with a unit on an input of another unit is an error, and so is one on an input without a unit, like `strength`: write the plain number there. A node or a list that mixes lengths and angles is an error. Inside a group a parameter has no unit, see "Groups".
 
+An organ has its real size: the `size` of `leaf` and `revolve` is their length, `leaf(size: 3cm)` is a leaf 3 cm long. `instance` and `instance_from_points` only scale what they place, by their `scale` (and `leaf_surface` its veins by its `scale`), which has the unit `scale`: a plain factor, 1 the geometry as it is. A length on a scale is an error, and a plain number on the size of a leaf or revolve a warning, as it is read as meters: `leaf(size: 0.035)` is a leaf of 3.5 cm. A curve of `alpha` on the scale makes the instances smaller toward the tip of the path, and `path.thickness + 0.01` scales them by the thickness of the path where they sit, as instances did before version 20:
+
+```nds
+nodarium 20
+
+let stems = stem(length: 20cm, thickness: 3mm)
+let leaves = stems |> instance(geometry: leaf(size: 3.5cm), amount: 6, scale: curve([0,1, 1,0.4]))
+
+output(to_geometry(leaves))
+```
+
+`run` prints how long the instances came out: from 2.5 cm halfway up the stem, where the instances start, to 1.4 cm at the tip.
+
 ## Expressions
 
 The value nodes of [CORE.md](./CORE.md) are written as expressions:
@@ -187,13 +200,13 @@ The value nodes of [CORE.md](./CORE.md) are written as expressions:
 `*` and `/` bind stronger than `+` and `-`, an operator binds to the left (`a - b - c` is `(a - b) - c`), brackets group. `-a` of a node is `0 - a`. The fields of `path` are those of `path_info`: `position`, `index`, `count`, `depth`, `parent_position`, `length`, `grown` and `age`. Every `time`, `alpha` and `path.…` is a node of its own; a copy builds the same.
 
 ```nds
-nodarium 19
+nodarium 20
 
 let stems = stem(amount: 5, length: 30cm)
   |> rotate(angle: (curve([0,0, 1,1], min: 40, max: 80) + random(-8, 8)) * 1deg)
 let leaves = stems |> instance(
   geometry: leaf(size: 6cm),
-  size: curve([0,0.6, 0.5,1, 1,0.2], max: 1.5) * random(0.34, 0.56),
+  scale: curve([0,0.6, 0.5,1, 1,0.2], max: 1.5) * random(0.34, 0.56),
 )
 
 output(to_geometry(leaves))
@@ -206,7 +219,7 @@ output(to_geometry(leaves))
 ## Frames
 
 ```nds
-nodarium 19
+nodarium 20
 
 frame "Leaflets" green {
   let leaflet = leaf(shape([50,100, 45,94, 43,84, 50,0]), size: 12cm)
@@ -220,7 +233,7 @@ Every node a statement in the block makes belongs to the frame, also the nodes w
 ## Groups
 
 ```nds
-nodarium 19
+nodarium 20
 
 group Stipe(
   // 0 = not come up yet, about 0.3 = a domed button, 1 = an old funnel
@@ -347,6 +360,7 @@ Compiling a printed graph builds the same: `fingerprint()` of `@nodarium/lang` h
 - **Defaults.** A text leaves defaults out, and `print` writes none. When a node changes the default of an input, every text that left it out builds something else. A JSON graph that leaves the prop out has the same problem.
 - **Short names.** A node is called by the last part of its id. A new node of another collection with the same name makes an older text ambiguous: it stops compiling with `ambiguous-node` and the names to write instead, `plantarium.join` or `myzel.join`.
 - **Bare numbers are meters.** `length: 12` is twelve meters and `angle: 45` is 45 radians, not degrees. The compiler can't tell a forgotten unit, `validateGraph` warns only about a value far outside the range of the input. Write the unit on every length and angle: `12cm`, `45deg`.
+- **Organs have their real size.** Before version 20 the `size` of a `leaf` was a scale, 1 for 100 long, and an `instance` scaled it again by the thickness of the path plus 1 cm; a text of an older version is read that way and migrated, its `instance(size: …)` becomes a `scale` of `(path.thickness + 0.01) × size`. In a text of today `instance(size: …)` is an error that names `scale`.
 - **Renaming changes the seed.** Random values follow the ids, and the ids follow the names. Renaming a binding or moving a node into the arguments of another gives other random values.
 
 ## Text or JSON for a model

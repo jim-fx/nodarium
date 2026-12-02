@@ -301,7 +301,7 @@ export function summarizeData(data: Int32Array): DataSummary {
 
 /** The values the nodes read from an output of value type, by the edge they came through */
 export type ProbedReads = {
-  /** the node and input the edge goes into, like `instance#45 size` */
+  /** the node and input the edge goes into, like `instance#45 scale` */
   into: string;
   /** the node that read the values, when it isn't the one the edge goes into */
   readIn?: string;

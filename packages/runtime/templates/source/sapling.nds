@@ -1,4 +1,4 @@
-nodarium 19
+nodarium 20
 settings { time.t: 1, resolution.circle: 24, resolution.curve: 32, resolution.leaf: 40 }
 
 group BirchLeaf(
@@ -49,7 +49,7 @@ group BirchLeaf(
   frame "Blade" green {
     let blade = veins2
       |> leaf_surface(
-        size: size,
+        scale: blade_scale,
         margin: blade_margin,
         relief: 0.006,
         color: blade_color,
@@ -59,6 +59,7 @@ group BirchLeaf(
       |> deform(amount: -0.3142rad)
   }
 
+  let blade_scale = size * 100
   return blade
 }
 
@@ -136,6 +137,7 @@ frame "Branches" brown {
 
 frame "Leaves" green {
   let leaf_color = mix_color(#4C7030, #5C7832, factor: random(0, 1, uniform, once))
+  let leaf_age2 = 0.288347 * curve([0,0, 0.15,0, 0.4,0.35, 0.75,0.9, 1,1], leaf_age)
 
   let leaves = branches |> instance(
     geometry: BirchLeaf(
@@ -148,9 +150,10 @@ frame "Leaves" green {
     amount: random_int(12, 18),
     lowest_instance: 0.06,
     rotation: 2.4rad,
-    size: 0.288347 * curve([0,0, 0.15,0, 0.4,0.35, 0.75,0.9, 1,1], leaf_age),
+    scale: leaf_age3,
     angle: 0.75rad,
   )
 }
 
+let leaf_age3 = (path.thickness + 0.01) * leaf_age2
 output(to_geometry(leaves))

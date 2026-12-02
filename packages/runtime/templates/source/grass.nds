@@ -1,4 +1,4 @@
-nodarium 19
+nodarium 20
 meta { unit: cm }
 settings { resolution.circle: 24, resolution.curve: 32, time.t: 1 }
 
@@ -31,7 +31,7 @@ frame "Flowering stems" brown {
 
 frame "Plumes" violet {
   let plume_leaves = shape([50,100, 48,85, 47,60, 47.5,30, 49,10, 50,0])
-    |> leaf(size: 15cm, y_curve: -0.6rad)
+    |> leaf(size: 1500cm, y_curve: -0.6rad)
     |> set_color(
       color: mix_color(
         #C8BAA0,
@@ -40,13 +40,15 @@ frame "Plumes" violet {
       ),
     )
 
+  let plume_age2 = curve([0,0.49, 0.82,0.49, 0.86,0.77, 0.95,0.93, 1,0.52], max: 0.217119)
+    * curve([0,0, 0.55,0, 0.7,0.3, 0.88,0.85, 1,1], plume_age)
+
   let plumes = flowering_stems |> instance(
     geometry: plume_leaves,
     amount: 140,
     lowest_instance: 0.82,
     rotation: 2.4rad,
-    size: curve([0,0.49, 0.82,0.49, 0.86,0.77, 0.95,0.93, 1,0.52], max: 0.217119)
-      * curve([0,0, 0.55,0, 0.7,0.3, 0.88,0.85, 1,1], plume_age),
+    scale: plume_age3,
     angle: 0.5236rad,
   )
 }
@@ -58,12 +60,15 @@ frame "Leaf blades" green {
                                  49.853,5, 50,0])
 
   let leaf_blade_leaves = leaf_blade_shapes
-    |> leaf(y_curve: 0.9rad * leaf_blade_age)
+    |> leaf(size: 10000cm, y_curve: 0.9rad * leaf_blade_age)
     |> set_color(color: mix_color(#56843A, #B2A06C, factor: curve([0,0, 0.8,0.1, 1,1])))
 
   let leaf_blade_leaves2 = leaf_blade_shapes
-    |> leaf(y_curve: 1.4rad * leaf_blade_age)
+    |> leaf(size: 10000cm, y_curve: 1.4rad * leaf_blade_age)
     |> set_color(color: mix_color(#688C42, #B2A06C, factor: curve([0,0, 0.7,0.15, 1,1])))
+
+  let leaf_blade_age2 = random(0.302359, 0.463618)
+    * curve([0,0.06, 0.2,0.32, 0.45,0.78, 0.65,0.95, 0.8,1, 1,1], plume_age)
 
   let leaf_blades = plumes |> instance(
     geometry: join(leaf_blade_leaves, leaf_blade_leaves2),
@@ -71,10 +76,11 @@ frame "Leaf blades" green {
     lowest_instance: 0,
     highest_instance: 0.04,
     rotation: 2.4rad,
-    size: random(0.302359, 0.463618)
-      * curve([0,0.06, 0.2,0.32, 0.45,0.78, 0.65,0.95, 0.8,1, 1,1], plume_age),
+    scale: leaf_blade_age3,
     angle: curve([0,1, 0.45,0.35, 0.8,0, 1,0], plume_age, min: random(62, 72), max: 86) * 1deg,
   )
 }
 
+let plume_age3 = (path.thickness + 0.01) * plume_age2
+let leaf_blade_age3 = (path.thickness + 0.01) * leaf_blade_age2
 output(to_geometry(leaf_blades))

@@ -1,4 +1,4 @@
-nodarium 19
+nodarium 20
 meta { unit: cm, title: "Wild Carrot" }
 settings { resolution.circle: 6, resolution.curve: 24, time.t: 1, seed: 1 }
 
@@ -8,7 +8,7 @@ frame "Bird's nest" violet {
     |> set_color(color: #707C46)
 
   let birds_nest_leaves = shape([50,100, 28,55, 50,0])
-    |> leaf(size: 1cm, x_curve: 1.2rad)
+    |> leaf(size: 100cm, x_curve: 1.2rad)
     |> set_color(color: #887E54)
 
   let birds_nest_instances = birds_nest_stems
@@ -33,7 +33,7 @@ frame "Bird's nest" violet {
       geometry: birds_nest_leaves,
       amount: 1,
       lowest_instance: 1,
-      size: 0.3,
+      scale: birds_nest_scale,
       angle: 1.2rad,
     )
 
@@ -106,15 +106,18 @@ frame "Stems" brown {
 }
 
 frame "Open umbel" violet {
-  let open_umbel_leaves = shape([50,100, 12,42, 50,0]) |> leaf(size: 1cm)
+  let open_umbel_leaves = shape([50,100, 12,42, 50,0]) |> leaf(size: 100cm)
 
   let open_umbel_stems = stem(length: 2cm, thickness: 0.12cm, taper: 0)
     |> rotate(axis: x, angle: 4.7124rad)
     |> set_color(color: #70844A)
 
   let open_umbel_leaves2 = shape([50,100, 50,10, 46,8, 44,5, 46,2, 50,0])
-    |> leaf(size: 1cm, y_curve: curve([0,0, 0.1,0, 0.2,1, 1,1], max: 1.96rad))
+    |> leaf(size: 100cm, y_curve: curve([0,0, 0.1,0, 0.2,1, 1,1], max: 1.96rad))
     |> set_color(color: #4A163A)
+
+  let open_umbel_scale = curve([0,0, 0.38,0, 0.42,1, 1,1], random(0, 1, uniform, once), max: 1.72)
+  let open_umbel_age2 = 0.2 * curve([0,0, 0.55,0.1, 0.75,0.6, 0.92,1, 1,1], open_umbel_age)
 
   let open_umbel_instances = open_umbel_stems
     |> instance(
@@ -122,7 +125,7 @@ frame "Open umbel" violet {
       amount: 1,
       lowest_instance: 1,
       rotation: 0,
-      size: curve([0,0, 0.38,0, 0.42,1, 1,1], random(0, 1, uniform, once), max: 1.72),
+      scale: open_umbel_scale2,
       angle: 1.5708rad,
     )
     |> umbel(
@@ -146,7 +149,7 @@ frame "Open umbel" violet {
       amount: 3,
       lowest_instance: 1,
       rotation: 2.0944rad,
-      size: 0.2 * curve([0,0, 0.55,0.1, 0.75,0.6, 0.92,1, 1,1], open_umbel_age),
+      scale: open_umbel_age3,
       angle: 0.3rad,
     )
 
@@ -193,10 +196,10 @@ frame "Stem leaves and blades" green {
 
   let stem_leaves_and_blade_leaves = shape([50,100, 44,95, 48,90, 34,84, 44,78, 26,70, 41,63, 20,54,
                                             38,47, 20,37, 37,30, 26,20, 42,13, 38,6, 47,2, 50,0])
-    |> leaf(size: 1cm, y_curve: 0.2rad, x_curve: 0.1rad)
+    |> leaf(size: 100cm, y_curve: 0.2rad, x_curve: 0.1rad)
     |> set_color(color: mix_color(#4C7034, #5A7E3A, factor: curve()))
 
-  let stem_leaves_and_blade_size = path.length * 94
+  let stem_leaves_and_blade_scale = path.length * 94
 
   let stem_leaves_and_blades = stem_stems
     |> branch_from_points(
@@ -235,7 +238,7 @@ frame "Stem leaves and blades" green {
       lowest_instance: 0,
       highest_instance: 0,
       rotation: 0,
-      size: stem_leaves_and_blade_size,
+      scale: stem_leaves_and_blade_scale2,
       angle: 1.5708rad,
     )
 }
@@ -261,7 +264,7 @@ frame "Bud" violet {
       amount: 3,
       lowest_instance: 1,
       rotation: 2.0944rad,
-      size: 0.14,
+      scale: bud_scale,
       angle: 0.6981rad,
     )
 
@@ -316,7 +319,7 @@ frame "Rosette" green {
       lowest_instance: 0,
       highest_instance: 0,
       rotation: 0,
-      size: stem_leaves_and_blade_size,
+      scale: rosette_scale,
       angle: 1.5708rad,
     )
 }
@@ -327,21 +330,30 @@ frame "Umbels on the tips" violet {
     - random(0, 0.2, uniform, per_path)
     + random(-0.13, 0.13, uniform, once)
 
+  let umbels_on_the_tip_age2 = (150 - path.depth * 25)
+    * curve(
+      [0,0.12, 0.3,0.55, 0.495,1, 0.505,0.62, 0.64,1, 0.74,1, 0.795,0.9, 0.805,1, 1,1],
+      umbels_on_the_tip_age,
+    )
+
   let umbels_on_the_tips = stems |> instance(
     geometry: join(bud, open_umbel, birds_nest),
     amount: 1,
     lowest_instance: 1,
     rotation: 0,
     depth: 3,
-    size: (150 - path.depth * 25)
-      * curve(
-        [0,0.12, 0.3,0.55, 0.495,1, 0.505,0.62, 0.64,1, 0.74,1, 0.795,0.9, 0.805,1, 1,1],
-        umbels_on_the_tip_age,
-      ),
+    scale: umbels_on_the_tip_age3,
     angle: 1.5708rad,
     pick: index,
     index: curve([0,0, 0.495,0, 0.505,0.5, 0.795,0.5, 0.805,1, 1,1], umbels_on_the_tip_age),
   )
 }
 
+let stem_leaves_and_blade_scale2 = (path.thickness + 0.01) * stem_leaves_and_blade_scale
+let bud_scale = (path.thickness + 0.01) * 0.14
+let open_umbel_scale2 = (path.thickness + 0.01) * open_umbel_scale
+let open_umbel_age3 = (path.thickness + 0.01) * open_umbel_age2
+let birds_nest_scale = (path.thickness + 0.01) * 0.3
+let umbels_on_the_tip_age3 = (path.thickness + 0.01) * umbels_on_the_tip_age2
+let rosette_scale = (path.thickness + 0.01) * stem_leaves_and_blade_scale
 output(to_geometry(join(stem_leaves_and_blades, umbels_on_the_tips, rosette)))

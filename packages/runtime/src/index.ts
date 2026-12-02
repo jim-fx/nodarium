@@ -37,6 +37,7 @@ export {
   migrateGraph,
   type Migration,
   MIGRATIONS,
+  ORGAN_SIZES_VERSION,
   RADIANS_VERSION
 } from './graph-migrations';
 export { KEEP_INSTANCES, RELEASE_INSTANCES_OVER } from './instances';

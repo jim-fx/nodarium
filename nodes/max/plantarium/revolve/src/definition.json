@@ -1,7 +1,7 @@
 {
   "id": "max/plantarium/revolve",
   "meta": {
-    "description": "Turns a shape around its midrib into a closed body, like a bud, a berry, a fruit, a capsule, a seed or a receptacle. It is placed like a leaf: it grows along -z from its base at the origin, at size 1 it is 100 long and as wide as the leaf of the same shape, so instance places and scales it like a leaf and set_color and deform work on it."
+    "description": "Turns a shape around its midrib into a closed body, like a bud, a berry, a fruit, a capsule, a seed or a receptacle. It is placed like a leaf: it grows along -z from its base at the origin, is size long and as wide as the leaf of the same shape and size, so instance places and scales it like a leaf and set_color and deform work on it."
   },
   "outputs": [
     "geometry"
@@ -34,8 +34,10 @@
     },
     "size": {
       "type": "float",
-      "description": "The scale of the body, at 1 it is 100 long. instance scales it again by the thickness of the path, like a leaf. Read along the body, alpha goes from the base (0) to the tip (1).",
-      "value": 1
+      "description": "How long the body is, from its base to its tip; instance places it at this length times its scale. Read along the body, alpha goes from the base (0) to the tip (1).",
+      "min": 0,
+      "value": 0.1,
+      "unit": "m"
     },
     "resolution_circle": {
       "type": "integer",

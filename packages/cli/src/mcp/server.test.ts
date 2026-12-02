@@ -181,7 +181,7 @@ describe('nodarium mcp', () => {
       ],
       edges: [
         [1, 0, 4, 'plant'],
-        [2, 0, 4, 'size'],
+        [2, 0, 4, 'scale'],
         [3, 0, 4, 'geometry'],
         [4, 0, 6, 'input'],
         [6, 0, 5, 'input']
@@ -189,7 +189,7 @@ describe('nodarium mcp', () => {
     };
     const values = textOf(await call('probe_node', { graph: leaves, node: 2 })).split('\n');
     expect(values[0]).toBe('graph: random#2');
-    expect(values[2]).toMatch(/^ {4}into instance#4 size: 6 values on 1 paths, 0\.\d+ to 0\.\d+/);
+    expect(values[2]).toMatch(/^ {4}into instance#4 scale: 6 values on 1 paths, 0\.\d+ to 0\.\d+/);
     const paths = textOf(await call('probe_node', { graph: leaves, node: 4 }));
     expect(paths).toContain('depth 1: 1 paths, 0.5 m long');
     expect(paths).toMatch(
@@ -200,12 +200,12 @@ describe('nodarium mcp', () => {
   });
 
   it('probes and renders a node of a text by its binding', async () => {
-    const text = 'nodarium 19\nlet stems = stem(length: 50cm, thickness: 2cm)\n'
+    const text = 'nodarium 20\nlet stems = stem(length: 50cm, thickness: 2cm)\n'
       + 'let leaves = stems |> instance(geometry: leaf(shape([0,0, 50,100, 100,0])), '
-      + 'amount: 4, size: random(0.5, 1))\noutput(to_geometry(leaves))\n';
-    const values = textOf(await call('probe_node', { graph: text, node: 'leaves.size' }));
-    expect(values.split('\n')[0]).toBe('graph: random (leaves.size)');
-    expect(values).toContain('into instance (leaves) size: 4 values');
+      + 'amount: 4, scale: random(0.5, 1))\noutput(to_geometry(leaves))\n';
+    const values = textOf(await call('probe_node', { graph: text, node: 'leaves.scale' }));
+    expect(values.split('\n')[0]).toBe('graph: random (leaves.scale)');
+    expect(values).toContain('into instance (leaves) scale: 4 values');
     const missing = await call('probe_node', { graph: text, node: 'leafs' });
     expect(missing.isError).toBe(true);
     expect(textOf(missing)).toContain('the text has no node leafs, its bindings are leaves, stems');
