@@ -3,11 +3,12 @@ import {
   type Graph,
   migrateGraph,
   type NodeDefinition,
+  type NodeInput,
   validateGraph
 } from '@nodarium/runtime';
 import type { Program } from './ast';
 import type { Diagnostic, Span } from './diagnostics';
-import { lower } from './lower';
+import { inputLiteral, lower } from './lower';
 import { parse } from './parser';
 
 export {
@@ -50,6 +51,42 @@ export function withNames(message: string, paths: Map<number, string>) {
     const path = paths.get(Number(id));
     return path === undefined ? whole : `${name} (${path})`;
   });
+}
+
+/**
+ * The value of an input written as a literal of the text, `10cm` for a length or `45deg` for an
+ * angle (docs/LANGUAGE.md). Gives the mistakes of the text for one that doesn't fit the input.
+ */
+export function literalValue(
+  text: string,
+  node: { type: string; key: string; input: NodeInput },
+  definitions: Map<string, NodeDefinition>
+): { value: unknown; diagnostics: Diagnostic[] } {
+  const diagnostics: Diagnostic[] = [];
+  const prefix = 'let value = ';
+  const program = parse(`${prefix}${text}\n`, diagnostics);
+  const statement = program.statements[0];
+  if (
+    !diagnostics.length && program.statements.length === 1 && statement.kind === 'let'
+  ) {
+    const value = inputLiteral(statement.value, node, [...definitions.values()], diagnostics);
+    if (!diagnostics.length) return { value, diagnostics };
+  } else if (!diagnostics.length) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'syntax',
+      message: `${text} is not one value`,
+      span: { start: 0, end: text.length }
+    });
+  }
+  const shift = (offset: number) => Math.max(0, offset - prefix.length);
+  return {
+    value: undefined,
+    diagnostics: diagnostics.map((d) => ({
+      ...d,
+      span: { start: shift(d.span.start), end: shift(d.span.end) }
+    }))
+  };
 }
 
 /** Whether a text is a graph written in the language rather than JSON: it starts with `nodarium` */

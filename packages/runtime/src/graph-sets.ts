@@ -10,7 +10,9 @@ export function writtenGraph(json: unknown): unknown {
 /** What `--set` changes: settings of the run, and inputs of nodes */
 export type GraphSets = {
   settings: Record<string, unknown>;
-  props: { node: number; input: string; value: unknown }[];
+  props: { node: number; input: string; value: unknown; text?: string }[];
+  /** the value of every key as it was written */
+  texts: Record<string, string>;
 };
 
 /**
@@ -21,6 +23,7 @@ export type GraphSets = {
 export function parseSets(sets: string[]): GraphSets {
   const settings: Record<string, unknown> = {};
   const props: GraphSets['props'] = [];
+  const texts: Record<string, string> = {};
   for (const set of sets) {
     const at = set.indexOf('=');
     if (at < 1) throw new Error(`--set ${set}: write key=value`);
@@ -34,11 +37,12 @@ export function parseSets(sets: string[]): GraphSets {
       const list = text.split(',').map((v) => (v.trim() === '' ? NaN : Number(v)));
       if (list.length > 1 && list.every(Number.isFinite)) value = list;
     }
+    texts[key] = text;
     const prop = key.match(/^(\d+)\.(.+)$/);
-    if (prop) props.push({ node: Number(prop[1]), input: prop[2], value });
+    if (prop) props.push({ node: Number(prop[1]), input: prop[2], value, text });
     else settings[key] = value;
   }
-  return { settings, props };
+  return { settings, props, texts };
 }
 
 /**

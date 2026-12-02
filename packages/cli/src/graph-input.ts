@@ -3,6 +3,7 @@ import {
   type DiagnosticCode,
   isGraphText,
   lineColumn,
+  literalValue,
   withNames
 } from '@nodarium/lang';
 import {
@@ -352,6 +353,33 @@ export function namedSets(
     props.push({ key, node: ids.get(having[0])!, input, value });
   }
   return { settings, props };
+}
+
+/**
+ * The value of a `--set` of an input, read as the text writes a value there: `10cm`, `45deg`,
+ * `golden`, `#C8D2C2`, the name of an option, or a list of numbers with or without brackets.
+ * Throws the mistake of the text for a value that doesn't fit the input. A node or an input the
+ * graph doesn't have keeps the value as it was read, validateGraph names it.
+ */
+export function setValue(
+  json: unknown,
+  set: { key?: string; node: number; input: string; value: unknown; text?: string },
+  definitions: Map<string, NodeDefinition>
+) {
+  const { node: id, input: key, text } = set;
+  const graph = writtenGraph(json) as Graph | undefined;
+  const node = graph?.nodes?.find((n) => n.id === id);
+  const input = node?.type === GROUP_INSTANCE
+    ? graph?.groups?.find((g) => g.id === node.props?.groupId)?.inputs?.[key]
+    : node && definitions.get(node.type)?.inputs?.[key];
+  if (text === undefined || !node || !input) return set.value;
+  const list = text.includes(',') && !text.trim().startsWith('[') ? `[${text}]` : text;
+  const { value, diagnostics } = literalValue(list, { type: node.type, key, input }, definitions);
+  const error = diagnostics.find((d) => d.severity === 'error');
+  if (error) {
+    throw new Error(`${error.code}: --set ${set.key ?? `${id}.${key}`}=${text}: ${error.message}`);
+  }
+  return value;
 }
 
 /**

@@ -341,9 +341,53 @@ describe('nodarium', () => {
     expect((await run('run', flagged, '--print-graph')).out).toContain('"once": 1');
     const wrong = await run('check', graph, '--set', '4.op_type=times');
     expect(wrong.code).toBe(1);
-    expect(wrong.out).toContain(
-      'math#4 "op_type" is "times", it takes the number or the name of an option: 0 "add", 1 '
+    expect(wrong.err).toContain('--set 4.op_type=times: math op_type is one of add, ');
+    const set = await run('run', graph, '--print-graph', '--set', '4.op_type=divide');
+    expect(JSON.parse(set.out).nodes.find((n: { id: number }) => n.id === 4).props.op_type)
+      .toBe(3);
+  });
+
+  it('takes the values of --set as the text writes them, with their units', async () => {
+    const plant = join(dir, 'units.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\nlet stems = stem(length: 50cm, thickness: 2cm, amount: 3)\n'
+        + '  |> rotate(angle: 30deg)\n  |> set_color(color: #808080)\n'
+        + 'output(to_geometry(stems))\n'
     );
+    const props = async (...sets: string[]) => {
+      const { code, out, err } = await run(
+        'compile',
+        plant,
+        ...sets.flatMap((s) => ['--set', s])
+      );
+      expect(err).toBe('');
+      expect(code).toBe(0);
+      const nodes = JSON.parse(out).nodes as { type: string; props: Record<string, unknown> }[];
+      return (name: string) => nodes.find((n) => n.type.endsWith(`/${name}`))!.props;
+    };
+    const set = await props(
+      'stems.length=10cm',
+      'stems<.thickness=4mm',
+      'stems.color=#C8D2C2',
+      'stems.angle=golden',
+      'stems.axis=z'
+    );
+    expect(set('stem')).toMatchObject({ length: 0.1, thickness: 0.004 });
+    expect(set('set_color').color).toEqual([200, 210, 194]);
+    expect(set('rotate').angle).toBeCloseTo(2.3998);
+    expect(set('rotate').axis).toBe(2);
+    expect((await props('stems.angle=45deg'))('rotate').angle).toBeCloseTo(Math.PI / 4);
+
+    const wrong = await run('compile', plant, '--set', 'stems.length=45deg');
+    expect(wrong.code).toBe(1);
+    expect(wrong.err).toContain(
+      'wrong-unit: --set stems.length=45deg: stem length is a length, it got an angle'
+    );
+    const json = await file('hand.json', handWritten);
+    const short = await run('run', json, '--print-graph', '--set', '1.length=20cm');
+    expect(JSON.parse(short.out).nodes[0].props.length).toBeCloseTo(0.2);
+    expect((await run('run', json, '--set', '1.length=1turn')).err).toContain('wrong-unit');
   });
 
   it('probes the values of a node and the paths of another', async () => {
