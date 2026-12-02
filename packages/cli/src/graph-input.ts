@@ -3,8 +3,7 @@ import {
   type DiagnosticCode,
   isGraphText,
   lineColumn,
-  literalValue,
-  withNames
+  literalValue
 } from '@nodarium/lang';
 import {
   decodeGraph,
@@ -24,6 +23,7 @@ import { loadTemplate, templates, unlistedTemplates } from '@nodarium/runtime/te
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import { aliasKey, type PartNames, partNames, withPartNames } from './part-names';
 
 /** What validateGraph finds, or a mistake of the text of a graph written in the language */
 export type Issue = GraphIssue<GraphIssueCode | DiagnosticCode>;
@@ -140,8 +140,8 @@ export type CheckedGraph = {
   invalid?: string;
   /** whether the graph can run: no error among the issues and a graph that passed */
   ok: boolean;
-  /** of a text: the name path of every node, by its id */
-  paths?: Map<number, string>;
+  /** of a text: the name path and the readable name of every node, by its id */
+  parts?: PartNames;
 };
 
 /**
@@ -183,7 +183,7 @@ export function valuesAsNumbers(written: unknown, definitions: Map<string, NodeD
 export function checkSource(
   source: GraphSource,
   definitions: Map<string, NodeDefinition>,
-  beforeCheck?: (json: unknown, paths?: Map<number, string>) => void
+  beforeCheck?: (json: unknown, parts?: PartNames) => void
 ): CheckedGraph {
   if (source.text === undefined) {
     beforeCheck?.(source.json);
@@ -201,15 +201,16 @@ export function checkSource(
   }));
   if (!compiled.ok) return { issues, ok: false };
   source.json = compiled.graph;
-  beforeCheck?.(source.json, compiled.paths);
+  const parts = partNames(compiled.graph, compiled.paths);
+  beforeCheck?.(source.json, parts);
   const checked = checkGraph(source.json, definitions);
   for (const issue of checked.issues) {
     const span = (issue.nodeId !== undefined && compiled.sourceMap.get(issue.nodeId))
       || (issue.edge && compiled.sourceMap.get(issue.edge[2]));
     if (span) Object.assign(issue, at(span.start));
-    issue.message = withNames(issue.message, compiled.paths);
+    issue.message = withPartNames(issue.message, parts.names);
   }
-  return { ...checked, issues: [...issues, ...checked.issues], paths: compiled.paths };
+  return { ...checked, issues: [...issues, ...checked.issues], parts };
 }
 
 /** The nodes of the graph itself that don't lead to the output, as `validateGraph` finds them */
@@ -236,26 +237,31 @@ function nameIds(paths: Map<number, string>) {
   return ids;
 }
 
-const typeName = (graph: Graph, id: number) => {
-  const node = graph.nodes.find((n) => n.id === id);
-  if (node?.type === GROUP_INSTANCE) {
-    return graph.groups?.find((g) => g.id === node.props?.groupId)?.name;
+/** The node a readable name or a short one fits (`heads: instance of bract 2`, `heads: bract 2`) */
+function nodeByAlias(name: string, parts: PartNames) {
+  const fits = parts.aliases.get(aliasKey(name));
+  if (!fits) return undefined;
+  if (fits.size > 1) {
+    const which = [...fits].map((id) => parts.names.get(id)).sort();
+    throw new Error(`${name} fits more than one node, name one: ${which.join(', ')}`);
   }
-  return node?.type.split('/').pop();
-};
+  return [...fits][0];
+}
 
 /**
- * The id of the node of the graph itself a compiled text names: by its name path, `stems` for the
- * last node of the chain `stems`, `stems<` for the one before, `stems.length` for the node in the
- * `length` of `stems`. Of a node in an input of a chain the `<` may be left out, `scapes.amount`
- * is `scapes<<.amount` when only one node of the chain has a node in its `amount`. Throws for a
- * name the text doesn't have, one that fits several nodes and one inside a group.
+ * The id of the node of the graph itself a compiled text names: by its binding, `stems` for the
+ * last node of the pipe `stems`, by its readable name, `stems: rotate 2` or `heads: instance of
+ * bract` (also `heads: bract`, whitespace doesn't count), or by its name path, `stems<` for the
+ * node before the last, `stems.length` for the node in the `length` of `stems`. Of a node in an
+ * input of a pipe the step may be left out, `scapes.amount` is `scapes<<.amount` when only one
+ * node of the pipe has a node in its `amount`. Throws for a name the text doesn't have, one that
+ * fits several nodes and one inside a group.
  */
-export function nodeByName(name: string, graph: Graph, paths: Map<number, string>) {
-  const ids = nameIds(paths);
-  let id = ids.get(name);
+export function nodeByName(name: string, graph: Graph, parts: PartNames) {
+  const ids = nameIds(parts.paths);
+  let id = ids.get(name) ?? nodeByAlias(name, parts);
   if (id === undefined) {
-    const head = name.match(/^[^.<\/]*/)![0];
+    const head = name.match(/^[^.<\/:]*/)![0];
     const rest = name.slice(head.length);
     const candidates = rest.startsWith('.')
       ? [...ids.keys()].filter((p) =>
@@ -265,14 +271,18 @@ export function nodeByName(name: string, graph: Graph, paths: Map<number, string
       : [];
     if (candidates.length > 1) {
       const which = candidates.sort((a, b) => a.length - b.length).map((p) =>
-        `${p} (${typeName(graph, ids.get(p)!)})`
+        parts.names.get(ids.get(p)!)
       );
-      throw new Error(`${name} fits more than one node, name one: ${which.join(', ')}`);
+      throw new Error(`${name} fits more than one node, name one: ${which.join('; ')}`);
     }
     if (candidates.length === 0) {
       const bindings = [...ids.keys()].filter((p) => /^[a-zA-Z]\w*$/.test(p));
+      const steps = pipeSteps(head, parts);
       throw new Error(
-        `the text has no node ${name}, its bindings are ${bindings.sort().join(', ')}`
+        `the text has no node ${name}, `
+          + (steps.length
+            ? `the pipe ${head} has ${steps.join(', then ')}`
+            : `its bindings are ${bindings.sort().join(', ')}`)
       );
     }
     id = ids.get(candidates[0])!;
@@ -283,14 +293,23 @@ export function nodeByName(name: string, graph: Graph, paths: Map<number, string
   return id;
 }
 
+/** The readable names of the steps of the pipe of a binding, from its start to the binding */
+function pipeSteps(binding: string, parts: PartNames) {
+  const steps = [...parts.paths]
+    .filter(([, p]) => p.startsWith(binding + '<') && /^<+$/.test(p.slice(binding.length)))
+    .sort(([, a], [, b]) => b.length - a.length)
+    .map(([id]) => parts.names.get(id)!);
+  return steps.length ? [...steps, binding] : [];
+}
+
 /**
- * The node of an argument like `probe <graph> <node>`: an id, or in a text a binding name or a
- * name path ({@link nodeByName})
+ * The node of an argument like `probe <graph> <node>`: an id, or in a text a binding name, a
+ * readable name or a name path ({@link nodeByName})
  */
-export function nodeOf(arg: string | number, graph: Graph, paths?: Map<number, string>) {
+export function nodeOf(arg: string | number, graph: Graph, parts?: PartNames) {
   if (typeof arg === 'number' || /^\d+$/.test(arg)) return Number(arg);
-  if (!paths) throw new Error(`${arg} is no node id, a graph in JSON names its nodes by their id`);
-  return nodeByName(arg, graph, paths);
+  if (!parts) throw new Error(`${arg} is no node id, a graph in JSON names its nodes by their id`);
+  return nodeByName(arg, graph, parts);
 }
 
 /** A `--set` of an input of a node the text names by its binding, `stems.amount=8` */
@@ -298,18 +317,19 @@ export type NamedSet = { key: string; node: number; input: string; value: unknow
 
 /**
  * Splits the keys of `--set` that aren't node ids into the inputs of the nodes of a compiled text
- * and settings. `stems.amount` is the input `amount` of the node of the name path `stems`; for a
- * binding of a chain of pipes the node of the chain that has the input (`stems<` is the one
- * before the last). A key whose name path the text doesn't have is a setting. Throws for a name
- * without that input, one more than one node of a chain has, and one inside a group.
+ * and settings. `stems.amount` is the input `amount` of the node of the binding `stems`, or of
+ * the step of its pipe that has the input; `heads: bract 2.amount` that of a step by its
+ * readable name ({@link nodeByName}), `stems<.amount` by its name path. A key whose name the
+ * text doesn't have is a setting. Throws for a name without that input, one more than one step
+ * of a pipe has, and one inside a group.
  */
 export function namedSets(
   sets: Record<string, unknown>,
   graph: Graph,
-  paths: Map<number, string>,
+  parts: PartNames,
   definitions: Map<string, NodeDefinition>
 ) {
-  const ids = nameIds(paths);
+  const ids = nameIds(parts.paths);
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const groups = new Map((graph.groups ?? []).map((group) => [group.id, group]));
   const inputsOf = (id: number) => {
@@ -317,40 +337,49 @@ export function namedSets(
     if (node?.type === GROUP_INSTANCE) return groups.get(node.props?.groupId as number)?.inputs;
     return node && definitions.get(node.type)?.inputs;
   };
+  const nameOf = (id: number) => parts.names.get(id)!;
+  const typeOf = (id: number) => {
+    const node = nodes.get(id);
+    if (node?.type === GROUP_INSTANCE) return groups.get(node.props?.groupId as number)?.name;
+    return node?.type.split('/').pop();
+  };
   const settings: Record<string, unknown> = {};
   const props: NamedSet[] = [];
   for (const [key, value] of Object.entries(sets)) {
     const at = key.lastIndexOf('.');
     const path = key.slice(0, at);
     const input = key.slice(at + 1);
-    if (at < 1 || !ids.has(path)) {
+    const step = at < 1 || ids.has(path) ? undefined : nodeByAlias(path, parts);
+    if (at < 1 || (!ids.has(path) && step === undefined)) {
       settings[key] = value;
       continue;
     }
-    if (path.includes('/')) {
+    const id = step ?? ids.get(path)!;
+    if (parts.paths.get(id)!.includes('/')) {
       throw new Error(`--set ${key}: ${path} is inside a group, set the input of the group node`);
     }
-    // a binding of a chain names its last node, `<` steps back one node of the chain
-    const chain = [...ids.keys()]
-      .filter((p) => p.startsWith(path) && /^<*$/.test(p.slice(path.length)))
-      .sort((a, b) => a.length - b.length);
-    const having = chain.filter((p) => inputsOf(ids.get(p)!)?.[input] !== undefined);
-    const typeOf = (p: string) => {
-      const node = nodes.get(ids.get(p)!);
-      if (node?.type === GROUP_INSTANCE) return groups.get(node.props?.groupId as number)?.name;
-      return node?.type.split('/').pop();
-    };
+    // a binding of a pipe names its last node, the input may be one of a step before it
+    const chain = step !== undefined
+      ? [id]
+      : [...ids.entries()]
+        .filter(([p]) => p.startsWith(path) && /^<*$/.test(p.slice(path.length)))
+        .sort(([a], [b]) => a.length - b.length)
+        .map(([, i]) => i);
+    const having = chain.filter((i) => inputsOf(i)?.[input] !== undefined).reverse();
     if (having.length === 0) {
-      const nodes = [...chain].reverse().map(typeOf).join(', ');
-      throw new Error(`--set ${key}: ${path} (${nodes}) has no input ${input}`);
+      const steps = [...chain].reverse().map((i) => (i === id && step === undefined
+        ? typeOf(i)
+        : nameOf(i))
+      ).join(', then ');
+      throw new Error(`--set ${key}: ${path} (${steps}) has no input ${input}`);
     }
     if (having.length > 1) {
-      const which = having.map((p) => `${p}.${input} (${typeOf(p)})`);
+      const which = having.map((i) => `${nameOf(i)}.${input}`);
       throw new Error(
-        `--set ${key}: more than one node of ${path} has ${input}, name one: ${which.join(', ')}`
+        `--set ${key}: more than one node of ${path} has ${input}, name one: ${which.join('; ')}`
       );
     }
-    props.push({ key, node: ids.get(having[0])!, input, value });
+    props.push({ key, node: having[0], input, value });
   }
   return { settings, props };
 }

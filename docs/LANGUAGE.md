@@ -30,7 +30,7 @@ pnpm nodarium link plant.nds                   # a #source= link that opens the 
 stem(origin: vec3 = vec3(0, 0, 0), points: points, amount: integer = 1, length: float = 5m, thickness: float = 20cm, …) -> path
 ```
 
-`--set` takes the name of a binding where it takes the id of a node: `pnpm nodarium render plant.nds --set stems.amount=8` sets the `amount` of the node of the chain `stems` that has it (`stems<` is the node before the last of the chain). Its value is written as in the text, `--set stems.length=10cm` or `--set leaves.color=#C8D2C2`, and a unit that doesn't fit the input is the same `wrong-unit` error. `probe` and `render --node` take a binding or a name path ([Node ids](#node-ids)) for the node to look at, `pnpm nodarium probe plant.nds stems.amount`, and `run`, `probe` and the lines of `--set` name the nodes by their paths, `instance (leaves)` where a graph in JSON gives `instance#45`. `nodarium mcp` has the tools `print_graph` and `compile`, and tells the model to write its graphs as text.
+`--set` takes the name of a binding where it takes the id of a node: `pnpm nodarium render plant.nds --set stems.amount=8` sets the `amount` of the node of the pipe `stems` that has it. Its value is written as in the text, `--set stems.length=10cm` or `--set leaves.color=#C8D2C2`, and a unit that doesn't fit the input is the same `wrong-unit` error. `probe` and `render --node` take a binding or the name of a node ([Node names](#node-names)) for the node to look at, `pnpm nodarium probe plant.nds "heads: bract 2"`, and `run`, `probe` and the lines of `--set` name the nodes the same way, `instance (leaves)` or `heads: instance of bract` where a graph in JSON gives `instance#45`. Their lengths are in the unit of `meta`, `run` of a text with `meta { unit: cm }` prints centimeters; `--json` gives meters. `nodarium mcp` has the tools `print_graph` and `compile`, and tells the model to write its graphs as text.
 
 ## A plant
 
@@ -261,6 +261,29 @@ The text has no ids. A node's id is a hash (FNV-1a) of its **name path**, betwee
 | `x.offset`, `x.value` | `x - min` and the quotient of a `clamp`, `.range` is `max - min`               |
 
 So reordering lines or frames doesn't change the plant. Renaming a binding gives its nodes new ids, and with them new random values: `random` and the other nodes with a seed take theirs from the id of their node. `compileGraph()` gives the paths in `paths` and the span of the text of every node in `sourceMap`, the messages of `validateGraph` name a node by its path, `gravity (fronds)` instead of `gravity#606376753`.
+
+## Node names
+
+A name path says where a node stands, not what it is: in a pipe of four `instance` nodes `heads<<<` and `heads<<` are told apart only by counting. The `nodarium` command names a node by what it does instead, in `run`, `probe`, `render --node` and the messages of `--set`:
+
+| name                                  | node                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `heads`                               | the node `let heads` names, the last of its pipe                           |
+| `heads: instance of bract`            | a step of the pipe `heads`, by its type and the binding of its `geometry`  |
+| `heads: instance of bract 2`          | the second of two such steps, counted from the start of the pipe           |
+| `stems: rotate`                       | a step without a `geometry`, by its type                                   |
+| `heads: instance of leaf`             | a `geometry` written inline, by the type of the node that gives it         |
+| `stems.length`, `stems: stem, length` | the node in the `length` of `stems`, and in that of the step `stems: stem` |
+| `Stipe/stipe`                         | a node inside the group `Stipe`                                            |
+
+`probe`, `render --node` and `--set` take these names, whitespace doesn't count, and a step with a `geometry` also by the binding of it alone: `"heads: bract 2"`, `heads:bract2`, and `--set "heads: bract 2.amount=5"`. They still take the name paths, `heads<<`. A name that fits no node lists the steps of the pipe. To give a step a name of its own, bind it and pipe on from there, it is the same graph:
+
+```
+let bracts = head_base |> instance(geometry: bract, amount: 8)
+let heads = bracts |> instance(geometry: under_leaf, amount: 3)
+```
+
+`run` prints for every `instance` and `instance_from_points` node the instances it placed, on how many paths, how long and wide one is and how far those on one path span: the largest distance between two of their points, the diameter of a star of bracts on the tip of a stem (`across` in `--json`, by path). Instances on no path, like those on the points of a `spiral`, count as one path. `probe` of a node that gives paths prints every block of instances in them with the node that placed it.
 
 ## Older versions
 

@@ -182,7 +182,9 @@ describe('nodarium mcp', () => {
     expect(values[2]).toMatch(/^ {4}into instance#4 size: 6 values on 1 paths, 0\.\d+ to 0\.\d+/);
     const paths = textOf(await call('probe_node', { graph: leaves, node: 4 }));
     expect(paths).toContain('depth 1: 1 paths, 0.5 m long');
-    expect(paths).toMatch(/instances 1: 6, [\d.]+ to [\d.]+ m \(mean [\d.]+\) long/);
+    expect(paths).toMatch(
+      /instances 1 of instance#4: 6, [\d.]+ to [\d.]+ m \(mean [\d.]+\) long, .* wide, [\d.]+ m across all/
+    );
     const run = JSON.parse(textOf(await call('run_graph', { graph: leaves })).split('\n')[0]);
     expect(run.instancers).toMatchObject([{ id: 4, count: 6 }]);
   });
