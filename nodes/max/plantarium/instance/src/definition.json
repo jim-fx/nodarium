@@ -53,12 +53,13 @@
       "hidden": true,
       "description": "On how many of the deepest layers of paths to place instances. 1 places them only on the deepest paths, e.g. the branches, higher values also on the paths they grow on."
     },
-    "size": {
+    "scale": {
       "type": "float",
-      "description": "The scale of every instance, times the thickness of the path where it sits plus 1 cm, so the instances get smaller toward a thin tip. Read for every instance, alpha is where it sits on the path.",
+      "description": "Scales every instance, a factor of the geometry: at 1 a leaf is as long as its size. A curve of alpha makes the instances smaller toward the tip of the path, path_info with thickness scales them by the thickness of the path where they sit. Read for every instance, alpha is where it sits on the path.",
       "min": 0,
       "step": 0.05,
-      "value": 1
+      "value": 1,
+      "unit": "scale"
     },
     "angle": {
       "type": "float",

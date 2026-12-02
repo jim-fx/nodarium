@@ -1,4 +1,4 @@
-nodarium 19
+nodarium 20
 meta { unit: cm }
 settings { time.t: 1, resolution.circle: 24, resolution.curve: 40 }
 
@@ -34,9 +34,13 @@ frame "Fronds" brown {
 frame "Leaflets" green {
   let leaflet_leaves = shape([50,100, 45.04,94, 42.56,84, 45.66,74, 41.32,64, 44.42,54, 39.46,44,
                               43.18,34, 38.22,24, 41.32,14, 43.8,6, 50,0])
-    |> leaf(size: 12cm, y_curve: 0.15rad, x_curve: 0.25rad)
+    |> leaf(size: 1200cm, y_curve: 0.15rad, x_curve: 0.25rad)
 
   let leaflet_color = mix_color(#3E682A, #4C6E2E, factor: random(0, 1, uniform, once))
+
+  let leaflet_age2 = curve([0,0.6, 0.08,0.95, 0.5,1, 0.85,0.92, 0.95,0.6, 1,0.2], max: 1.5)
+    * random(0.338681, 0.564468)
+    * curve([0,0, 0.25,0.1, 0.6,0.7, 0.85,1, 1,1], leaflet_age)
 
   let leaflets = fronds |> instance(
     geometry: join(
@@ -51,13 +55,12 @@ frame "Leaflets" green {
     lowest_instance: 0.1,
     highest_instance: 0.99,
     rotation: random(2.8rad, 3.5rad),
-    size: curve([0,0.6, 0.08,0.95, 0.5,1, 0.85,0.92, 0.95,0.6, 1,0.2], max: 1.5)
-      * random(0.338681, 0.564468)
-      * curve([0,0, 0.25,0.1, 0.6,0.7, 0.85,1, 1,1], leaflet_age),
+    scale: leaflet_age3,
     angle: curve([0,0.3, 0.5,0.55, 1,0.9], min: 0.2rad, max: 0.5rad),
     pick: index,
     index: path.position,
   )
 }
 
+let leaflet_age3 = (path.thickness + 0.01) * leaflet_age2
 output(to_geometry(leaflets))

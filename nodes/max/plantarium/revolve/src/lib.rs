@@ -9,7 +9,7 @@ use std::f32::consts::TAU;
 
 nodarium_definition_file!("src/definition.json");
 
-/// The leaf of `leaf` is 100 long at size 1, this body too
+/// The outline is 100 long, the body is `size` long like a leaf
 const LENGTH: f32 = 100.0;
 /// A ring narrower than this is a single point, so a closed end has no triangles without area
 const POLE: f32 = 1e-4;
@@ -46,7 +46,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let mut positions: Vec<Vec3> = Vec::new();
     for (i, &(radius, z)) in profile.iter().enumerate() {
         starts.push(positions.len());
-        let s = sizes[i];
+        let s = sizes[i] / LENGTH;
         let pole = radius < POLE && (i == 0 || i == last);
         if pole {
             positions.push(Vec3::new(0.0, 0.0, z * s));
@@ -169,8 +169,8 @@ mod tests {
     }
 
     #[test]
-    fn it_grows_along_minus_z_from_the_origin_and_is_as_wide_as_the_leaf() {
-        let (positions, _, _) = run(&[(50.0, 100.0), (10.0, 60.0), (50.0, 0.0)], 0.01, 16);
+    fn it_grows_along_minus_z_from_the_origin_size_long_and_as_wide_as_the_leaf() {
+        let (positions, _, _) = run(&[(50.0, 100.0), (10.0, 60.0), (50.0, 0.0)], 1.0, 16);
         let (min, max) = positions.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
         assert!((max.z - 0.0).abs() < 1e-6);
         assert!((min.z + 1.0).abs() < 1e-5);

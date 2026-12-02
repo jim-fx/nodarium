@@ -69,7 +69,8 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             let spot = path.link.spot(alpha.clamp(0.0, 1.0));
             let point = path.get_point_at(spot.unwrap_or(1.0));
             let tangent = Vec3::from_slice(&path.get_direction_at(spot.unwrap_or(1.0))).normalize();
-            let size = (point[3] + 0.01) * ctx.float(args[7]);
+            ctx.thickness = point[3];
+            let size = ctx.float(args[7]);
 
             // the geometry grows along its -z axis, its face looks along +y.
             // It sticks out sideways from the path, turned around the path by the rotation,
@@ -307,7 +308,7 @@ mod tests {
     fn tiny_instances_are_placed() {
         let stems = stems();
 
-        // the stems are 10 cm thick, the instances are 0.011 mm big
+        // the instances are 0.1 mm big
         let result = run_sized(&stems, &geometry(3), 5, 0, 0.0001);
 
         let placed: usize = groups(&result).iter().map(|(_, ids)| ids.len()).sum();
@@ -319,7 +320,7 @@ mod tests {
         let mut stems = stems();
         let thin_id = {
             let mut paths = wrap_multiple_paths(&mut stems);
-            for (stem, thickness) in paths.iter_mut().zip([20.0, 0.0]) {
+            for (stem, thickness) in paths.iter_mut().zip([20.0, 0.01]) {
                 for i in 0..4 {
                     stem.points[i * 4 + 3] = thickness;
                 }
@@ -327,8 +328,12 @@ mod tests {
             paths[1].link.id
         };
 
-        // the instances on the thin stem are 2000 times smaller
-        let result = run_sized(&stems, &geometry(3), 5, 0, 0.0001);
+        // scaled by the thickness, the instances on the thin stem are 2000 times smaller
+        let scale = concat_args(vec![&[5], &[8]]);
+        let (zero, one) = ([encode_float(0.0)], [encode_float(1.0)]);
+        let result = __nodarium_execute_inner(&[
+            &stems, &geometry(3), &[5], &zero, &one, &zero, &[1], &scale, &zero, &[0], &[0], &[0], &[0],
+        ]);
 
         let ids: Vec<i32> = groups(&result).into_iter().flat_map(|(_, ids)| ids).collect();
         assert_eq!(ids.len(), 5);
@@ -446,7 +451,7 @@ mod tests {
             .map(|m| {
                 // the geometry grows along -z, on an upright stem the angle lifts that axis
                 let out = -Mat4::from_cols_slice(m).z_axis.truncate();
-                (out.length() / 0.11, (out.y / out.length()).asin())
+                (out.length(), (out.y / out.length()).asin())
             })
             .collect()
     }
@@ -531,5 +536,51 @@ mod tests {
 
         let plain = run(&stems, &geometry(3), 2, 0);
         assert!(split_args(&plain).iter().filter(|i| i[2] == 2).all(|i| !has_instance_colors(i)));
+    }
+
+    /// How long every instance is, the -z axis of its transform, placed with the scale `scale` on
+    /// stems `thickness` thick
+    fn lengths(thickness: f32, scale: &[i32]) -> Vec<f32> {
+        let mut stems = stems();
+        for stem in wrap_multiple_paths(&mut stems).iter_mut() {
+            for i in 0..4 {
+                stem.points[i * 4 + 3] = thickness;
+            }
+        }
+        let (zero, one) = ([encode_float(0.0)], [encode_float(1.0)]);
+        let result = __nodarium_execute_inner(&[
+            &stems, &geometry(3), &[4], &zero, &one, &zero, &[1], scale, &zero, &[0], &[0], &[0], &[0],
+        ]);
+        split_args(&result)
+            .iter()
+            .filter(|i| i[2] == 2)
+            .flat_map(|item| {
+                let mut item = item.to_vec();
+                let instances = wrap_instance_data(&mut item).instances.to_vec();
+                instances
+                    .chunks_exact(16)
+                    .map(|m| Mat4::from_cols_slice(m).z_axis.truncate().length())
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_scale_is_the_same_on_any_thickness() {
+        for thickness in [0.001, 0.1, 20.0] {
+            let placed = lengths(thickness, &[encode_float(0.5)]);
+            assert_eq!(placed.len(), 8);
+            assert!(placed.iter().all(|l| (l - 0.5).abs() < 1e-6), "{placed:?}");
+        }
+    }
+
+    #[test]
+    fn path_info_reads_the_thickness_where_the_instance_sits() {
+        // (path_info(thickness) + 0.01) × 2, the size of an instance before graph version 20
+        let plus = concat_args(vec![&[0], &[0], &concat_args(vec![&[5], &[8]]), &[encode_float(0.01)]]);
+        let scale = concat_args(vec![&[0], &[2], &plus, &[encode_float(2.0)]]);
+        let placed = lengths(0.1, &scale);
+        assert_eq!(placed.len(), 8);
+        assert!(placed.iter().all(|l| *l == (0.1 + 0.01) * 2.0), "{placed:?}");
     }
 }

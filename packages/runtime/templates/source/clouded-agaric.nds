@@ -1,4 +1,4 @@
-nodarium 19
+nodarium 20
 meta { unit: cm }
 settings { time.t: 1, seed: 4, resolution.field: 200, resolution.curve: 24 }
 

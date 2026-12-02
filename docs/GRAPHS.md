@@ -5,16 +5,16 @@ Write a graph as text, in Nodscript (a `.nds` file, [LANGUAGE.md](./LANGUAGE.md)
 A small plant, a stem bent by gravity with eight leaves:
 
 ```nds
-nodarium 19
+nodarium 20
 settings { resolution.curve: 16 }
 
 let stems = stem(length: 40cm, thickness: 1cm) |> gravity(strength: 0.3)
-let leaves = stems |> instance(geometry: leaf(size: 10cm), amount: 8, size: 0.5)
+let leaves = stems |> instance(geometry: leaf(size: 5cm), amount: 8)
 
 output(to_geometry(leaves))
 ```
 
-`nodarium 19` is the version of the graph format. `|>` passes the stem into the main input of `gravity`, `stems` names the result, and `leaf(…)` written inside `instance` is the link into its `geometry`. Inputs left out take the default of the node. Lengths take a unit, `40cm`; a bare number on a length is meters and on an angle radians.
+`nodarium 20` is the version of the graph format. `|>` passes the stem into the main input of `gravity`, `stems` names the result, and `leaf(…)` written inside `instance` is the link into its `geometry`. Inputs left out take the default of the node. Lengths take a unit, `40cm`; a bare number on a length is meters and on an angle radians.
 
 Every graph ends in the one output, `max/core/output` (`output(…)` in a text), which shows geometry and instances and takes nothing else. Paths become geometry in a `to_geometry` before it: every path a tube of its thickness, geometry and instances passed on. `check` says so when a path goes into the output. Every template is one of three shapes:
 
@@ -32,13 +32,13 @@ The text compiles to a JSON graph, the format the app saves, the runtime runs an
 
 ```json
 {
-  "version": 19,
+  "version": 20,
   "settings": { "resolution.curve": 16 },
   "nodes": [
     { "id": 1, "type": "max/plantarium/stem", "props": { "length": 0.4, "thickness": 0.01 } },
     { "id": 2, "type": "max/plantarium/gravity", "props": { "strength": 0.3 } },
-    { "id": 3, "type": "max/plantarium/leaf", "props": { "size": 0.1 } },
-    { "id": 4, "type": "max/plantarium/instance", "props": { "amount": 8, "size": 0.5 } },
+    { "id": 3, "type": "max/plantarium/leaf", "props": { "size": 0.05 } },
+    { "id": 4, "type": "max/plantarium/instance", "props": { "amount": 8 } },
     { "id": 5, "type": "max/plantarium/to_geometry" },
     { "id": 6, "type": "max/core/output" }
   ],

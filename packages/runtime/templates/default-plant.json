@@ -1,7 +1,7 @@
 {
   "$schema": "https://nodes.max-richter.dev/graph.schema.json",
   "id": 0,
-  "version": 19,
+  "version": 20,
   "settings": { "time.t": 1, "resolution.circle": 8, "resolution.curve": 24 },
   "groups": [],
   "frames": [
@@ -131,7 +131,7 @@
       "id": 1,
       "position": [100, 54.5],
       "type": "max/plantarium/leaf",
-      "props": { "size": 0.01, "x_resolution": 1, "y_curve": 0.75, "y_twist": 0.3, "x_curve": -0.2 }
+      "props": { "x_resolution": 1, "y_curve": 0.75, "y_twist": 0.3, "x_curve": -0.2, "size": 1 }
     },
     {
       "id": 2,
@@ -141,7 +141,6 @@
         "plant": 0,
         "geometry": [0, 0, 0],
         "amount": 12,
-        "size": 1.15,
         "lowest_instance": 0,
         "highest_instance": 1,
         "rotation": 3.14,
@@ -151,6 +150,19 @@
       },
       "exposed": ["angle"]
     },
+    {
+      "id": 74,
+      "position": [165, 110],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 75,
+      "position": [140, 110],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 76, "position": [115, 110], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 0,
       "position": [100, 173.5],
@@ -461,7 +473,7 @@
     [45, 0, 10, "amount"],
     [50, 0, 18, "amount"],
     [54, 0, 55, "b"],
-    [55, 0, 2, "size"],
+    [55, 0, 76, "b"],
     [56, 0, 2, "amount"],
     [57, 0, 19, "strength"],
     [57, 0, 14, "strength"],
@@ -488,6 +500,9 @@
     [65, 0, 69, "a"],
     [69, 0, 70, "a"],
     [52, 0, 70, "b"],
-    [70, 0, 54, "value"]
+    [70, 0, 54, "value"],
+    [74, 0, 75, "a"],
+    [75, 0, 76, "a"],
+    [76, 0, 2, "scale"]
   ]
 }

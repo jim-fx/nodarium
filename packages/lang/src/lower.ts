@@ -16,6 +16,7 @@ import {
   inputAccepts,
   type NodeDefinition,
   type NodeInput,
+  ORGAN_SIZES_VERSION,
   RADIANS_VERSION,
   type SerializedNode
 } from '@nodarium/runtime';
@@ -84,6 +85,27 @@ const UNIT_INPUTS: Record<string, string[]> = {
 };
 
 const DIM_NAMES = { length: 'a length', angle: 'an angle' } as const;
+
+/**
+ * Inputs graph version 20 renamed. A text of an older version still writes the old name, the
+ * value goes into it as that version stored it and the migration converts it
+ */
+const RENAMED_INPUTS: Record<string, Record<string, string>> = {
+  'max/plantarium/instance': { size: 'scale' },
+  'max/plantarium/instance_from_points': { size: 'scale' },
+  'max/plantarium/leaf_surface': { size: 'scale' }
+};
+
+/** What an input of an older version takes, the renamed ones are all plain numbers */
+const OLD_INPUT: NodeInput = { type: 'float' };
+
+function isScale(input: NodeInput) {
+  return 'unit' in input && input.unit === 'scale';
+}
+
+function round(value: number) {
+  return Number(value.toPrecision(6));
+}
 
 function inputDim(input: NodeInput): Dim {
   const unit = 'unit' in input ? input.unit : undefined;
@@ -233,6 +255,16 @@ class Lowerer {
   constructor(definitions: NodeDefinition[], private diagnostics: Diagnostic[]) {
     this.definitionMap = withDebugNode(new Map(definitions.map((d) => [d.id as string, d])));
     this.definitions = [...this.definitionMap.values()];
+  }
+
+  private warn(code: DiagnosticCode, message: string, span: Span, suggestion?: string) {
+    this.diagnostics.push({
+      severity: 'warning',
+      code,
+      message,
+      span,
+      ...(suggestion && { suggestion })
+    });
   }
 
   private error(code: DiagnosticCode, message: string, span: Span, suggestion?: string): Val {
@@ -1220,6 +1252,32 @@ class Lowerer {
         next++;
         continue;
       }
+      const old = Object.entries(RENAMED_INPUTS[definition.id] ?? {}).find(([, to]) =>
+        to === arg.name
+      )?.[0];
+      if (old && this.version < ORGAN_SIZES_VERSION) {
+        this.error(
+          'unknown-input',
+          `in a text of version ${this.version} ${name} has ${old}, ${arg.name} came with version ${ORGAN_SIZES_VERSION}; write ${old}, or the text for version ${ORGAN_SIZES_VERSION}`,
+          arg.nameSpan ?? arg.span,
+          old
+        );
+        continue;
+      }
+      const renamed = RENAMED_INPUTS[definition.id]?.[arg.name];
+      if (renamed && !definition.inputs?.[arg.name]) {
+        if (this.version < ORGAN_SIZES_VERSION) {
+          this.take(assigned, arg.name, { value: arg.value, span: arg.span }, name);
+        } else {
+          this.error(
+            'unknown-input',
+            `${name} has no input ${arg.name}, since graph version ${ORGAN_SIZES_VERSION} it is ${renamed}: a factor of the geometry, while the geometry has its real size, like leaf(size: 3cm); path.thickness + 0.01 scales by the thickness of the path as ${arg.name} did`,
+            arg.nameSpan ?? arg.span,
+            renamed
+          );
+        }
+        continue;
+      }
       if (!definition.inputs?.[arg.name] || definition.inputs[arg.name].type === 'creator') {
         const keys = inputs.map(([key]) => key);
         this.error(
@@ -1240,7 +1298,7 @@ class Lowerer {
     let mixed = false;
     const unitInputs = UNIT_INPUTS[definition.id] ?? [];
     for (const [key, { value, span }] of assigned) {
-      const input = definition.inputs![key];
+      const input = definition.inputs![key] ?? OLD_INPUT;
       const val = this.argument(node, key, input, value, `${path}.${key}`, frame);
       if (!val) continue;
       const passes = unitInputs.includes(key);
@@ -1327,6 +1385,29 @@ class Lowerer {
     return this.version < RADIANS_VERSION ? ANGLE_INPUTS[node.type]?.[key] : undefined;
   }
 
+  /** A length on the scale of an instance: the length belongs on the geometry it places */
+  private scaleGotLength(what: string, value: Val, span: Span) {
+    const plain = value.kind === 'number' ? String(round(value.value)) : undefined;
+    this.error(
+      'wrong-unit',
+      `${what} is a factor of the geometry, not a length; give the geometry its length, like leaf(size: 3cm), and scale it here with a plain number`,
+      span,
+      plain
+    );
+  }
+
+  /** A plain number on the size of a leaf or revolve: meters, which is rarely what was meant */
+  private sizeGotPlainNumber(what: string, value: number, span: Span) {
+    if (this.version < ORGAN_SIZES_VERSION || value === 0) return;
+    const cm = `${round(value * 100)}cm`;
+    this.warn(
+      'wrong-unit',
+      `${what} is a length, ${round(value)} is read as ${cm}; write the unit, like ${cm}`,
+      span,
+      cm
+    );
+  }
+
   /** Sets an input to a value or links the node of the value into it */
   private assign(
     node: SerializedNode,
@@ -1342,6 +1423,13 @@ class Lowerer {
     if (!passesUnit) {
       const dim = valDim(value);
       const wanted = inputDim(input);
+      if (dim === 'length' && isScale(input)) {
+        this.scaleGotLength(what, value, span);
+        return;
+      }
+      if (key === 'size' && wanted === 'length' && value.kind === 'number' && !dim) {
+        this.sizeGotPlainNumber(what, value.value, span);
+      }
       if (dim && dim !== wanted) {
         this.error(
           'wrong-unit',

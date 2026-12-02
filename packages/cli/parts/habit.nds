@@ -4,7 +4,7 @@
 // change: what each curve maps the habit to; keep habit the one random(0, 1, uniform, once) and give
 // every trait its own curve of it: counts through round(), a trait that falls with the habit as
 // curve([0,1, 1,0], habit, ...); a second habit for a trait that should not go with the first
-nodarium 19
+nodarium 20
 meta { title: "Part: habit", unit: cm }
 
 frame "Habit" gray {
@@ -13,8 +13,7 @@ frame "Habit" gray {
   let stem_count = round(curve([0,1, 1,0], habit, min: 3, max: 9) + random(-1, 1))
   let stem_length = curve(habit, min: 8cm, max: 30cm)
   let stem_lean = curve([0,1, 1,0], habit, min: 0.15, max: 0.9)
-  // in meters: the size of a leaf of leaf(size: 1cm) on a spiral is its length
-  let leaf_length = curve(habit, min: 0.04, max: 0.09)
+  let leaf_length = curve(habit, min: 4cm, max: 9cm)
   let leaf_count = round(curve(habit, min: 10, max: 24))
   // a second random for the shade, so it doesn't follow the size
   let shade = random(0, 1, uniform, once)
@@ -37,9 +36,9 @@ frame "Rosette" green {
   let rosette = spiral(amount: leaf_count, height: 0.6cm)
     |> instance_from_points(
       geometry: shape([50,100, 46,90, 40,70, 38,40, 42,15, 50,0])
-        |> leaf(size: 1cm, thickness: 2, y_curve: 0.5rad, x_curve: 0.4rad)
+        |> leaf(size: leaf_length, thickness: 2, y_curve: 0.5rad, x_curve: 0.4rad)
         |> set_color(mix_color(#3E6A2A, #6A8C3C, factor: shade)),
-      size: leaf_length * curve([0,1, 1,0.6]) * random(0.85, 1.15, uniform, per_instance),
+      scale: curve([0,1, 1,0.6]) * random(0.85, 1.15, uniform, per_instance),
       angle: curve([0,1, 1,0], habit, min: 0.6rad, max: 0.15rad) + curve(max: 0.5rad),
     )
 }

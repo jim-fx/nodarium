@@ -3,7 +3,7 @@
 // change: order (path.position for heads on scapes, alpha for flowers along a spike or leaves along
 // a stem, random(0, 1, uniform, per_path) for organs on one level only), stagger and start; the
 // points of the curves move the stages
-nodarium 19
+nodarium 20
 meta { title: "Part: organ age", unit: cm }
 settings { time.t: 1 }
 
@@ -41,18 +41,18 @@ let scapes = stem(amount: 6, length: 12cm * curve([0,0.3, 1,1], head.age + 0.2),
 
 // A leaf is coloured before it is placed, so a colour by age is a pick from a join
 let petal = shape([50,100, 40,90, 36,60, 40,25, 46,6, 50,0])
-  |> leaf(size: 1cm, thickness: 2, x_curve: 0.3rad)
+  |> leaf(size: 1.6cm, thickness: 2, x_curve: 0.3rad)
 
 let heads = scapes
   |> branch(length: 0.02cm, thickness: 0.01, lowest_branch: 1, amount: 1, angle: 90deg, taper: 0)
   |> instance(
     geometry: shape([50,100, 30,80, 26,40, 40,8, 50,0])
-      |> revolve(size: 0.01)
+      |> revolve(size: 0.6cm)
       |> set_color(#D8B640),
     amount: 1,
     lowest_instance: 0,
     highest_instance: 0,
-    size: 0.6 * head.size,
+    scale: head.size,
     angle: 90deg,
     face: path,
   )
@@ -61,7 +61,7 @@ let heads = scapes
     amount: 14,
     lowest_instance: 0,
     rotation: golden,
-    size: 1.6 * head.size,
+    scale: head.size,
     angle: lerp(85deg, 5deg, head.opening) - 50deg * head.spent,
     pick: index,
     index: head.spent,

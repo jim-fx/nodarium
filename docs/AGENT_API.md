@@ -116,7 +116,7 @@ type SourceDiagnostic = {
 `graph.source()` prints the open graph, with every change made since. After `loadSource` it keeps the names of the bindings of that text; throws when the graph has something a text can't say.
 
 ```js
-const result = await nodarium.graph.loadSource(`nodarium 19
+const result = await nodarium.graph.loadSource(`nodarium 20
 let stems = stem(length: 30cm) |> gravity(strength: 0.3)
 output(to_geometry(stems))`);
 // { ok: true, diagnostics: [], issues: [], vertices: ..., ... }

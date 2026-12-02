@@ -1,22 +1,22 @@
-nodarium 19
+nodarium 20
 meta { title: "Agave" }
 settings { time.t: 1, seed: 1, resolution.circle: 64 }
 
 frame "Growth and time" blue {
   let outer_leaf_age = curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], time, min: 0.2)
-  let outer_leaf_size = random(0.85, 1.1)
+  let outer_leaf_scale = random(0.85, 1.1)
   let outer_leaf_age2 = time * 2
-  let outer_leaf_size2 = random(-0.3, -0.1, uniform, per_instance)
-  let outer_leaf_age3 = outer_leaf_age2 - curve(max: 0.5) - outer_leaf_size2
+  let outer_leaf_scale2 = random(-0.3, -0.1, uniform, per_instance)
+  let outer_leaf_age3 = outer_leaf_age2 - curve(max: 0.5) - outer_leaf_scale2
   let outer_leaf_age4 = curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], time, min: 0.4)
 
-  let outer_leaf_age5 = outer_leaf_size
+  let outer_leaf_age5 = outer_leaf_scale
     * curve([0,0, 0.2,0.12, 0.6,0.75, 0.85,1, 1,1], outer_leaf_age3)
     * outer_leaf_age4
 
-  let inner_cone_age = outer_leaf_age2 - curve(min: 0.5, max: 1.25) - outer_leaf_size2
+  let inner_cone_age = outer_leaf_age2 - curve(min: 0.5, max: 1.25) - outer_leaf_scale2
 
-  let inner_cone_age2 = outer_leaf_size
+  let inner_cone_age2 = outer_leaf_scale
     * curve([0,0, 0.2,0.12, 0.6,0.75, 0.85,1, 1,1], inner_cone_age)
     * outer_leaf_age4
 }
@@ -44,7 +44,7 @@ frame "Leaf shape and habit" gray {
 frame "Outer leaves" green {
   let outer_leaf_leaves = leaf_shape_and_habit
     |> leaf(
-      size: 32cm,
+      size: 3200cm,
       thickness: 8.7,
       x_resolution: 10,
       y_curve: -0.1rad,
@@ -55,14 +55,14 @@ frame "Outer leaves" green {
 
   let outer_leaf_set_colors = join(
     leaf_shape_and_habit |> leaf(
-      size: 32cm,
+      size: 3200cm,
       thickness: 8.7,
       x_resolution: 10,
       y_curve: -0.18rad,
       x_curve: 0.45rad,
     ),
     leaf_shape_and_habit |> leaf(
-      size: 32cm,
+      size: 3200cm,
       thickness: 8.7,
       x_resolution: 10,
       y_curve: 0.1rad,
@@ -83,6 +83,9 @@ frame "Outer leaves" green {
       ),
     )
 
+  let outer_leaf_age6 = curve([0,0.78, 0.3,0.9, 0.7,1, 1,1], max: outer_leaf_origin2)
+    * outer_leaf_age5
+
   let outer_leaves = spiral(
     vec3(y: outer_leaf_origin2 * 14cm * outer_leaf_age),
     amount: round(curve(outer_leaf_origin, min: 7, max: 14) + random(-1, 1)),
@@ -91,7 +94,7 @@ frame "Outer leaves" green {
   )
     |> instance_from_points(
       geometry: outer_leaf_set_colors,
-      size: curve([0,0.78, 0.3,0.9, 0.7,1, 1,1], max: outer_leaf_origin2) * outer_leaf_age5,
+      scale: outer_leaf_age7,
       angle: curve(
         [0,1, 0.3,0.97, 0.42,0.88, 0.55,0.68, 0.7,0.4, 0.85,0.15, 1,0],
         outer_leaf_age3 * 0.5,
@@ -104,7 +107,7 @@ frame "Outer leaves" green {
 
 frame "Inner cone" green {
   let inner_cone_leaves = leaf_shape_and_habit
-    |> leaf(size: 32cm, thickness: 7.9, x_resolution: 10, y_curve: -0.12rad, x_curve: 0.85rad)
+    |> leaf(size: 3200cm, thickness: 7.9, x_resolution: 10, y_curve: -0.12rad, x_curve: 0.85rad)
     |> set_color(
       color: mix_color(
         mix_color(
@@ -117,6 +120,9 @@ frame "Inner cone" green {
       ),
     )
 
+  let inner_cone_age3 = curve([0,1, 0.5,1, 0.8,0.94, 1,0.82], max: outer_leaf_origin2)
+    * inner_cone_age2
+
   let inner_cone = outer_leaves |> instance_from_points(
     points: spiral(
       vec3(y: 5cm * outer_leaf_age),
@@ -125,7 +131,7 @@ frame "Inner cone" green {
       rotation: outer_leaf_rotation,
     ),
     geometry: inner_cone_leaves,
-    size: curve([0,1, 0.5,1, 0.8,0.94, 1,0.82], max: outer_leaf_origin2) * inner_cone_age2,
+    scale: inner_cone_age4,
     angle: curve(
       [0,1, 0.3,0.97, 0.42,0.88, 0.55,0.68, 0.7,0.4, 0.85,0.15, 1,0],
       inner_cone_age * 0.5,
@@ -136,4 +142,6 @@ frame "Inner cone" green {
   )
 }
 
+let outer_leaf_age7 = (path.thickness + 0.01) * outer_leaf_age6
+let inner_cone_age4 = (path.thickness + 0.01) * inner_cone_age3
 output(to_geometry(inner_cone))

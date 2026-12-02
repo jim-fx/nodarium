@@ -4,7 +4,7 @@
 // change: amount, length, thickness, lean, radius and stagger; stem-leaves puts leaves on them that
 // unfold behind the tip; for a flower on the tip use scapes, a stem that grows by growth holds its
 // tip back until it is full-grown
-nodarium 19
+nodarium 20
 meta { title: "Part: shoots", unit: cm }
 settings { time.t: 1 }
 

@@ -2,7 +2,7 @@
 // from: dandelion (scapes, the golden turn, gravity by lean), daisy (scapes), plantain
 // change: amount, length, lean and age; pass the age of organ-age so the head on the tip and its
 // scape agree, the tip of a scape is where a head part goes
-nodarium 19
+nodarium 20
 meta { title: "Part: scapes", unit: cm }
 settings { time.t: 1 }
 
@@ -45,12 +45,11 @@ let heads = scapes
   |> branch(length: 0.02cm, thickness: 0.01, lowest_branch: 1, amount: 1, angle: 90deg, taper: 0)
   |> instance(
     geometry: shape([50,100, 30,80, 26,40, 40,8, 50,0])
-      |> revolve(size: 0.01)
+      |> revolve(size: 1.5cm)
       |> set_color(#D8B640),
     amount: 1,
     lowest_instance: 0,
     highest_instance: 0,
-    size: 1.5,
     angle: 90deg,
     face: path,
   )

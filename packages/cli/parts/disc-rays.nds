@@ -3,7 +3,7 @@
 // the phase, face path)
 // change: rays, radius, the colours and the ray outline; open and size from organ-age; a ray
 // outline without width at its inner end starts the ray at the edge of the disc
-nodarium 19
+nodarium 20
 meta { title: "Part: disc and rays", unit: cm }
 
 group DiscRays(
@@ -32,19 +32,19 @@ group DiscRays(
 
   // no width for the inner third: the ray starts at the edge of the disc
   let ray = shape([50,100, 50,68, 44,64, 40,55, 39,35, 41,15, 45,4, 50,0])
-    |> leaf(size: 1cm, thickness: 2, y_curve: -0.12rad, x_curve: 0.3rad)
+    |> leaf(size: radius, thickness: 2, y_curve: -0.12rad, x_curve: 0.3rad)
     |> set_color(ray_color)
 
   let head = point
     |> instance(
       geometry: shape([50,100, 43,97, 38,88, 36,70, 36,40, 38,15, 43,4, 50,0])
-        |> leaf(size: 1cm, thickness: 5, y_curve: 1rad, x_curve: 0.3rad)
+        |> leaf(size: radius * 0.38, thickness: 5, y_curve: 1rad, x_curve: 0.3rad)
         |> set_color(mix_color(disc_color, #FCD632, factor: curve([0,0, 0.5,0.6, 1,1]))),
       amount: 12,
       lowest_instance: 0,
       highest_instance: 0,
       rotation: 30deg,
-      size: radius * 38 * size,
+      scale: size,
       angle: 50deg,
       face: path,
     )
@@ -54,7 +54,7 @@ group DiscRays(
       lowest_instance: 0,
       highest_instance: 0,
       rotation: golden,
-      size: radius * 100 * size * random(0.9, 1.1, uniform, per_instance),
+      scale: size * random(0.9, 1.1, uniform, per_instance),
       angle: lerp(80deg, 3deg, open),
       face: path,
     )
@@ -64,19 +64,19 @@ group DiscRays(
       lowest_instance: 0,
       highest_instance: 0,
       rotation: golden,
-      size: radius * 88 * size * random(0.9, 1.1, uniform, per_instance),
+      scale: 0.88 * size * random(0.9, 1.1, uniform, per_instance),
       angle: lerp(85deg, 12deg, open),
       face: path,
     )
     |> instance(
       geometry: shape([50,100, 38,96, 33,80, 32,50, 36,20, 44,4, 50,0])
-        |> leaf(size: 1cm, thickness: 6, x_curve: 0.4rad)
+        |> leaf(size: radius * 0.5, thickness: 6, x_curve: 0.4rad)
         |> set_color(bract_color),
       amount: 13,
       lowest_instance: 0,
       highest_instance: 0,
       rotation: tau / 13,
-      size: radius * 50 * size,
+      scale: size,
       angle: lerp(88deg, -10deg, open),
       face: path,
     )

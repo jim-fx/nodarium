@@ -3,7 +3,7 @@
 // leaning ones less), sapling (a long twig hangs, a short one only droops), fern and lady-fern
 // (one stiffness per seed), daisy and dandelion (a negative strength curves a scape up)
 // change: strength, stiffness and length; a negative strength curves the paths up
-nodarium 19
+nodarium 20
 meta { title: "Part: droop", unit: cm }
 settings { time.t: 1 }
 

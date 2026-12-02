@@ -1,11 +1,11 @@
-nodarium 19
+nodarium 20
 settings { resolution.circle: 24, resolution.curve: 40, time.t: 1 }
 
 frame "Growth and time" blue {
   let culm_age = time * 2.1 - alpha * 0.75
-  let leaf_size = random(0, 0.25, uniform, per_instance)
-  let leaf_age = path.age * 3 - leaf_size
-  let leaf_age2 = time * 1.25 - leaf_size
+  let leaf_scale = random(0, 0.25, uniform, per_instance)
+  let leaf_age = path.age * 3 - leaf_scale
+  let leaf_age4 = time * 1.25 - leaf_scale
 }
 
 frame "Culms" brown {
@@ -69,9 +69,10 @@ frame "Branches" brown {
 frame "Leaves" green {
   let leaf_leaves = shape([50,100, 47,96, 44.5,88, 43.5,76, 43.5,62, 44.2,48, 45.2,34, 46.5,20,
                            48,10, 50,0])
-    |> leaf(size: 55cm, y_curve: 0.6rad, x_curve: 0.2rad)
+    |> leaf(size: 5500cm, y_curve: 0.6rad, x_curve: 0.2rad)
 
   let leaf_color = mix_color(#4A7032, #587630, factor: random(0, 1, uniform, once))
+  let leaf_age2 = random(0.45, 0.8) * curve([0,0, 0.62,0, 0.75,0.3, 0.9,0.9, 1,1], leaf_age)
 
   let leaves = branches |> instance(
     geometry: join(
@@ -81,9 +82,10 @@ frame "Leaves" green {
     amount: random_int(2, 5),
     lowest_instance: 0.6,
     rotation: 2.8rad,
-    size: random(0.45, 0.8) * curve([0,0, 0.62,0, 0.75,0.3, 0.9,0.9, 1,1], leaf_age),
-    angle: curve([0,1, 0.62,1, 0.9,0.15, 1,0], leaf_age2, min: 0.8727rad, max: 1.4835rad),
+    scale: leaf_age3,
+    angle: curve([0,1, 0.62,1, 0.9,0.15, 1,0], leaf_age4, min: 0.8727rad, max: 1.4835rad),
   )
 }
 
+let leaf_age3 = (path.thickness + 0.01) * leaf_age2
 output(to_geometry(leaves))

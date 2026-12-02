@@ -1,7 +1,7 @@
 {
   "$schema": "https://nodes.max-richter.dev/graph.schema.json",
   "id": 0,
-  "version": 19,
+  "version": 20,
   "groups": [],
   "settings": {
     "time.t": 1,
@@ -270,21 +270,27 @@
       "id": 21,
       "position": [-715, -78.79],
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.06,
-        "y_curve": 1,
-        "x_curve": 0.25
-      }
+      "props": { "y_curve": 1, "x_curve": 0.25, "size": 6 }
     },
     {
       "id": 14,
       "position": [-625, -5.28],
       "type": "max/plantarium/instance_from_points",
-      "props": {
-        "size": 1.5,
-        "angle": 0.4363
-      }
+      "props": { "angle": 0.4363 }
     },
+    {
+      "id": 5016,
+      "position": [-650, 19.72],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5017,
+      "position": [-675, 19.72],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5018, "position": [-700, 19.72], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 15,
       "position": [-455, -19.37],
@@ -363,11 +369,21 @@
       "id": 25,
       "position": [-195, 0],
       "type": "max/plantarium/instance_from_points",
-      "props": {
-        "size": 1,
-        "angle": 0.2618
-      }
+      "props": { "angle": 0.2618 }
     },
+    {
+      "id": 5019,
+      "position": [-220, 25],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5020,
+      "position": [-245, 25],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5021, "position": [-270, 25], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 26,
       "position": [-315, 61.67],
@@ -586,23 +602,13 @@
       "id": 53,
       "position": [-715, -53.79],
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.06,
-        "y_curve": 1.45,
-        "x_curve": 0.45,
-        "y_twist": 0.25
-      }
+      "props": { "y_curve": 1.45, "x_curve": 0.45, "y_twist": 0.25, "size": 6 }
     },
     {
       "id": 54,
       "position": [-715, -28.79],
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 0.06,
-        "y_curve": 0.65,
-        "x_curve": -0.1,
-        "y_twist": -0.2
-      }
+      "props": { "y_curve": 0.65, "x_curve": -0.1, "y_twist": -0.2, "size": 6 }
     },
     {
       "id": 55,
@@ -901,9 +907,7 @@
     {
       "id": 5007,
       "type": "max/plantarium/revolve",
-      "props": {
-        "size": 0.0213
-      },
+      "props": { "size": 2.13 },
       "position": [-115, 1.25]
     },
     {
@@ -940,6 +944,19 @@
       },
       "position": [-55, 0]
     },
+    {
+      "id": 5022,
+      "position": [-80, 25],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5023,
+      "position": [-105, 25],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5024, "position": [-130, 25], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 5012,
       "type": "max/core/random",
@@ -1050,7 +1067,7 @@
     [73, 0, 74, "b"],
     [29, 0, 75, "a"],
     [73, 0, 75, "b"],
-    [75, 0, 25, "size"],
+    [75, 0, 5021, "b"],
     [60, 0, 76, "value"],
     [76, 0, 77, "b"],
     [77, 0, 31, "max"],
@@ -1070,7 +1087,7 @@
     [5000, 0, 5001, "value"],
     [74, 0, 5002, "a"],
     [5001, 0, 5002, "b"],
-    [5002, 0, 14, "size"],
+    [5002, 0, 5018, "b"],
     [79, 0, 5003, "a"],
     [5001, 0, 5003, "b"],
     [5003, 0, 15, "growth"],
@@ -1086,12 +1103,21 @@
     [25, 0, 5011, "plant"],
     [12, 1, 5011, "points"],
     [5008, 0, 5011, "geometry"],
-    [5010, 0, 5011, "size"],
+    [5010, 0, 5024, "b"],
     [5011, 0, 85, "input"],
     [5012, 0, 8, "max"],
     [5013, 0, 11, "strength"],
     [18, 0, 5015, "a"],
     [5014, 0, 5015, "b"],
-    [5015, 0, 19, "b"]
+    [5015, 0, 19, "b"],
+    [5016, 0, 5017, "a"],
+    [5017, 0, 5018, "a"],
+    [5018, 0, 14, "scale"],
+    [5019, 0, 5020, "a"],
+    [5020, 0, 5021, "a"],
+    [5021, 0, 25, "scale"],
+    [5022, 0, 5023, "a"],
+    [5023, 0, 5024, "a"],
+    [5024, 0, 5011, "scale"]
   ]
 }

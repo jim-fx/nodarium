@@ -2,9 +2,11 @@ import { z } from 'zod';
 
 /**
  * The unit an input is measured in, values are always stored in this unit: `m` for lengths, shown
- * in the unit of the project, and `rad` for angles, shown in degrees or radians as the user chooses
+ * in the unit of the project, and `rad` for angles, shown in degrees or radians as the user chooses.
+ * `scale` is a factor of the size of a geometry, like the size of a leaf: a plain number, which
+ * the compiler warns about when a length goes into it
  */
-export const InputUnitSchema = z.enum(['m', 'rad']);
+export const InputUnitSchema = z.enum(['m', 'rad', 'scale']);
 export type InputUnit = z.infer<typeof InputUnitSchema>;
 
 const DefaultOptionsSchema = z.object({

@@ -2,7 +2,7 @@
 // from: plantain (a growth per root, before the leaves), daisy (side roots by a branch), dandelion
 // (a taproot is one stem turned down with a few side roots)
 // change: amount, length, thickness and colour; amount 1 with a thick stem and outward 0 is a taproot
-nodarium 19
+nodarium 20
 meta { title: "Part: roots", unit: cm }
 settings { time.t: 1 }
 

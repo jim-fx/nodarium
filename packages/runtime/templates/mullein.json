@@ -1,5 +1,5 @@
 {
-  "version": 19,
+  "version": 20,
   "meta": {
     "title": "Great Mullein",
     "unit": "m"
@@ -421,6 +421,19 @@
       "position": [-95, 113.66]
     },
     {
+      "id": 5043,
+      "position": [-120, 138.66],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5044,
+      "position": [-145, 138.66],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5045, "position": [-170, 138.66], "type": "max/core/math", "props": { "op_type": 2 } },
+    {
       "id": 30,
       "type": "max/plantarium/shape",
       "props": {
@@ -462,13 +475,7 @@
     {
       "id": 31,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 1,
-        "thickness": 2,
-        "x_resolution": 4,
-        "y_curve": 0.2,
-        "x_curve": 0.35
-      },
+      "props": { "thickness": 2, "x_resolution": 4, "y_curve": 0.2, "x_curve": 0.35, "size": 100 },
       "position": [-275, -150.39]
     },
     {
@@ -515,13 +522,7 @@
     {
       "id": 34,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 1,
-        "thickness": 1,
-        "x_resolution": 4,
-        "y_curve": 0.15,
-        "x_curve": 0.2
-      },
+      "props": { "thickness": 1, "x_resolution": 4, "y_curve": 0.15, "x_curve": 0.2, "size": 100 },
       "position": [-155, -124.59]
     },
     {
@@ -556,12 +557,7 @@
     {
       "id": 39,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 1,
-        "thickness": 1,
-        "x_resolution": 4,
-        "x_curve": 0.08
-      },
+      "props": { "thickness": 1, "x_resolution": 4, "x_curve": 0.08, "size": 100 },
       "position": [-305, -244.39]
     },
     {
@@ -608,13 +604,7 @@
     {
       "id": 121,
       "type": "max/plantarium/leaf",
-      "props": {
-        "size": 1,
-        "thickness": 1,
-        "x_resolution": 6,
-        "y_curve": 0.12,
-        "x_curve": 1.15
-      },
+      "props": { "thickness": 1, "x_resolution": 6, "y_curve": 0.12, "x_curve": 1.15, "size": 100 },
       "position": [-595, 153.09]
     },
     {
@@ -647,6 +637,19 @@
       "position": [-505, 23.68]
     },
     {
+      "id": 5022,
+      "position": [-530, 48.68],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5023,
+      "position": [-555, 48.68],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5024, "position": [-580, 48.68], "type": "max/core/math", "props": { "op_type": 2 } },
+    {
       "id": 124,
       "type": "max/plantarium/instance",
       "props": {
@@ -658,6 +661,19 @@
       },
       "position": [-475, 23.68]
     },
+    {
+      "id": 5025,
+      "position": [-500, 48.68],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5026,
+      "position": [-525, 48.68],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5027, "position": [-550, 48.68], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 125,
       "type": "max/core/alpha",
@@ -801,6 +817,19 @@
       "position": [-565, -111.82]
     },
     {
+      "id": 5028,
+      "position": [-590, -86.82],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5029,
+      "position": [-615, -86.82],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5030, "position": [-640, -86.82], "type": "max/core/math", "props": { "op_type": 2 } },
+    {
       "id": 59,
       "type": "max/core/math",
       "props": {
@@ -885,6 +914,19 @@
       },
       "position": [-535, -8.82]
     },
+    {
+      "id": 5031,
+      "position": [-560, 16.18],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5032,
+      "position": [-585, 16.18],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5033, "position": [-610, 16.18], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 65,
       "type": "max/core/math",
@@ -1002,6 +1044,19 @@
       "position": [-245, -239.79]
     },
     {
+      "id": 5034,
+      "position": [-270, -214.79],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5035,
+      "position": [-295, -214.79],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5036, "position": [-320, -214.79], "type": "max/core/math", "props": { "op_type": 2 } },
+    {
       "id": 73,
       "type": "max/core/math",
       "props": {
@@ -1020,6 +1075,19 @@
       },
       "position": [-215, -203.09]
     },
+    {
+      "id": 5037,
+      "position": [-240, -178.09],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5038,
+      "position": [-265, -178.09],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5039, "position": [-290, -178.09], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 75,
       "type": "max/core/math",
@@ -1075,6 +1143,19 @@
       },
       "position": [-95, -113.66]
     },
+    {
+      "id": 5040,
+      "position": [-120, -88.66],
+      "type": "max/plantarium/path_info",
+      "props": { "info": 8 }
+    },
+    {
+      "id": 5041,
+      "position": [-145, -88.66],
+      "type": "max/core/math",
+      "props": { "op_type": 0, "b": 0.01 }
+    },
+    { "id": 5042, "position": [-170, -88.66], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 78,
       "type": "max/core/math",
@@ -1422,7 +1503,7 @@
     [63, 0, 59, "b"],
     [59, 0, 191, "a"],
     [190, 0, 191, "b"],
-    [191, 0, 58, "size"],
+    [191, 0, 5030, "b"],
     [101, 0, 58, "geometry"],
     [58, 0, 64, "plant"],
     [154, 0, 64, "amount"],
@@ -1436,7 +1517,7 @@
     [68, 0, 65, "b"],
     [65, 0, 193, "a"],
     [192, 0, 193, "b"],
-    [193, 0, 64, "size"],
+    [193, 0, 5033, "b"],
     [101, 0, 64, "geometry"],
     [6, 0, 123, "amount"],
     [150, 0, 123, "lowest_instance"],
@@ -1461,10 +1542,10 @@
     [180, 0, 71, "plant"],
     [71, 0, 72, "plant"],
     [8, 0, 72, "amount"],
-    [73, 0, 72, "size"],
+    [73, 0, 5036, "b"],
     [40, 0, 72, "geometry"],
     [72, 0, 74, "plant"],
-    [75, 0, 74, "size"],
+    [75, 0, 5039, "b"],
     [32, 0, 74, "geometry"],
     [74, 0, 92, "plant"],
     [9, 0, 92, "amount"],
@@ -1478,7 +1559,7 @@
     [4, 0, 78, "b"],
     [78, 0, 79, "a"],
     [14, 0, 79, "b"],
-    [79, 0, 76, "size"],
+    [79, 0, 5042, "b"],
     [37, 0, 76, "geometry"],
     [76, 0, 90, "b"],
     [90, 0, 1003, "input"],
@@ -1507,7 +1588,7 @@
     [5009, 0, 5010, "b"],
     [5010, 0, 5011, "a"],
     [5007, 0, 5011, "b"],
-    [5011, 0, 19, "size"],
+    [5011, 0, 5045, "b"],
     [100, 0, 5013, "geometry"],
     [5012, 0, 5013, "amount"],
     [5013, 0, 19, "geometry"],
@@ -1516,8 +1597,8 @@
     [5015, 0, 67, "b"],
     [184, 0, 5016, "a"],
     [5015, 0, 5016, "b"],
-    [5016, 0, 123, "size"],
-    [5016, 0, 124, "size"],
+    [5016, 0, 5024, "b"],
+    [5016, 0, 5027, "b"],
     [5014, 0, 5017, "value"],
     [5017, 0, 70, "growth"],
     [5018, 0, 5019, "value"],
@@ -1525,7 +1606,31 @@
     [5019, 0, 75, "b"],
     [5020, 0, 702, "b"],
     [5, 0, 16, "amount"],
-    [16, 0, 19, "points"]
+    [16, 0, 19, "points"],
+    [5022, 0, 5023, "a"],
+    [5023, 0, 5024, "a"],
+    [5024, 0, 123, "scale"],
+    [5025, 0, 5026, "a"],
+    [5026, 0, 5027, "a"],
+    [5027, 0, 124, "scale"],
+    [5028, 0, 5029, "a"],
+    [5029, 0, 5030, "a"],
+    [5030, 0, 58, "scale"],
+    [5031, 0, 5032, "a"],
+    [5032, 0, 5033, "a"],
+    [5033, 0, 64, "scale"],
+    [5034, 0, 5035, "a"],
+    [5035, 0, 5036, "a"],
+    [5036, 0, 72, "scale"],
+    [5037, 0, 5038, "a"],
+    [5038, 0, 5039, "a"],
+    [5039, 0, 74, "scale"],
+    [5040, 0, 5041, "a"],
+    [5041, 0, 5042, "a"],
+    [5042, 0, 76, "scale"],
+    [5043, 0, 5044, "a"],
+    [5044, 0, 5045, "a"],
+    [5045, 0, 19, "scale"]
   ],
   "groups": [
     {
@@ -1690,13 +1795,14 @@
         {
           "id": 916,
           "type": "max/plantarium/leaf_surface",
-          "props": {
-            "size": 1,
-            "smooth": 0.15,
-            "relief": 0.017,
-            "variants": 5
-          },
+          "props": { "smooth": 0.15, "relief": 0.017, "variants": 5 },
           "position": [-105, 0]
+        },
+        {
+          "id": 5021,
+          "position": [-130, 25],
+          "type": "max/core/math",
+          "props": { "op_type": 2, "b": 100 }
         },
         {
           "id": 917,
@@ -1850,7 +1956,7 @@
         [913, 0, 908, "thickness"],
         [915, 0, 908, "angle"],
         [908, 0, 916, "veins"],
-        [900, 0, 916, "size"],
+        [900, 0, 5021, "a"],
         [900, 1, 916, "variants"],
         [931, 0, 917, "count"],
         [917, 0, 919, "a"],
@@ -1869,7 +1975,8 @@
         [928, 0, 916, "color"],
         [916, 0, 929, "geometry"],
         [929, 0, 930, "geometry"],
-        [930, 0, 901, "out_0"]
+        [930, 0, 901, "out_0"],
+        [5021, 0, 916, "scale"]
       ],
       "inputs": {
         "size": {
