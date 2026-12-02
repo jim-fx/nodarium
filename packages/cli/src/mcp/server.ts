@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { PrintError, printGraph, withNames } from '@nodarium/lang';
+import { PrintError, printGraph } from '@nodarium/lang';
 import {
   FileNodeRegistry,
   findNodes,
@@ -31,7 +31,8 @@ import {
 } from '../graph-commands';
 import { checkSource, graphSourceOf, nodeOf } from '../graph-input';
 import { nodeListText, nodesText } from '../node-text';
-import { probeGraph, probeLines } from '../probe';
+import { type PartNames, withPartNames } from '../part-names';
+import { lengthUnit, probeGraph, probeLines, textNames } from '../probe';
 
 /** The largest view `render_graph` draws, in pixels; four views of it are 4096 × 1024 */
 export const MAX_RENDER_SIZE = 1024;
@@ -98,9 +99,10 @@ const SETTINGS = z.record(z.string(), z.union([z.number(), z.string(), z.boolean
   );
 
 const NODE = z.union([z.number().int(), z.string()]);
-const NODE_TEXT = 'In a text its binding or name path: "stems" for the last node of the chain '
-  + '"stems", "stems<" for the one before it, "stems.length" for the node in the length of '
-  + 'stems (get_docs topic "language", "Node ids"). In JSON its id.';
+const NODE_TEXT = 'In a text its binding or its name: "stems" for the last node of the pipe '
+  + '"stems", "stems: rotate 2" or "heads: instance of bract" (also "heads: bract") for a step '
+  + 'of a pipe, as run_graph and probe_node name it, "stems.length" for the node in the length '
+  + 'of stems (get_docs topic "language", "Node names"). In JSON its id.';
 
 const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
 
@@ -187,17 +189,17 @@ export function createServer(dir = nodesDir): McpServer {
       );
     }
     const warnings = issueLines(loaded.name, loaded.issues);
-    const { name, paths } = loaded;
-    return { name, graph: loaded.graph!, paths, warnings: warnings.map(text) };
+    const { name, parts } = loaded;
+    return { name, graph: loaded.graph!, parts, warnings: warnings.map(text) };
   }
 
-  /** Runs a tool on a prepared graph, its errors name the nodes of a text by their paths */
-  async function named<T>(paths: Map<number, string> | undefined, run: () => Promise<T>) {
+  /** Runs a tool on a prepared graph, its errors name the nodes of a text by their names */
+  async function named<T>(parts: PartNames | undefined, run: () => Promise<T>) {
     try {
       return await run();
     } catch (error) {
-      if (!paths || !(error instanceof Error)) throw error;
-      throw new Error(withNames(error.message, paths));
+      if (!parts || !(error instanceof Error)) throw error;
+      throw new Error(withPartNames(error.message, parts.names));
     }
   }
 
@@ -348,8 +350,10 @@ export function createServer(dir = nodesDir): McpServer {
     description: 'Builds the 3D model of a graph and answers with JSON: its vertices, faces, '
       + 'instances and geometries, its bounds in meters (min, max, height, width), the ms it took, '
       + '"instancers", how many instances every instance node placed and how long and wide they '
-      + 'are in meters, and "nodes", the ms and output bytes of every node, slowest first; of a '
-      + 'text every node with its name path as "path". A '
+      + 'are in meters, "across" how far the instances on one path span (the diameter of a star of '
+      + 'bracts), and "nodes", the ms and output bytes of every node, slowest first; of a text '
+      + 'every node with its readable name as "name", "heads: instance of bract", and its name '
+      + 'path as "path". A '
       + 'mushroom takes a '
       + 'few seconds. A graph with errors comes back as an error with all its issues.',
     inputSchema: { graph: GRAPH, seed: SEED, settings: SETTINGS },
@@ -361,7 +365,7 @@ export function createServer(dir = nodesDir): McpServer {
         registry,
         prepared.graph,
         runSettings(prepared.graph, settings ?? {}, seed ?? 1),
-        { timings: true, paths: prepared.paths }
+        { timings: true, parts: prepared.parts }
       );
       const summary = { name: prepared.name, ...ran.summary, nodes: ran.nodes };
       return { content: [text(JSON.stringify(summary)), ...prepared.warnings] };
@@ -375,8 +379,10 @@ export function createServer(dir = nodesDir): McpServer {
       + 'into and the node that read it: how many, on how many paths, the smallest, largest and '
       + 'mean. For a path, geometry or points output the paths by depth with their lengths in '
       + 'meters, the instances with their length and width in meters, and the geometry with its '
-      + 'extents. In a text the nodes are named by their name paths, "instance '
-      + '(flower_spikes)". A graph with errors comes back as an error with all its issues.',
+      + 'extents. In a text the nodes are named by their bindings, "instance (flower_spikes)", '
+      + 'and a step of a pipe by the binding and what it does, "heads: instance of bract". '
+      + 'Lengths are in the unit of the meta of a text. A graph with errors comes back as an '
+      + 'error with all its issues.',
     inputSchema: {
       graph: GRAPH,
       node: NODE.describe(`The node of the graph to look at. ${NODE_TEXT}`),
@@ -387,17 +393,16 @@ export function createServer(dir = nodesDir): McpServer {
   }, ({ graph, node, seed, settings }) =>
     answer(async () => {
       const prepared = await prepare(graph);
-      const report = await named(prepared.paths, () =>
+      const report = await named(prepared.parts, () =>
         probeGraph(
           registry,
           prepared.graph,
           runSettings(prepared.graph, settings ?? {}, seed ?? 1),
-          nodeOf(node, prepared.graph, prepared.paths),
-          prepared.paths
+          nodeOf(node, prepared.graph, prepared.parts),
+          prepared.parts
         ));
-      return {
-        content: [text(probeLines(prepared.name, report).join('\n')), ...prepared.warnings]
-      };
+      const lines = probeLines(prepared.name, report, lengthUnit(prepared.graph));
+      return { content: [text(lines.join('\n')), ...prepared.warnings] };
     }));
 
   server.registerTool(
@@ -449,8 +454,8 @@ export function createServer(dir = nodesDir): McpServer {
     ({ graph, seed, settings, node, output, views, size, focus, seeds, times }) =>
       answer(async () => {
         const prepared = await prepare(graph);
-        const id = node === undefined ? undefined : nodeOf(node, prepared.graph, prepared.paths);
-        const path = id === undefined ? undefined : prepared.paths?.get(id);
+        const id = node === undefined ? undefined : nodeOf(node, prepared.graph, prepared.parts);
+        const names = id === undefined ? {} : textNames(id, prepared.parts);
         const shown = typeof views === 'string' || views === undefined
           ? { below: VIEWS[views ?? 'front-side-top'] }
           : { views };
@@ -482,7 +487,7 @@ export function createServer(dir = nodesDir): McpServer {
               } million: draw fewer views or cells, or a smaller size`
             );
           }
-          const rendered = await named(prepared.paths, () =>
+          const rendered = await named(prepared.parts, () =>
             renderGraphSheet(
               registry,
               prepared.graph,
@@ -494,18 +499,18 @@ export function createServer(dir = nodesDir): McpServer {
           png = image;
           about = {
             name: prepared.name,
-            ...(id === undefined ? {} : { node: id, path, type }),
+            ...(id === undefined ? {} : { node: id, ...names, type }),
             ...sheet
           };
         } else {
           const rendered = await named(
-            prepared.paths,
+            prepared.parts,
             () => renderGraph(registry, prepared.graph, base, { ...options, size: size ?? 512 })
           );
           png = rendered.png;
           about = {
             name: prepared.name,
-            ...(id === undefined ? {} : { node: id, path, type: rendered.type }),
+            ...(id === undefined ? {} : { node: id, ...names, type: rendered.type }),
             ...rendered.stats
           };
         }

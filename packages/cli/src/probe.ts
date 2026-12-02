@@ -21,6 +21,7 @@ import {
   readNodeValue,
   readPathLink
 } from '@nodarium/utils';
+import { nameWithType, type PartNames } from './part-names';
 
 // `nodarium probe` and the instance lines of `nodarium run`: what comes out of a node, read
 // through nodes of the command that sit on its edges and pass everything on.
@@ -75,35 +76,157 @@ function spread(values: number[]): Spread | undefined {
   return { min, max, mean: sum / values.length };
 }
 
-/** The instances of one block of a path list: how many, and how long and wide they are in m */
+/** The instances of one block of a path list, or of an instance node: how many, their size in m */
 export type InstanceBlock = {
   count: number;
   /** of one instance along the axis it grows on, -z of its geometry */
   length?: Spread;
   width?: Spread;
+  /** how many paths the instances sit on, the instances on no path count as one */
+  paths?: number;
+  /**
+   * the largest distance between two points of the instances on one path, by path: the diameter
+   * of a star of bracts on the tip of a stem
+   */
+  across?: Spread;
+  /** the node that placed them, its readable name in a text */
+  placedBy?: string;
 };
 
 function floatsOf(item: Int32Array, start: number, count: number) {
   return new Float32Array(item.buffer, item.byteOffset + start * 4, count);
 }
 
-function instanceBlock(item: Int32Array): InstanceBlock {
-  const [, vertexCount, faceCount, count] = item;
-  const start = 5 + faceCount * 3;
-  const positions = floatsOf(item, start, vertexCount * 3);
-  const matrices = floatsOf(item, start + vertexCount * 6, count * 16);
-  let x = [Infinity, -Infinity], z = [Infinity, -Infinity];
-  for (let v = 0; v < vertexCount; v++) {
-    x = [Math.min(x[0], positions[v * 3]), Math.max(x[1], positions[v * 3])];
-    z = [Math.min(z[0], positions[v * 3 + 2]), Math.max(z[1], positions[v * 3 + 2])];
+/** 13 directions, the axes and the diagonals, whose extremes find the far points of a set */
+const DIRECTIONS = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+  [1, 1, 0],
+  [1, -1, 0],
+  [1, 0, 1],
+  [1, 0, -1],
+  [0, 1, 1],
+  [0, 1, -1],
+  [1, 1, 1],
+  [1, 1, -1],
+  [1, -1, 1],
+  [-1, 1, 1]
+];
+
+/** At most this many vertices of a geometry stand in for it when the span of instances is measured */
+const OUTLINE_POINTS = 64;
+
+/** The vertices farthest out along every direction, and others spread over the geometry */
+function outline(positions: Float32Array, vertexCount: number) {
+  const picked = new Set<number>();
+  for (const [dx, dy, dz] of DIRECTIONS) {
+    let lo = 0, hi = 0, min = Infinity, max = -Infinity;
+    for (let v = 0; v < vertexCount; v++) {
+      const d = positions[v * 3] * dx + positions[v * 3 + 1] * dy + positions[v * 3 + 2] * dz;
+      if (d < min) {
+        min = d;
+        lo = v;
+      }
+      if (d > max) {
+        max = d;
+        hi = v;
+      }
+    }
+    picked.add(lo).add(hi);
   }
+  const step = Math.max(1, Math.ceil(vertexCount / Math.max(1, OUTLINE_POINTS - picked.size)));
+  for (let v = 0; v < vertexCount; v += step) picked.add(v);
+  return [...picked];
+}
+
+/**
+ * The largest distance between two of the points: from the extremes along every direction the
+ * point farthest from each, which finds the diameter of a ring or a star
+ */
+function diameter(points: number[]) {
+  const count = points.length / 3;
+  if (count < 2) return 0;
+  const far = new Set<number>();
+  for (const [dx, dy, dz] of DIRECTIONS) {
+    let lo = 0, hi = 0, min = Infinity, max = -Infinity;
+    for (let p = 0; p < count; p++) {
+      const d = points[p * 3] * dx + points[p * 3 + 1] * dy + points[p * 3 + 2] * dz;
+      if (d < min) {
+        min = d;
+        lo = p;
+      }
+      if (d > max) {
+        max = d;
+        hi = p;
+      }
+    }
+    far.add(lo).add(hi);
+  }
+  let best = 0;
+  for (const a of far) {
+    for (let p = 0; p < count; p++) {
+      best = Math.max(
+        best,
+        Math.hypot(
+          points[p * 3] - points[a * 3],
+          points[p * 3 + 1] - points[a * 3 + 1],
+          points[p * 3 + 2] - points[a * 3 + 2]
+        )
+      );
+    }
+  }
+  return best;
+}
+
+/** How many instances, how long and wide each is, and how far those on one path span */
+export function summarizeInstances(items: Int32Array[]): InstanceBlock {
   const lengths: number[] = [], widths: number[] = [];
-  for (let i = 0; i < count && vertexCount > 0; i++) {
-    const m = matrices.subarray(i * 16, i * 16 + 16);
-    lengths.push((z[1] - z[0]) * Math.hypot(m[8], m[9], m[10]));
-    widths.push((x[1] - x[0]) * Math.hypot(m[0], m[1], m[2]));
+  const byPath = new Map<number, number[]>();
+  let count = 0;
+  for (const item of items) {
+    const [, vertexCount, faceCount, instances] = item;
+    count += instances;
+    if (vertexCount === 0) continue;
+    const start = 5 + faceCount * 3;
+    const positions = floatsOf(item, start, vertexCount * 3);
+    const matrices = floatsOf(item, start + vertexCount * 6, instances * 16);
+    const pathIds = item.subarray(
+      start + vertexCount * 6 + instances * 16,
+      start + vertexCount * 6 + instances * 17
+    );
+    let x = [Infinity, -Infinity], z = [Infinity, -Infinity];
+    for (let v = 0; v < vertexCount; v++) {
+      x = [Math.min(x[0], positions[v * 3]), Math.max(x[1], positions[v * 3])];
+      z = [Math.min(z[0], positions[v * 3 + 2]), Math.max(z[1], positions[v * 3 + 2])];
+    }
+    const shape = outline(positions, vertexCount);
+    for (let i = 0; i < instances; i++) {
+      const m = matrices.subarray(i * 16, i * 16 + 16);
+      lengths.push((z[1] - z[0]) * Math.hypot(m[8], m[9], m[10]));
+      widths.push((x[1] - x[0]) * Math.hypot(m[0], m[1], m[2]));
+      const path = pathIds[i] ?? -1;
+      const points = byPath.get(path) ?? [];
+      for (const v of shape) {
+        const [px, py, pz] = [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];
+        points.push(
+          m[0] * px + m[4] * py + m[8] * pz + m[12],
+          m[1] * px + m[5] * py + m[9] * pz + m[13],
+          m[2] * px + m[6] * py + m[10] * pz + m[14]
+        );
+      }
+      byPath.set(path, points);
+    }
   }
-  return { count, length: spread(lengths), width: spread(widths) };
+  return {
+    count,
+    length: spread(lengths),
+    width: spread(widths),
+    ...(byPath.size && {
+      paths: byPath.size,
+      across: spread([...byPath.values()].map(diameter))
+    })
+  };
 }
 
 export type DataSummary = {
@@ -143,7 +266,7 @@ export function summarizeData(data: Int32Array): DataSummary {
       entry.grown.push(readPathLink(item).grown);
       byDepth.set(depth, entry);
     } else if (item[0] === RESULT_TAGS.instances) {
-      (summary.instances ??= []).push(instanceBlock(item));
+      (summary.instances ??= []).push(summarizeInstances([item]));
     } else if (item[0] === RESULT_TAGS.geometry) {
       const [, vertices, faces] = item;
       const positions = floatsOf(item, 5 + faces * 3, vertices * 3);
@@ -203,21 +326,26 @@ export type ProbeReport = {
   type: string;
   /** the name path of the node in a text */
   path?: string;
+  /** its readable name in a text, `heads: instance of bract` */
+  name?: string;
   outputs: ProbedOutput[];
 };
 
 type Edge = Graph['edges'][number];
 
-/** `instance#45`, in a text `instance (flower_spikes)`, as the messages of a text name a node */
+/**
+ * `instance#45`, in a text `instance (rosettes)` for a bound node and `heads: instance of bract`
+ * for a step of a pipe, as the messages of a text name a node
+ */
 export function nodeName(
   node: { type: string } | undefined,
   id: number,
-  paths?: Map<number, string>
+  names?: Map<number, string>
 ) {
   if (!node) return `node ${id}`;
-  const type = node.type.split('/').pop();
-  const path = paths?.get(id);
-  return path === undefined ? `${type}#${id}` : `${type} (${path})`;
+  const type = node.type.split('/').pop()!;
+  const name = names?.get(id);
+  return name === undefined ? `${type}#${id}` : nameWithType(type, name);
 }
 
 /**
@@ -318,14 +446,14 @@ function plainValue(data: Int32Array | undefined, type: string) {
  * What comes out of the node `id` of a graph: for a float or integer output every value a node
  * read from it, by the edge it came through and the node that read it, for a path, geometry or
  * points output the paths by depth, the instances and the geometry in it. Throws when the graph
- * has no such node or fails. `paths`, the name paths of a text, name the nodes by them.
+ * has no such node or fails. `parts`, the names of a text, name the nodes.
  */
 export async function probeGraph(
   registry: NodeRegistry,
   graph: Graph,
   settings: Record<string, unknown>,
   id: number,
-  paths?: Map<number, string>
+  parts?: PartNames
 ): Promise<ProbeReport> {
   const node = graph.nodes.find((n) => n.id === id);
   if (!node) {
@@ -343,7 +471,15 @@ export async function probeGraph(
     if (!VALUE_TYPES.has(type)) {
       const tag = tags.findIndex((t) => t.output === output && !t.edge);
       const data = captured.get(tag);
-      return { output, type, ...(data && { data: summarizeData(data) }) };
+      if (!data) return { output, type };
+      const summary = summarizeData(data);
+      const creators = [...itemsOf(data)].filter((item) => item[0] === RESULT_TAGS.instances)
+        .map((item) => item[4]);
+      for (const [i, block] of (summary.instances ?? []).entries()) {
+        const creator = names.get(creators[i]);
+        if (creator) block.placedBy = nodeName(creator, creators[i], parts?.names);
+      }
+      return { output, type, data: summary };
     }
     const groups = new Map<
       string,
@@ -352,8 +488,10 @@ export async function probeGraph(
     for (const r of read) {
       const edge = tags[r.tag]?.edge;
       if (!edge || tags[r.tag].output !== output) continue;
-      const into = `${nodeName(names.get(edge[2]), edge[2], paths)} ${edge[3]}`;
-      const readIn = r.node === edge[2] ? undefined : nodeName(names.get(r.node), r.node, paths);
+      const into = `${nodeName(names.get(edge[2]), edge[2], parts?.names)} ${edge[3]}`;
+      const readIn = r.node === edge[2]
+        ? undefined
+        : nodeName(names.get(r.node), r.node, parts?.names);
       const key = `${into}|${readIn}`;
       const group = groups.get(key) ?? { into, readIn, values: [], paths: new Set() };
       group.values.push(r.value);
@@ -377,8 +515,14 @@ export async function probeGraph(
     const tag = tags.findIndex((t) => t.output === output);
     return { output, type, value: plainValue(captured.get(tag), type) };
   });
-  const path = paths?.get(id);
-  return { node: id, type: node.type, ...(path !== undefined && { path }), outputs };
+  return { node: id, type: node.type, ...textNames(id, parts), outputs };
+}
+
+/** The name path and the readable name of a node of a text, for the JSON of a command */
+export function textNames(id: number, parts?: PartNames) {
+  const path = parts?.paths.get(id);
+  if (path === undefined) return {};
+  return { path, name: parts!.names.get(id)! };
 }
 
 /** The instances an instance node placed, by its id, in m */
@@ -387,38 +531,25 @@ export type InstancerSummary = {
   type: string;
   /** the name path of the node in a text */
   path?: string;
-  count: number;
-  length?: Spread;
-  width?: Spread;
-};
+  /** its readable name in a text, `heads: instance of bract` */
+  name?: string;
+  /** what it places, the binding of its geometry in a text or the type of the node of it */
+  geometry?: string;
+} & InstanceBlock;
 
 const INSTANCERS = new Set(['max/plantarium/instance', 'max/plantarium/instance_from_points']);
 
-function merge(blocks: InstanceBlock[]): Omit<InstancerSummary, 'id' | 'type' | 'path'> {
-  const count = blocks.reduce((sum, b) => sum + b.count, 0);
-  const join = (key: 'length' | 'width') => {
-    const parts = blocks.map((b) => b[key]).filter((s): s is Spread => !!s);
-    if (!parts.length) return undefined;
-    return {
-      min: Math.min(...parts.map((p) => p.min)),
-      max: Math.max(...parts.map((p) => p.max)),
-      mean: parts.reduce((sum, p, i) => sum + p.mean * blocks[i].count, 0) / Math.max(1, count)
-    };
-  };
-  return { count, length: join('length'), width: join('width') };
-}
-
 /**
  * Runs a graph and gives for every instance and instance_from_points node of it how many
- * instances it placed and how long and wide they are in m. Its output brings the instances of
- * the nodes before it along, only the blocks after those are its own. `paths`, the name paths of a
- * text, give every node its path.
+ * instances it placed, how long and wide they are in m and how far those on one path span. Its
+ * output brings the instances of the nodes before it along, only the blocks after those are its
+ * own. `parts`, the names of a text, name every node.
  */
 export async function instancers(
   registry: NodeRegistry,
   graph: Graph,
   settings: Record<string, unknown>,
-  paths?: Map<number, string>
+  parts?: PartNames
 ): Promise<InstancerSummary[]> {
   const nodes = graph.nodes.filter((n) => INSTANCERS.has(n.type));
   if (!nodes.length) return [];
@@ -430,24 +561,44 @@ export async function instancers(
     ];
   });
   const { tags, captured } = await runTapped(registry, graph, settings, taps);
-  const blocksOf = (id: number, output: number) => {
+  const instancesOf = (id: number, output: number) => {
     const tag = tags.findIndex((t) => t.id === id && t.output === output && !t.edge);
     const data = captured.get(tag);
-    return data ? summarizeData(data).instances ?? [] : undefined;
+    return data
+      ? [...itemsOf(data)].filter((item) => item[0] === RESULT_TAGS.instances)
+      : undefined;
   };
   return nodes.flatMap((n) => {
-    const out = blocksOf(n.id, 0);
+    const out = instancesOf(n.id, 0);
     if (!out) return [];
     const into = graph.edges.find((e) => e[2] === n.id && e[3] === 'plant');
-    const before = into ? blocksOf(into[0], into[1])?.length ?? 0 : 0;
-    const path = paths?.get(n.id);
+    const before = into ? instancesOf(into[0], into[1])?.length ?? 0 : 0;
+    const geometry = parts?.roles.get(n.id)?.match(/ of (.+)$/)?.[1];
     return [{
       id: n.id,
       type: n.type,
-      ...(path !== undefined && { path }),
-      ...merge(out.slice(before))
+      ...textNames(n.id, parts),
+      ...(geometry !== undefined && { geometry }),
+      ...summarizeInstances(out.slice(before))
     }];
   });
+}
+
+/** The unit lengths are printed in, the `unit` of the `meta` of a graph */
+export type LengthUnit = 'mm' | 'cm' | 'm';
+
+const FACTORS: Record<LengthUnit, number> = { mm: 1000, cm: 100, m: 1 };
+
+/** The unit of a graph's `meta`, m when it names none */
+export function lengthUnit(graph: { meta?: { unit?: unknown } }): LengthUnit {
+  const unit = graph.meta?.unit;
+  return unit === 'mm' || unit === 'cm' ? unit : 'm';
+}
+
+/** A length in m in `unit`, to the tenth of a millimeter */
+export function inUnit(meters: number, unit: LengthUnit) {
+  const digits = Math.max(0, 4 - Math.log10(FACTORS[unit]));
+  return Number((meters * FACTORS[unit]).toFixed(digits));
 }
 
 const round = (v: number) => Number(v.toPrecision(3));
@@ -458,30 +609,52 @@ function range(s: Spread, unit = '') {
     : `${round(s.min)} to ${round(s.max)}${unit} (mean ${round(s.mean)})`;
 }
 
-/** The lines `nodarium run` prints for an instance node */
-export function instancerLine(i: InstancerSummary) {
-  const size = i.length && i.width
-    ? `, ${range(i.length, ' m')} long, ${range(i.width, ' m')} wide`
-    : '';
-  const paths = i.path === undefined ? undefined : new Map([[i.id, i.path]]);
-  return `${nodeName(i, i.id, paths)}: ${i.count} instances${size}`;
+/** A spread of lengths in m, printed in `unit` */
+function lengths(s: Spread, unit: LengthUnit) {
+  const f = FACTORS[unit];
+  return range({ min: s.min * f, max: s.max * f, mean: s.mean * f }, ` ${unit}`);
 }
 
-function dataLines(data: DataSummary) {
+/** `, 2.1 to 3.5 cm long, 0.35 to 0.58 cm wide, 4.9 to 5.6 cm across per path` */
+function blockSize(block: InstanceBlock, unit: LengthUnit) {
+  if (!block.length || !block.width) return '';
+  const size = `, ${lengths(block.length, unit)} long, ${lengths(block.width, unit)} wide`;
+  if (!block.across || block.count < 2) return size;
+  const where = block.paths === 1 ? 'all' : 'per path';
+  return `${size}, ${lengths(block.across, unit)} across ${where}`;
+}
+
+/**
+ * The line `nodarium run` prints for an instance node: `rosettes (instance_from_points of
+ * rosette_leaf): ...`, `heads: instance of bract 2: ...` for a step of a pipe, which says what
+ * it is
+ */
+export function instancerLine(i: InstancerSummary, unit: LengthUnit = 'm') {
+  const type = i.type.split('/').pop()!;
+  const role = i.geometry === undefined ? type : `${type} of ${i.geometry}`;
+  const label = i.name === undefined
+    ? `${type}#${i.id}`
+    : i.name.includes(': ')
+    ? i.name
+    : `${i.name} (${role})`;
+  const on = i.paths === undefined || i.paths < 2 ? '' : ` on ${i.paths} paths`;
+  return `${label}: ${i.count} instances${on}${blockSize(i, unit)}`;
+}
+
+function dataLines(data: DataSummary, unit: LengthUnit) {
   const lines: string[] = [];
   for (const p of data.paths ?? []) {
     const grown = p.grown.min === 1 && p.grown.max === 1 ? '' : `, grown ${range(p.grown)}`;
     lines.push(
-      `depth ${p.depth}: ${p.count} paths, ${range(p.length, ' m')} long, ${
+      `depth ${p.depth}: ${p.count} paths, ${lengths(p.length, unit)} long, ${
         range(p.points)
       } points${grown}`
     );
   }
   for (const [i, block] of (data.instances ?? []).entries()) {
-    const size = block.length && block.width
-      ? `, ${range(block.length, ' m')} long, ${range(block.width, ' m')} wide`
-      : '';
-    lines.push(`instances ${i + 1}: ${block.count}${size}`);
+    const on = block.paths === undefined || block.paths < 2 ? '' : ` on ${block.paths} paths`;
+    const by = block.placedBy === undefined ? '' : ` of ${block.placedBy}`;
+    lines.push(`instances ${i + 1}${by}: ${block.count}${on}${blockSize(block, unit)}`);
   }
   if (data.geometries) {
     const g = data.geometries;
@@ -496,9 +669,9 @@ function dataLines(data: DataSummary) {
 }
 
 /** What `nodarium probe` prints */
-export function probeLines(name: string, report: ProbeReport) {
-  const paths = report.path === undefined ? undefined : new Map([[report.node, report.path]]);
-  const lines = [`${name}: ${nodeName(report, report.node, paths)}`];
+export function probeLines(name: string, report: ProbeReport, unit: LengthUnit = 'm') {
+  const names = report.name === undefined ? undefined : new Map([[report.node, report.name]]);
+  const lines = [`${name}: ${nodeName(report, report.node, names)}`];
   for (const o of report.outputs) {
     const head = `  output ${o.output} (${o.type})`;
     if (o.reads) {
@@ -510,7 +683,7 @@ export function probeLines(name: string, report: ProbeReport) {
         );
       }
     } else if (o.data) {
-      lines.push(`${head}:`, ...dataLines(o.data).map((line) => `    ${line}`));
+      lines.push(`${head}:`, ...dataLines(o.data, unit).map((line) => `    ${line}`));
     } else if (o.value !== undefined) {
       lines.push(`${head}: ${round(o.value)}, a plain value`);
     } else {

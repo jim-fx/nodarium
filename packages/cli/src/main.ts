@@ -1,4 +1,4 @@
-import { formatDiagnostic, formatSource, PrintError, printGraph, withNames } from '@nodarium/lang';
+import { formatDiagnostic, formatSource, PrintError, printGraph } from '@nodarium/lang';
 import {
   applySets,
   FileNodeRegistry,
@@ -46,7 +46,16 @@ import {
   unreachableNodes
 } from './graph-input';
 import { nodeJson, nodeListText, nodesText } from './node-text';
-import { instancerLine, nodeName, probeGraph, probeLines } from './probe';
+import { nameWithType, type PartNames, withPartNames } from './part-names';
+import {
+  instancerLine,
+  inUnit,
+  lengthUnit,
+  nodeName,
+  probeGraph,
+  probeLines,
+  textNames
+} from './probe';
 import { OutsideRootError, PathRule } from './root';
 
 export const USAGE = `Usage: nodarium <command> [options]
@@ -166,8 +175,8 @@ type Prepared = {
   name: string;
   graph: Graph;
   settings: Record<string, unknown>;
-  /** of a text: the name path of every node */
-  paths?: Map<number, string>;
+  /** of a text: the name path and the readable name of every node */
+  parts?: PartNames;
 };
 
 /** A line of applySets with the name a --set gave in place of the id it stands for */
@@ -183,9 +192,9 @@ async function readStdinText() {
 }
 
 /** A message about the nodes of a graph, in a text with their name paths */
-function messageOf(error: unknown, { paths }: { paths?: Map<number, string> }) {
+function messageOf(error: unknown, { parts }: { parts?: PartNames }) {
   const message = error instanceof Error ? error.message : String(error);
-  return paths ? withNames(message, paths) : message;
+  return parts ? withPartNames(message, parts.names) : message;
 }
 
 /** The name a target is reported under when it can't be read */
@@ -334,10 +343,10 @@ class Cli {
     const definitions = await this.allNodes();
     let settings = this.sets.settings;
     let reachedBefore: Set<number> | undefined;
-    const setProps = (json: unknown, paths?: Map<number, string>) => {
+    const setProps = (json: unknown, parts?: PartNames) => {
       let props: (GraphSets['props'][number] & { key?: string })[] = this.sets.props;
-      if (paths) {
-        const named = namedSets(settings, json as Graph, paths, definitions);
+      if (parts) {
+        const named = namedSets(settings, json as Graph, parts, definitions);
         settings = named.settings;
         props = [...props, ...named.props];
       }
@@ -353,7 +362,7 @@ class Cli {
       const lines = applySets(json, props);
       for (const line of lines) {
         const named = namesOf(line, props);
-        console.error(`${name}: ${paths ? withNames(named, paths) : named}`);
+        console.error(`${name}: ${parts ? withPartNames(named, parts.names) : named}`);
       }
     };
     try {
@@ -389,7 +398,7 @@ class Cli {
       this.fail(name, error, issues);
       return;
     }
-    return { name, graph: loaded.graph!, settings: loaded.settings, paths: loaded.paths };
+    return { name, graph: loaded.graph!, settings: loaded.settings, parts: loaded.parts };
   }
 
   /** The settings of a run: those of the graph, of --set and of --time */
@@ -456,7 +465,7 @@ class Cli {
       try {
         ran = await runGraph(this.registry, prepared.graph, this.settings(prepared), {
           timings: this.options.timings,
-          paths: prepared.paths
+          parts: prepared.parts
         });
       } catch (error) {
         this.fail(name, messageOf(error, prepared));
@@ -472,22 +481,27 @@ class Cli {
       if (summary.instances) parts.push(`${summary.instances} instances`);
       if (summary.geometries) parts.push(`${summary.geometries} geometries`);
       this.print(`${name}: ${parts.join(', ')}`);
+      const unit = lengthUnit(prepared.graph);
       if (!empty) {
+        const at = (point: number[]) => point.map((v) => inUnit(v, unit)).join(', ');
         this.print(
-          `  from [${summary.min!.join(', ')}] to [${summary.max!.join(', ')}] m, `
-            + `${summary.height} m high, ${summary.width} m wide`
+          `  from [${at(summary.min!)}] to [${at(summary.max!)}] ${unit}, `
+            + `${inUnit(summary.height!, unit)} ${unit} high, `
+            + `${inUnit(summary.width!, unit)} ${unit} wide`
         );
       }
       this.print(`  built in ${summary.ms} ms`);
-      for (const placed of summary.instancers ?? []) this.print(`  ${instancerLine(placed)}`);
+      for (const placed of summary.instancers ?? []) {
+        this.print(`  ${instancerLine(placed, unit)}`);
+      }
       if (ran.nodes) {
-        const { paths } = prepared;
+        const { parts } = prepared;
         const labels = ran.nodes.map((t) => {
-          const node = t.path === undefined
+          const node = t.name === undefined
             ? nodeName(t, t.id)
-            : `${t.type.split('/').pop()} (${t.path})`;
+            : nameWithType(t.type.split('/').pop()!, t.name);
           if (t.group === undefined) return node;
-          return `${node} in ${paths?.get(t.group) ?? `group#${t.group}`}`;
+          return `${node} in ${parts?.names.get(t.group) ?? `group#${t.group}`}`;
         });
         const width = Math.max(36, ...labels.map((label) => label.length));
         for (const [i, t] of ran.nodes.entries()) {
@@ -606,15 +620,15 @@ class Cli {
         this.registry,
         prepared.graph,
         this.settings(prepared),
-        nodeOf(node, prepared.graph, prepared.paths),
-        prepared.paths
+        nodeOf(node, prepared.graph, prepared.parts),
+        prepared.parts
       );
     } catch (error) {
       this.fail(prepared.name, messageOf(error, prepared));
       return;
     }
     if (this.options.json) this.print({ name: prepared.name, ...report });
-    else this.print(probeLines(prepared.name, report).join('\n'));
+    else this.print(probeLines(prepared.name, report, lengthUnit(prepared.graph)).join('\n'));
   }
 
   async render(targets: string[]) {
@@ -624,7 +638,7 @@ class Cli {
     const focus = this.options.focus
       ? (numbers(this.options.focus, 3, 'focus') as [number, number, number])
       : undefined;
-    const probe = this.options.node?.match(/^([^:]+)(?::(\d+))?$/);
+    const probe = this.options.node?.match(/^(.+?)(?::(\d+))?$/);
     if (this.options.node && !probe) {
       throw new CliError(`--node takes a node and an output, like 4, 4:1 or stems:0`);
     }
@@ -645,19 +659,19 @@ class Cli {
       const { name } = prepared;
       let nodeId: number | undefined;
       try {
-        nodeId = probe ? nodeOf(probe[1], prepared.graph, prepared.paths) : undefined;
+        nodeId = probe ? nodeOf(probe[1], prepared.graph, prepared.parts) : undefined;
       } catch (error) {
         this.fail(name, (error as Error).message);
         continue;
       }
       const node = probe ? { id: nodeId!, output: Number(probe[2] ?? 0) } : undefined;
-      const path = nodeId === undefined ? undefined : prepared.paths?.get(nodeId);
-      // a name path has `<`, `/` and `,`, which a file name had better not
+      const names = nodeId === undefined ? {} : textNames(nodeId, prepared.parts);
+      // a readable name has `:`, spaces and `/`, which a file name had better not
       const suffix = nodeId === undefined
         ? ''
-        : path === undefined
+        : names.name === undefined
         ? `-node${nodeId}`
-        : `-${path.replace(/[^\w.,-]/g, '_')}`;
+        : `-${names.name.replace(/[^\w.,-]+/g, '_')}`;
       const file = this.options.name ?? `${name}${suffix}${sheet ? '-sheet' : ''}`;
       const screenshot = join(out, `${file}.png`);
       // a link of that name inside the folder would lead the PNG elsewhere
@@ -682,7 +696,7 @@ class Cli {
       await writeFile(screenshot, rendered.png);
       const line = {
         name,
-        ...(nodeId === undefined ? {} : { node: nodeId, path, type: rendered.type }),
+        ...(nodeId === undefined ? {} : { node: nodeId, ...names, type: rendered.type }),
         screenshot,
         ...rendered.stats
       };
@@ -691,10 +705,12 @@ class Cli {
         const { stats } = rendered;
         const parts = [`${stats.triangles} triangles`];
         if (stats.instances) parts.push(`${stats.instances} instances`);
+        const unit = lengthUnit(prepared.graph);
         this.print(
-          `${name}: ${screenshot}, ${
-            parts.join(', ')
-          }, ${stats.height} m high, ${stats.width} m wide`
+          `${name}: ${screenshot}, ${parts.join(', ')}, ${
+            inUnit(stats.height, unit)
+          } ${unit} high, `
+            + `${inUnit(stats.width, unit)} ${unit} wide`
         );
       }
     }
@@ -727,7 +743,7 @@ class Cli {
     await writeFile(screenshot, png);
     const node = options.node === undefined
       ? {}
-      : { node: options.node.id, path: prepared.paths?.get(options.node.id), type };
+      : { node: options.node.id, ...textNames(options.node.id, prepared.parts), type };
     if (this.options.json) {
       this.print({ name, ...node, screenshot, ...layout, cells });
       return;

@@ -231,7 +231,7 @@ describe('nodarium', () => {
     expect(graph.settings['resolution.curve']).toBe(8);
     expect(graph.settings['stems.length']).toBeUndefined();
     expect(stderr.join('\n')).toContain(
-      'named: --set stems.amount replaces the edge from random_int (stems<<.amount)'
+      'named: --set stems.amount replaces the edge from random_int (stems: stem, amount)'
     );
     expect(stderr.join('\n')).not.toContain('unreachable-node');
 
@@ -243,12 +243,12 @@ describe('nodarium', () => {
 
     const twice = await printed('stems.strength=0.5');
     expect(twice.code).toBe(1);
-    expect(twice.err).toContain('stems<.strength (noise)');
+    expect(twice.err).toContain('stems: noise.strength');
     const noise = JSON.parse((await printed('stems<.strength=0.5')).out).nodes
       .find((n: { type: string }) => n.type === 'max/plantarium/noise');
     expect(noise.props.strength).toBe(0.5);
     expect((await printed('stems.lenght=1')).err).toContain(
-      'stems (stem, noise, gravity) has no input lenght'
+      'stems (stems: stem, then stems: noise, then gravity) has no input lenght'
     );
   });
 
@@ -423,37 +423,112 @@ describe('nodarium', () => {
     const probed = await run('probe', plant, 'stems.amount');
     expect(probed.code).toBe(0);
     expect(probed.out).toMatch(
-      /^names: random_int \(stems<<<\.amount\)\n.*\n {4}into stem \(stems<<<\) amount: /
+      /^names: random_int \(stems: stem, amount\)\n.*\n {4}into stems: stem amount: /
     );
     const json = JSON.parse((await run('probe', plant, 'stems<<<', '--json')).out);
-    expect(json).toMatchObject({ path: 'stems<<<', type: 'max/plantarium/stem' });
-    expect((await run('probe', plant, String(json.node))).out).toMatch(/^names: stem \(stems<<<\)/);
+    expect(json).toMatchObject({
+      path: 'stems<<<',
+      name: 'stems: stem',
+      type: 'max/plantarium/stem'
+    });
+    expect((await run('probe', plant, String(json.node))).out).toMatch(/^names: stems: stem\n/);
+    expect((await run('probe', plant, 'stems:stem')).out).toMatch(/^names: stems: stem\n/);
 
     const twice = await run('probe', plant, 'stems.strength');
     expect(twice.code).toBe(1);
     expect(twice.err).toContain(
-      'stems.strength fits more than one node, name one: stems<.strength (random), '
-        + 'stems<<.strength (random)'
+      'stems.strength fits more than one node, name one: stems: gravity, strength; '
+        + 'stems: noise, strength'
     );
     const missing = await run('probe', plant, 'stem');
     expect(missing.err).toContain('the text has no node stem, its bindings are leaves, stems');
+    const step = await run('probe', plant, 'stems: twist');
+    expect(step.err).toContain(
+      'the pipe stems has stems: stem, then stems: noise, then stems: gravity, then stems'
+    );
 
     const rendered = JSON.parse(
-      (await run('render', plant, '--node', 'stems<', '--out', dir, '--size', '64', '--json')).out
+      (await run(
+        'render',
+        plant,
+        '--node',
+        'stems: gravity',
+        '--out',
+        dir,
+        '--size',
+        '64',
+        '--json'
+      ))
+        .out
     );
     expect(rendered).toMatchObject({
       path: 'stems<',
+      name: 'stems: gravity',
       type: 'path',
-      screenshot: join(dir, 'names-stems_.png')
+      screenshot: join(dir, 'names-stems_gravity.png')
     });
 
     const ran = await run('run', plant, '--timings');
-    expect(ran.out).toMatch(/^ {2}instance \(leaves\): \d+ instances/m);
-    expect(ran.out).toMatch(/^ {2}gravity \(stems<\) +\d/m);
+    expect(ran.out).toMatch(/^ {2}leaves \(instance of leaf\): \d+ instances/m);
+    expect(ran.out).toMatch(/^ {2}stems: gravity +\d/m);
     expect(ran.out).not.toMatch(/#\d/);
     const ranJson = JSON.parse((await run('run', plant, '--timings', '--json')).out);
-    expect(ranJson.instancers[0].path).toBe('leaves');
+    expect(ranJson.instancers[0]).toMatchObject({
+      path: 'leaves',
+      name: 'leaves',
+      geometry: 'leaf'
+    });
     expect(ranJson.nodes.map((n: { path: string }) => n.path)).toContain('stems<<<');
+  }, 60_000);
+
+  it('names the steps of a pipe by what they place, in the unit of the meta', async () => {
+    const plant = join(dir, 'parts.nds');
+    await writeFile(
+      plant,
+      'nodarium 19\nmeta { unit: cm }\n'
+        + 'let bract = leaf(shape([0,0, 50,100, 100,0]), size: 0.02)\n'
+        + 'let ball = revolve(shape([0,0, 50,100, 100,0]), size: 0.01)\n'
+        + 'let heads = stem(length: 10cm, thickness: 1cm, amount: 2)\n'
+        + '  |> instance(geometry: ball, amount: 3, lowest_instance: 1)\n'
+        + '  |> instance(geometry: bract, amount: 8, lowest_instance: 1, angle: 0)\n'
+        + '  |> instance(geometry: bract, amount: 4, lowest_instance: 1, angle: 1)\n'
+        + '  |> rotate(angle: 0.1rad)\n'
+        + 'output(to_geometry(heads))\n'
+    );
+    const ran = await run('run', plant);
+    expect(ran.code).toBe(0);
+    expect(ran.out).toMatch(/^ {2}from \[.*\] to \[.*\] cm, [\d.]+ cm high/m);
+    expect(ran.out).toMatch(/^ {2}heads: instance of ball: 6 instances on 2 paths, .* cm long/m);
+    expect(ran.out).toMatch(
+      /^ {2}heads: instance of bract 1: 16 instances on 2 paths, .* cm wide, [\d.]+( to [\d.]+)? cm( \(mean [\d.]+\))? across per path$/m
+    );
+    expect(ran.out).toMatch(/^ {2}heads: instance of bract 2: 8 instances/m);
+    expect(ran.out).not.toContain('<');
+
+    const json = JSON.parse((await run('run', plant, '--json')).out);
+    const bracts = json.instancers.find((i: { name: string }) =>
+      i.name === 'heads: instance of bract 1'
+    );
+    expect(bracts).toMatchObject({ path: 'heads<<', geometry: 'bract', count: 16, paths: 2 });
+    // the eight bracts of a ring stick out flat, it is about twice as wide as one is long
+    expect(bracts.across.mean).toBeGreaterThan(1.5 * bracts.length.mean);
+    expect(json.height).toBeLessThan(1);
+
+    const probed = await run('probe', plant, 'heads: bract 2');
+    expect(probed.out).toMatch(/^parts: heads: instance of bract 2\n/);
+    expect(probed.out).toMatch(/instances 3 of heads: instance of bract 2: 8 on 2 paths/);
+
+    const amount = (sets: string[]) =>
+      run('run', plant, '--print-graph', ...sets.flatMap((s) => ['--set', s]));
+    const set = JSON.parse((await amount(['heads: instance of bract 2.amount=5'])).out);
+    const counts = set.nodes.filter((n: { type: string }) => n.type === 'max/plantarium/instance')
+      .map((n: { props: { amount: number } }) => n.props.amount);
+    expect(counts.sort()).toEqual([3, 5, 8]);
+    const which = await amount(['heads.amount=5']);
+    expect(which.err).toContain(
+      'name one: heads: stem.amount; heads: instance of ball.amount; heads: instance of bract 1.amount; '
+        + 'heads: instance of bract 2.amount'
+    );
   }, 60_000);
 
   it('probes and renders a node of a graph in JSON only by its id', async () => {

@@ -17,6 +17,7 @@ import {
   renderToPng
 } from '@nodarium/runtime/node';
 import type { CheckedGraph, Issue } from './graph-input';
+import type { PartNames } from './part-names';
 import { instancers, type InstancerSummary } from './probe';
 
 // What `nodarium check/run/render/link` and the tools of `nodarium mcp` do with a graph, so both
@@ -103,6 +104,8 @@ export type NodeTiming = {
   type: string;
   /** the name path of the node in a text, inside its group for a node of a group */
   path?: string;
+  /** its readable name in a text, `stems: rotate 2` */
+  name?: string;
   /** the group instance the node runs in */
   group?: number;
   ms: number;
@@ -112,14 +115,14 @@ export type NodeTiming = {
 
 /**
  * Builds a graph and measures what came out. With `timings` the groups are expanded and every
- * node that ran is listed, slowest first. `paths`, the name paths of a text, give every node of
- * the instance lines and the timings its path. Throws when the graph fails.
+ * node that ran is listed, slowest first. `parts`, the names of a text, give every node of the
+ * instance lines and the timings its name. Throws when the graph fails.
  */
 export async function runGraph(
   registry: NodeRegistry,
   graph: Graph,
   settings: Record<string, unknown>,
-  { timings = false, paths }: { timings?: boolean; paths?: Map<number, string> } = {}
+  { timings = false, parts }: { timings?: boolean; parts?: PartNames } = {}
 ): Promise<{ summary: RunSummary; nodes?: NodeTiming[] }> {
   const origins = new Map<number, number>();
   const sources = new Map<number, { instance: number; node: number }>();
@@ -148,7 +151,7 @@ export async function runGraph(
     width: empty ? undefined : round(Math.max(max[0] - min[0], max[2] - min[2])),
     ms: Math.round(ms * 10) / 10
   };
-  const placed = await instancers(registry, graph, settings, paths);
+  const placed = await instancers(registry, graph, settings, parts);
   if (placed.length) Object.assign(summary, { instancers: placed });
   if (!timings) return { summary };
   const types = new Map(run.nodes.map((node) => [node.id, node.type]));
@@ -157,7 +160,8 @@ export async function runGraph(
     .map(([id, ms]) => ({
       id: Number(id),
       type: types.get(Number(id))!,
-      path: paths?.get(sources.get(Number(id))?.node ?? Number(id)),
+      path: parts?.paths.get(sources.get(Number(id))?.node ?? Number(id)),
+      name: parts?.names.get(sources.get(Number(id))?.node ?? Number(id)),
       group: origins.get(Number(id)),
       ms: Math.round(ms * 100) / 100,
       bytes: ran.outputBytes?.[Number(id)] ?? 0
