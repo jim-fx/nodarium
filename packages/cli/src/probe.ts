@@ -1,6 +1,10 @@
 import {
   DEBUG_NODE,
+  expandGroups,
   type Graph,
+  GROUP_INSTANCE,
+  GROUP_OUTPUT,
+  groupOutputIndex,
   itemsOf,
   MemoryRuntimeExecutor,
   type NodeDefinition,
@@ -443,6 +447,47 @@ function plainValue(data: Int32Array | undefined, type: string) {
 }
 
 /**
+ * The types of the outputs of a node. A group node has no definition, its outputs have the types
+ * of the nodes inside the group that give them, found by expanding the groups with a probe
+ * node on every output.
+ */
+async function outputTypes(registry: NodeRegistry, graph: Graph, node: SerializedNode) {
+  const typeOf = (o: NonNullable<NodeDefinition['outputs']>[number]) =>
+    typeof o === 'string' ? o : o.type;
+  if (node.type !== GROUP_INSTANCE) {
+    await registry.load([node.type as NodeId]);
+    return (registry.getNode(node.type)?.outputs ?? []).map(typeOf);
+  }
+  const group = graph.groups?.find((g) => g.id === node.props?.groupId);
+  const boundary = group?.nodes.find((n) => n.type === GROUP_OUTPUT);
+  const count = Math.max(
+    0,
+    ...(group?.edges ?? []).filter((e) => e[2] === boundary?.id)
+      .map((e) => groupOutputIndex(e[3]) + 1)
+  );
+  const probeId = Math.max(0, ...graph.nodes.map((n) => n.id)) + 1;
+  const probes = Array.from({ length: count }, (_, output) => probeId + output);
+  const expanded = expandGroups({
+    ...graph,
+    nodes: [...graph.nodes, ...probes.map((id) => ({ id, type: DEBUG_NODE, props: {} }))],
+    edges: [...graph.edges, ...probes.map((id, output) => [node.id, output, id, 'input'] as Edge)]
+  } as Graph);
+  const types: string[] = [];
+  for (const [output, id] of probes.entries()) {
+    const from = expanded.edges.find((e) => e[2] === id);
+    const inner = expanded.nodes.find((n) => n.id === from?.[0]);
+    if (!from || !inner) {
+      types[output] = '*';
+      continue;
+    }
+    await registry.load([inner.type as NodeId]);
+    const out = registry.getNode(inner.type)?.outputs?.[from[1]];
+    types[output] = out === undefined ? '*' : typeOf(out);
+  }
+  return types;
+}
+
+/**
  * What comes out of the node `id` of a graph: for a float or integer output every value a node
  * read from it, by the edge it came through and the node that read it, for a path, geometry or
  * points output the paths by depth, the instances and the geometry in it. Throws when the graph
@@ -460,9 +505,7 @@ export async function probeGraph(
     const ids = graph.nodes.map((n) => `${n.id} ${n.type.split('/').pop()}`).join(', ');
     throw new Error(`the graph has no node ${id}, it has the nodes ${ids}`);
   }
-  await registry.load([node.type as NodeId]);
-  const definition = registry.getNode(node.type);
-  const types = (definition?.outputs ?? []).map((o) => (typeof o === 'string' ? o : o.type));
+  const types = await outputTypes(registry, graph, node);
   const taps = types.map((type, output) => ({ id, output, value: VALUE_TYPES.has(type) }));
   const { tags, captured, read } = await runTapped(registry, graph, settings, taps);
   const names = new Map(graph.nodes.map((n) => [n.id, n]));
