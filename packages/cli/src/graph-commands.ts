@@ -95,7 +95,7 @@ export type RunSummary = {
   height?: number;
   width?: number;
   ms: number;
-  /** every instance node with how many instances it placed and their size in m */
+  /** every instance node, those inside groups too, with how many instances it placed and their size in m */
   instancers?: InstancerSummary[];
 };
 
