@@ -2,11 +2,6 @@ nodarium 20
 meta { unit: cm }
 settings { resolution.circle: 10, resolution.curve: 32, time.t: 1, seed: 1 }
 
-frame "Growth and time" blue {
-  let frond_age = time * 1.6 - curve(max: 0.6)
-  let leaflet_age = path.age * 3 - random(0, 0.25, uniform, per_instance)
-}
-
 frame "Fronds" brown {
   let frond_amount = random(0, 1, uniform, once)
 
@@ -37,6 +32,11 @@ frame "Fronds" brown {
         factor: curve([0,0, 0.12,1, 1,1]),
       ),
     )
+}
+
+frame "Growth and time" blue {
+  let frond_age = time * 1.6 - curve(max: 0.6)
+  let leaflet_age = path.age * 3 - random(0, 0.25, uniform, per_instance)
 }
 
 frame "Pinnae and fiddleheads" brown {

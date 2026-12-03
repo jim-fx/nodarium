@@ -2,26 +2,6 @@ nodarium 20
 meta { title: "Yarrow", unit: cm }
 settings { resolution.circle: 6, resolution.curve: 64, time.t: 1 }
 
-frame "Habit and time" blue {
-  let leaf_scale = random(0.8, 1.25, uniform, once)
-  let corymb_amount = random(0, 1, uniform, once)
-  let corymb_length = curve(corymb_amount, min: 0.7, max: 1.4)
-}
-
-frame "Stems" brown {
-  let stems = stem(
-    amount: random_int(1, 3),
-    length: random(40cm, 70cm, uniform) * random(0.8, 1.25, uniform, once),
-    thickness: 0.6cm,
-    taper: 0.3,
-    growth: curve([0,0.02, 0.2,0.3, 0.45,0.72, 0.7,0.93, 1,1], time, max: 1.5),
-  )
-    |> rotate(axis: x, angle: random(0.03rad, 0.4rad, uniform))
-    |> rotate(axis: y, angle: random(0, 6.28rad, uniform))
-    |> noise(scale: 3, strength: 0.03)
-    |> set_color(color: mix_color(#846C52, #96A870, factor: curve([0,0, 0.2,1, 1,1])))
-}
-
 frame "Leaves" green {
   let leaf_branches = stem(
     amount: 4,
@@ -95,31 +75,24 @@ frame "Leaves" green {
     |> instance_from_points(geometry: leaf_to_geometrys, scale: leaf_age5, angle: 0.5236rad)
 }
 
-frame "Corymb" brown {
-  let corymb = leaves
-    |> branch(
-      length: curve([0,1, 1,0], max: 115cm) * random(0.8, 1.2, uniform) * path.length,
-      lowest_branch: 0.8,
-      highest_branch: 0.96,
-      amount: round(curve([0,1, 0.6,0.4, 1,0], corymb_amount, max: 4.5) + random(0, 1.2, uniform)),
-      angle: random(0.75rad, 1.1rad, uniform),
-      taper: 0.3,
-      growth: curve([0,0, 0.2,0.3, 0.6,0.9, 1,1], path.age, max: 1.3),
-    )
-    |> gravity(strength: -0.35)
-    |> noise(scale: 6, strength: 0.012)
-    |> set_color(color: #80965C)
-    |> umbel(
-      amount: random_int(4, 6),
-      length: corymb_length
-        * curve([0,0, 0.35,0.12, 0.75,0.9, 1,1], time * 1.35 - path.parent_position * 0.35)
-        * 6cm,
-      length_variation: 0.08,
-      opening: 1.012291rad,
-      thickness: 0.16cm,
-      layers: 2,
-    )
-    |> set_color(color: #80965C, depth: 2)
+frame "Habit and time" blue {
+  let leaf_scale = random(0.8, 1.25, uniform, once)
+  let corymb_amount = random(0, 1, uniform, once)
+  let corymb_length = curve(corymb_amount, min: 0.7, max: 1.4)
+}
+
+frame "Stems" brown {
+  let stems = stem(
+    amount: random_int(1, 3),
+    length: random(40cm, 70cm, uniform) * random(0.8, 1.25, uniform, once),
+    thickness: 0.6cm,
+    taper: 0.3,
+    growth: curve([0,0.02, 0.2,0.3, 0.45,0.72, 0.7,0.93, 1,1], time, max: 1.5),
+  )
+    |> rotate(axis: x, angle: random(0.03rad, 0.4rad, uniform))
+    |> rotate(axis: y, angle: random(0, 6.28rad, uniform))
+    |> noise(scale: 3, strength: 0.03)
+    |> set_color(color: mix_color(#846C52, #96A870, factor: curve([0,0, 0.2,1, 1,1])))
 }
 
 frame "Flower heads" violet {
@@ -245,6 +218,33 @@ frame "Flower heads" violet {
     pick: index,
     index: curve([0,1, 0.5,1, 0.72,0, 1,0], flower_head_age6),
   )
+}
+
+frame "Corymb" brown {
+  let corymb = leaves
+    |> branch(
+      length: curve([0,1, 1,0], max: 115cm) * random(0.8, 1.2, uniform) * path.length,
+      lowest_branch: 0.8,
+      highest_branch: 0.96,
+      amount: round(curve([0,1, 0.6,0.4, 1,0], corymb_amount, max: 4.5) + random(0, 1.2, uniform)),
+      angle: random(0.75rad, 1.1rad, uniform),
+      taper: 0.3,
+      growth: curve([0,0, 0.2,0.3, 0.6,0.9, 1,1], path.age, max: 1.3),
+    )
+    |> gravity(strength: -0.35)
+    |> noise(scale: 6, strength: 0.012)
+    |> set_color(color: #80965C)
+    |> umbel(
+      amount: random_int(4, 6),
+      length: corymb_length
+        * curve([0,0, 0.35,0.12, 0.75,0.9, 1,1], time * 1.35 - path.parent_position * 0.35)
+        * 6cm,
+      length_variation: 0.08,
+      opening: 1.012291rad,
+      thickness: 0.16cm,
+      layers: 2,
+    )
+    |> set_color(color: #80965C, depth: 2)
 }
 
 let leaf_age2 = (path.thickness + 0.01) * leaf_age

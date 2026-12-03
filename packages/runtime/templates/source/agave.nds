@@ -21,26 +21,6 @@ frame "Growth and time" blue {
     * outer_leaf_age4
 }
 
-frame "Leaf shape and habit" gray {
-  let outer_leaf_origin = random(0, 1, uniform, once)
-  let outer_leaf_origin2 = curve(outer_leaf_origin, min: 0.03, max: 0.052)
-  let outer_leaf_rotation = random(2.1rad, 2.8rad)
-
-  let leaf_shape_and_habit = shape([50,100, 42.3,98.6, 42.06,94.3, 41.22,93, 42.23,92.3, 42.61,87.8,
-                                    41.77,86.5, 42.78,85.8, 43.05,81.3, 42.01,80, 42.91,79.3,
-                                    42.6,74.8, 41.55,73.5, 42.46,72.8, 42.14,68.3, 41.1,67, 42,66.3,
-                                    41.71,61.8, 40.79,60.5, 41.76,59.8, 41.9,55.3, 40.99,54,
-                                    41.96,53.3, 42.09,48.8, 41.18,47.5, 42.15,46.8, 42.49,42.3,
-                                    41.68,41, 42.7,40.3, 43.18,35.8, 42.37,34.5, 43.39,33.8,
-                                    43.91,29.3, 43.17,28, 44.23,27.3, 44.95,22.8, 44.21,21.5,
-                                    45.27,20.8, 45.99,16.3, 45.25,15, 46.36,14.3, 48.2,6, 49.2,2.5,
-                                    50,0])
-
-  let outer_leaf_color = mix_color(#8AA6A0, #92A88A, factor: random(0, 1, uniform, once))
-  let outer_leaf_angle = random(0.2, 0.45, uniform, once)
-  let outer_leaf_angle2 = random(-0.06, 0.06)
-}
-
 frame "Outer leaves" green {
   let outer_leaf_leaves = leaf_shape_and_habit
     |> leaf(
@@ -103,6 +83,26 @@ frame "Outer leaves" green {
       )
         + outer_leaf_angle2,
     )
+}
+
+frame "Leaf shape and habit" gray {
+  let outer_leaf_origin = random(0, 1, uniform, once)
+  let outer_leaf_origin2 = curve(outer_leaf_origin, min: 0.03, max: 0.052)
+  let outer_leaf_rotation = random(2.1rad, 2.8rad)
+
+  let leaf_shape_and_habit = shape([50,100, 42.3,98.6, 42.06,94.3, 41.22,93, 42.23,92.3, 42.61,87.8,
+                                    41.77,86.5, 42.78,85.8, 43.05,81.3, 42.01,80, 42.91,79.3,
+                                    42.6,74.8, 41.55,73.5, 42.46,72.8, 42.14,68.3, 41.1,67, 42,66.3,
+                                    41.71,61.8, 40.79,60.5, 41.76,59.8, 41.9,55.3, 40.99,54,
+                                    41.96,53.3, 42.09,48.8, 41.18,47.5, 42.15,46.8, 42.49,42.3,
+                                    41.68,41, 42.7,40.3, 43.18,35.8, 42.37,34.5, 43.39,33.8,
+                                    43.91,29.3, 43.17,28, 44.23,27.3, 44.95,22.8, 44.21,21.5,
+                                    45.27,20.8, 45.99,16.3, 45.25,15, 46.36,14.3, 48.2,6, 49.2,2.5,
+                                    50,0])
+
+  let outer_leaf_color = mix_color(#8AA6A0, #92A88A, factor: random(0, 1, uniform, once))
+  let outer_leaf_angle = random(0.2, 0.45, uniform, once)
+  let outer_leaf_angle2 = random(-0.06, 0.06)
 }
 
 frame "Inner cone" green {

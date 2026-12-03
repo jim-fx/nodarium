@@ -1,6 +1,8 @@
 import type { NodeDefinition, SerializedEdge, SerializedNode } from '@nodarium/runtime';
 import { describe, expect, it } from 'vitest';
-import { layoutGraph } from './layoutGraph';
+import { FRAME_MARGIN, frameBox } from './frames';
+import { COLUMN_GAP, layoutGraph, NODE_WIDTH } from './layoutGraph';
+import { boxesOverlap } from './nodeBox';
 import { getInputSocketOffset, getNodeHeight, getOutputSocketOffset } from './nodeHelpers';
 
 const definitions = Object.fromEntries(
@@ -211,5 +213,87 @@ describe('layoutGraph', () => {
       [2, 0, 1, 'plant']
     ];
     expect(layout(nodes, edges).size).toBe(2);
+  });
+
+  describe('frames', () => {
+    // two chains that are interleaved by depth: the frames {2, 6, 7} and {3, 4, 5} share the
+    // columns, and a value node of each feeds a node of the other
+    const nodes = [
+      node(1, 'output', [400, 0]),
+      node(2, 'branch'),
+      node(3, 'branch'),
+      node(4, 'stem'),
+      node(5, 'random'),
+      node(6, 'random'),
+      node(7, 'random'),
+      node(8, 'random')
+    ];
+    const edges: SerializedEdge[] = [
+      [2, 0, 1, 'input'],
+      [3, 0, 2, 'plant'],
+      [4, 0, 3, 'plant'],
+      [5, 0, 3, 'length'],
+      [6, 0, 2, 'length'],
+      [7, 0, 6, 'min'],
+      [8, 0, 4, 'length'],
+      [5, 0, 7, 'max']
+    ];
+    const frames = [[2, 6, 7], [3, 4, 5, 8]];
+
+    function frameBoxes(positions: Map<number, [number, number]>, ids: number[][]) {
+      return ids.map((frame) =>
+        frameBox(frame.map((id) => {
+          const [x, y] = positions.get(id)!;
+          const type = nodes.find((n) => n.id === id)!.type;
+          return {
+            minX: x,
+            maxX: x + NODE_WIDTH,
+            minY: y,
+            maxY: y + getNodeHeight(definitions[type])
+          };
+        }))!
+      );
+    }
+
+    it('leaves overlapping frames without them being told', () => {
+      const [a, b] = frameBoxes(layout(nodes, edges), frames);
+      expect(boxesOverlap(a, b)).toBe(true);
+    });
+
+    it('keeps the frames apart and every other node out of them', () => {
+      const positions = layoutGraph(nodes, edges, (n) => definitions[n.type], frames);
+      const [a, b] = frameBoxes(positions, frames);
+      expect(boxesOverlap(a, b)).toBe(false);
+
+      const free = nodes.filter((n) => !frames.flat().includes(n.id));
+      for (const n of free) {
+        const [x, y] = positions.get(n.id)!;
+        const box = {
+          minX: x,
+          maxX: x + NODE_WIDTH,
+          minY: y,
+          maxY: y + getNodeHeight(definitions[n.type])
+        };
+        expect(boxesOverlap(a, box) || boxesOverlap(b, box)).toBe(false);
+      }
+      expect(positions.get(1)).toEqual([400, 0]);
+    });
+
+    it('gives a frame only the columns its own edges need', () => {
+      const positions = layoutGraph(nodes, edges, (n) => definitions[n.type], frames);
+      const columns = 3;
+      for (const box of frameBoxes(positions, frames)) {
+        expect(box.maxX - box.minX).toBeLessThanOrEqual(
+          columns * NODE_WIDTH + (columns - 1) * COLUMN_GAP + 2 * FRAME_MARGIN
+        );
+      }
+    });
+
+    it('keeps every edge running to the right where the frames allow it', () => {
+      const positions = layoutGraph(nodes, edges, (n) => definitions[n.type], frames);
+      for (const [from, , to] of edges) {
+        expect(positions.get(from)![0] + NODE_WIDTH).toBeLessThanOrEqual(positions.get(to)![0]);
+      }
+    });
   });
 });

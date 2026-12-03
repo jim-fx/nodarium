@@ -948,7 +948,8 @@ export class GraphManager extends EventEmitter<{
     const positions = layoutGraph(
       [...this.nodes.values()],
       this.edges.map((e) => serializeEdge(e)),
-      (node) => this.getNodeType(node)
+      (node) => this.getNodeType(node),
+      this.frames.map((f) => f.nodes)
     );
     for (const node of this.nodes.values()) {
       const position = positions.get(node.id);

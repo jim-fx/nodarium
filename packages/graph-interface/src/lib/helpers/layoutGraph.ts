@@ -1,4 +1,6 @@
 import type { NodeDefinition, SerializedEdge, SerializedNode } from '@nodarium/runtime';
+import type { Box } from '@nodarium/runtime';
+import { frameBox } from './frames';
 import {
   getInputSocketOffset,
   getNodeHeight,
@@ -22,7 +24,7 @@ const MAX_GROUP_DEPTH = 3;
 // sockets it feeds in the next column. Overlapping nodes are merged into a stack that is
 // centred on their targets, so the graph does not grow downwards, and unrelated branches get
 // more space between them than siblings. The output node keeps its position. Returns the new position of every node.
-export function layoutGraph<T extends SerializedNode>(
+function layoutColumns<T extends SerializedNode>(
   nodes: T[],
   edges: SerializedEdge[],
   getDefinition: (node: T) => NodeDefinition | undefined
@@ -132,6 +134,170 @@ export function layoutGraph<T extends SerializedNode>(
   }
 
   return positions;
+}
+
+// `frames` are the node ids of each frame. The nodes of a frame are laid out on their own, in as
+// many columns as the edges between them need, and the frame is put where its outputs are
+// consumed. Frames and the nodes outside of them that would touch are then pushed apart.
+export function layoutGraph<T extends SerializedNode>(
+  nodes: T[],
+  edges: SerializedEdge[],
+  getDefinition: (node: T) => NodeDefinition | undefined,
+  frames: number[][] = []
+): Map<number, [number, number]> {
+  const positions = layoutColumns(nodes, edges, getDefinition);
+  if (nodes.length === 0) return positions;
+
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const owned = new Set<number>();
+  const groups: number[][] = [];
+  for (const ids of frames) {
+    const own = ids.filter((id) => byId.has(id) && !owned.has(id));
+    for (const id of own) owned.add(id);
+    if (own.length) groups.push(own);
+  }
+  if (groups.length === 0) return positions;
+
+  const anchor = nodes.find((n) => n.type.endsWith('/output'));
+  const anchorStart = anchor && [...positions.get(anchor.id)!];
+  const getHeight = (id: number) => {
+    const definition = getDefinition(byId.get(id)!);
+    return definition ? getNodeHeight(definition) : 20;
+  };
+
+  const rightmost = (ids: number[]) => Math.max(...ids.map((id) => positions.get(id)![0]));
+  groups.sort((a, b) => rightmost(b) - rightmost(a));
+
+  for (const ids of groups) {
+    const inFrame = new Set(ids);
+    const byHeight = [...ids].sort((a, b) => positions.get(a)![1] - positions.get(b)![1]);
+    const clones = byHeight.map((id, rank) => ({
+      ...byId.get(id)!,
+      position: [0, rank * 0.001] as [number, number]
+    }));
+    const inner = layoutColumns(
+      clones,
+      edges.filter((e) => inFrame.has(e[0]) && inFrame.has(e[2]) && e[0] !== e[2]),
+      getDefinition as (node: SerializedNode) => NodeDefinition | undefined
+    );
+
+    // the node that feeds the nearest consumer outside of the frame sets how far right it goes
+    let right = Infinity;
+    for (const edge of edges) {
+      if (!inFrame.has(edge[0]) || inFrame.has(edge[2]) || !positions.has(edge[2])) continue;
+      const reach = positions.get(edge[2])![0] - (NODE_WIDTH + COLUMN_GAP) - inner.get(edge[0])![0];
+      right = Math.min(right, reach);
+    }
+    if (right === Infinity) right = rightmost(ids);
+
+    const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+    const dy = mean(ids.map((id) => positions.get(id)![1]))
+      - mean(ids.map((id) => inner.get(id)![1]));
+    let dx = right;
+    if (anchor && anchorStart && inFrame.has(anchor.id)) {
+      dx = anchorStart[0] - inner.get(anchor.id)![0];
+    }
+    for (const id of ids) {
+      const [x, y] = inner.get(id)!;
+      positions.set(id, [x + dx, y + dy]);
+    }
+  }
+
+  // a frame that moved left of a node that feeds it pulls that node, and what feeds it, along
+  // Frames that feed each other can't all be left of one another, those edges stay.
+  const blockOf = new Map<number, number[]>();
+  for (const ids of groups) for (const id of ids) blockOf.set(id, ids);
+  for (const n of nodes) if (!blockOf.has(n.id)) blockOf.set(n.id, [n.id]);
+  const unitOf = (id: number) => blockOf.get(id)!;
+  const feeds = new Map<number[], Set<number[]>>();
+  for (const [from, , to] of edges) {
+    if (!positions.has(from) || !positions.has(to) || unitOf(from) === unitOf(to)) continue;
+    if (!feeds.has(unitOf(from))) feeds.set(unitOf(from), new Set());
+    feeds.get(unitOf(from))!.add(unitOf(to));
+  }
+  const reaches = (a: number[], b: number[]) => {
+    const seen = new Set([a]);
+    const todo = [a];
+    for (let unit = todo.pop(); unit; unit = todo.pop()) {
+      if (unit === b) return true;
+      for (const next of feeds.get(unit) ?? []) {
+        if (!seen.has(next)) {
+          seen.add(next);
+          todo.push(next);
+        }
+      }
+    }
+    return false;
+  };
+  const cyclic = (from: number, to: number) => reaches(unitOf(to), unitOf(from));
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let moved = false;
+    for (const [from, , to] of edges) {
+      if (!positions.has(from) || !positions.has(to) || from === to) continue;
+      if (unitOf(from) === unitOf(to) || cyclic(from, to)) continue;
+      const deficit = positions.get(from)![0] + NODE_WIDTH + COLUMN_GAP - positions.get(to)![0];
+      if (deficit <= 0) continue;
+      for (const id of unitOf(from)) positions.get(id)![0] -= deficit;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+
+  separateFrames(groups, nodes.map((n) => n.id), positions, getHeight);
+  if (anchor && anchorStart) {
+    const drift = anchorStart[1] - positions.get(anchor.id)![1];
+    if (drift !== 0) { for (const position of positions.values()) position[1] += drift; }
+  }
+  return positions;
+}
+
+// A frame is as wide as its columns are, so frames that share columns can only be told apart
+// by height. Every frame, and every node outside of the frames, is a block that moves as a
+// whole. From the top down, a block that touches one above it is moved below it.
+function separateFrames(
+  frames: number[][],
+  nodeIds: number[],
+  positions: Map<number, [number, number]>,
+  getHeight: (id: number) => number
+) {
+  if (frames.length === 0) return;
+  const owned = new Set<number>();
+  const blocks: { ids: number[]; frame: boolean }[] = [];
+  for (const ids of frames) {
+    const own = ids.filter((id) => !owned.has(id));
+    for (const id of own) owned.add(id);
+    if (own.length) blocks.push({ ids: own, frame: true });
+  }
+  for (const id of nodeIds) if (!owned.has(id)) blocks.push({ ids: [id], frame: false });
+
+  const boxOf = (ids: number[], frame: boolean): Box => {
+    const boxes = ids.map((id) => {
+      const [x, y] = positions.get(id)!;
+      return { minX: x, maxX: x + NODE_WIDTH, minY: y, maxY: y + getHeight(id) };
+    });
+    return frame ? frameBox(boxes)! : boxes[0];
+  };
+
+  const order = blocks
+    .map((block) => ({ block, top: boxOf(block.ids, block.frame).minY }))
+    .sort((a, b) => a.top - b.top || a.block.ids[0] - b.block.ids[0])
+    .map((o) => o.block);
+
+  const placed: Box[] = [];
+  for (const block of order) {
+    let box = boxOf(block.ids, block.frame);
+    let hit: Box | undefined;
+    while (
+      (hit = placed.find((b) =>
+        b.maxX > box.minX && b.minX < box.maxX && b.maxY + ROW_GAP > box.minY && b.minY < box.maxY
+      ))
+    ) {
+      const dy = hit.maxY + ROW_GAP - box.minY;
+      for (const id of block.ids) positions.get(id)![1] += dy;
+      box = { ...box, minY: box.minY + dy, maxY: box.maxY + dy };
+    }
+    placed.push(box);
+  }
 }
 
 // Moves the sorted boxes as little as possible from their wanted tops, so that box i+1 starts
