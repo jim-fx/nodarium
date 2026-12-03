@@ -65,12 +65,6 @@ group MulleinLeaf(
   return blade
 }
 
-frame "Growth and time" blue {
-  let rosette_scale = random(0.8, 1.15, uniform, once)
-  let stem_leaf_age = curve([0,0, 0.3,1, 1,1], path.age)
-  let flower_spike_age6 = path.parent_position - time * 1.92 + random(1.54, 1.74, uniform, once)
-}
-
 frame "Stem" brown {
   let stems = stem(
     length: 1.5m * random(0.62, 1.4, uniform, once),
@@ -159,6 +153,12 @@ frame "Stem leaves" green {
       scale: stem_leaf_age8,
       angle: -1.5009832rad,
     )
+}
+
+frame "Growth and time" blue {
+  let rosette_scale = random(0.8, 1.15, uniform, once)
+  let stem_leaf_age = curve([0,0, 0.3,1, 1,1], path.age)
+  let flower_spike_age6 = path.parent_position - time * 1.92 + random(1.54, 1.74, uniform, once)
 }
 
 frame "Flower spike" violet {

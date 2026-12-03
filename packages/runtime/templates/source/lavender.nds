@@ -2,15 +2,6 @@ nodarium 20
 meta { unit: cm }
 settings { time.t: 1, resolution.circle: 24, resolution.curve: 32 }
 
-frame "Growth and time" blue {
-  let stem_length = random(0.75, 1.25, uniform, once)
-  let stem_age = time * random(1.2, 1.6, uniform)
-  let shoot_length = random(0, 1, uniform, once)
-  let leaf_scale = random(0, 0.3, uniform, per_instance)
-  let leaf_age = path.age * 3 - leaf_scale
-  let flower_spike_age = path.age * 1 - leaf_scale
-}
-
 frame "Stems" brown {
   let stems = spiral(origin: vec3(0, 0.2264cm, 0), amount: random_int(11, 18), height: 1.8112cm)
     |> branch_from_points(
@@ -26,6 +17,15 @@ frame "Stems" brown {
     |> set_color(color: mix_color(#6E5E4C, #7E8064, factor: curve()))
 
   let shoot_growth = random(0.05, 0.45, uniform, once)
+}
+
+frame "Growth and time" blue {
+  let stem_length = random(0.75, 1.25, uniform, once)
+  let stem_age = time * random(1.2, 1.6, uniform)
+  let shoot_length = random(0, 1, uniform, once)
+  let leaf_scale = random(0, 0.3, uniform, per_instance)
+  let leaf_age = path.age * 3 - leaf_scale
+  let flower_spike_age = path.age * 1 - leaf_scale
 }
 
 frame "Shoots" brown {

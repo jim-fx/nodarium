@@ -9,12 +9,6 @@ frame "Growth and time" blue {
   let scape_age2 = curve([0,0, 0.12,1, 1,1], scape_age + 0.12)
 }
 
-frame "Habit" gray {
-  let taproot_length = random(0, 1, uniform, once)
-  let rosette_length = random(0, 1, uniform, once)
-  let bract_size = curve(taproot_length, min: 0.75, max: 1.1) * random(0.9, 1.12, uniform, once)
-}
-
 frame "Scapes" brown {
   let scape_age3 = curve(taproot_length, min: 0.9, max: 0.5) * random(0.35, 1, uniform, per_path)
     + curve([0,0, 0.5,0, 0.6,1, 0.7,0, 1,0], scape_age) * 0.35
@@ -54,6 +48,72 @@ frame "Scapes" brown {
       taper: 0,
     )
     |> set_color(color: mix_color(#78924E, #B2A846, factor: curve([0,0, 0.6,0, 1,1])))
+}
+
+frame "Habit" gray {
+  let taproot_length = random(0, 1, uniform, once)
+  let rosette_length = random(0, 1, uniform, once)
+  let bract_size = curve(taproot_length, min: 0.75, max: 1.1) * random(0.9, 1.12, uniform, once)
+}
+
+frame "Rosette" green {
+  let rosette_stems = stem(
+    amount: 8,
+    length: 100cm,
+    thickness: curve([0,0.2, 0.2,0.3, 0.7,0.42, 0.87,1, 1,0], max: 6cm),
+    taper: 0,
+  )
+    |> rotate(axis: x, angle: 1.5708rad)
+    |> gravity(
+      strength: random(0.3, 1, uniform, per_path) * curve(taproot_length, min: 0.16, max: 0.5),
+      elasticity: 0.2,
+    )
+    |> noise(scale: 14, strength: 0.03, directional_strength: vec3(1, 0, 0))
+
+  let rosette_age = curve(
+    [0,0, 0.15,0.3, 0.5,0.85, 0.8,1, 1,1],
+    time * 2 - alpha * 0.9 - random(0, 0.4, uniform, per_instance),
+  )
+    * curve(taproot_length, min: 0.000891089108910891, max: 0.0019801980198019802)
+    * (random(0.75, 1.15, per_instance)
+      * random(0.85, 1.15, uniform, once)
+      * curve([0,1, 0.7,1, 1,0.55]))
+
+  let rosette = spiral(
+    vec3(y: 0.2cm),
+    amount: round(random(0, 1, uniform, once) * 10 + 8),
+    height: 0.8cm,
+  )
+    |> instance_from_points(
+      geometry: rosette_stems
+        |> branch_from_points(
+          points: rosette_stems |> points_on_path(
+            amount: random_int(8, 14),
+            highest_point: 0.8,
+            rotation: 3.1416rad,
+            offset_single: 0.85,
+          ),
+          length: curve([0,0.45, 0.5,0.8, 1,1], max: 15cm)
+            * random(0.75, 1.2, uniform, per_path)
+            * (random(0.75, 1.2) * curve(rosette_length, min: 1.15, max: 0.6)),
+          thickness: 2.1,
+          angle: random(-0.85rad, -0.5rad, per_path) + random(-0.18rad, 0.18rad),
+        )
+        |> noise(scale: 30, strength: 0.02, directional_strength: vec3(0, 1, 0))
+        |> leaf_surface(
+          scale: 100,
+          smooth: curve(rosette_length, min: 0.012, max: 0.045),
+          margin: wave(shape: tooth, count: 40) * 0.1,
+          relief: 0.004,
+          color: rosette_color,
+          variants: 8,
+        )
+        |> deform(mode: curl, amount: 0.45rad),
+      scale: rosette_age2,
+      angle: curve(taproot_length, min: 0.14rad, max: 0.65rad)
+        + curve([0,0, 0.5,0.15, 1,1], max: 0.35rad)
+        + random(-0.1rad, 0.1rad, per_instance),
+    )
 }
 
 frame "Bracts" green {
@@ -97,6 +157,57 @@ frame "Bracts" green {
       ),
       face: path,
     )
+}
+
+frame "Seed head" violet {
+  let seed_head_branches = stem(length: 0.35cm, thickness: 0.045cm, taper: 0.3)
+    |> rotate(axis: x, angle: 4.7124rad)
+    |> set_color(color: #7A623E)
+    |> branch(
+      length: 1.25cm,
+      thickness: 0.4,
+      lowest_branch: 1,
+      amount: 1,
+      rotation: 0,
+      angle: 1.5708rad,
+      taper: 0,
+    )
+    |> set_color(color: #E2E0D0)
+    |> umbel(length: 0.55cm, opening: 0.95rad, shape: 1, thickness: 0.01cm)
+    |> set_color(color: #F6F6F0)
+
+  let seed_head_age = curve([0,0, 0.64,0, 0.68,0.5, 0.76,1, 1,1], scape_age, max: 86.58008658008657)
+    * bract_size
+    * curve([0,1, 0.985,1, 1,0], scape_age + random(0, 0.14, uniform, per_instance))
+
+  let seed_head = flower_head |> instance(
+    geometry: to_geometry(seed_head_branches, max_circle_segments: 3, max_points: 2, bake),
+    amount: 110,
+    lowest_instance: 0.15,
+    rotation: golden,
+    scale: seed_head_age2,
+    angle: (curve(
+      [0,0, 0.25,0.219, 0.43,0.3506, 0.6,0.4767, 0.8,0.643, 0.9,0.744, 1,1],
+      min: -0.848rad,
+      max: 1.5708rad,
+    )
+      - 1.47rad)
+      * curve([0,0, 0.68,0, 0.76,1, 1,1], scape_age)
+      + 1.47rad,
+    face: path,
+  )
+}
+
+frame "Leaf colour" red {
+  let rosette_color = mix_color(
+    mix_color(
+      mix_color(#366026, #507A2E, factor: alpha),
+      mix_color(#52702C, #708E3A, factor: alpha),
+      factor: random(0, 1, uniform, once),
+    ),
+    mix_color(#964650, #A0B06E, factor: curve([0,0, 0.35,1, 1,1])),
+    factor: curve([0,1, 0.35,0, 1,0], alpha.vein) * curve([0,1, 1,0.2], path.depth - 1),
+  )
 }
 
 frame "Flower head" violet {
@@ -178,117 +289,6 @@ frame "Flower head" violet {
       index: curve([0,0, 0.5,0, 0.53,1, 1,1], scape_age),
       face: path,
     )
-}
-
-frame "Leaf colour" red {
-  let rosette_color = mix_color(
-    mix_color(
-      mix_color(#366026, #507A2E, factor: alpha),
-      mix_color(#52702C, #708E3A, factor: alpha),
-      factor: random(0, 1, uniform, once),
-    ),
-    mix_color(#964650, #A0B06E, factor: curve([0,0, 0.35,1, 1,1])),
-    factor: curve([0,1, 0.35,0, 1,0], alpha.vein) * curve([0,1, 1,0.2], path.depth - 1),
-  )
-}
-
-frame "Rosette" green {
-  let rosette_stems = stem(
-    amount: 8,
-    length: 100cm,
-    thickness: curve([0,0.2, 0.2,0.3, 0.7,0.42, 0.87,1, 1,0], max: 6cm),
-    taper: 0,
-  )
-    |> rotate(axis: x, angle: 1.5708rad)
-    |> gravity(
-      strength: random(0.3, 1, uniform, per_path) * curve(taproot_length, min: 0.16, max: 0.5),
-      elasticity: 0.2,
-    )
-    |> noise(scale: 14, strength: 0.03, directional_strength: vec3(1, 0, 0))
-
-  let rosette_age = curve(
-    [0,0, 0.15,0.3, 0.5,0.85, 0.8,1, 1,1],
-    time * 2 - alpha * 0.9 - random(0, 0.4, uniform, per_instance),
-  )
-    * curve(taproot_length, min: 0.000891089108910891, max: 0.0019801980198019802)
-    * (random(0.75, 1.15, per_instance)
-      * random(0.85, 1.15, uniform, once)
-      * curve([0,1, 0.7,1, 1,0.55]))
-
-  let rosette = spiral(
-    vec3(y: 0.2cm),
-    amount: round(random(0, 1, uniform, once) * 10 + 8),
-    height: 0.8cm,
-  )
-    |> instance_from_points(
-      geometry: rosette_stems
-        |> branch_from_points(
-          points: rosette_stems |> points_on_path(
-            amount: random_int(8, 14),
-            highest_point: 0.8,
-            rotation: 3.1416rad,
-            offset_single: 0.85,
-          ),
-          length: curve([0,0.45, 0.5,0.8, 1,1], max: 15cm)
-            * random(0.75, 1.2, uniform, per_path)
-            * (random(0.75, 1.2) * curve(rosette_length, min: 1.15, max: 0.6)),
-          thickness: 2.1,
-          angle: random(-0.85rad, -0.5rad, per_path) + random(-0.18rad, 0.18rad),
-        )
-        |> noise(scale: 30, strength: 0.02, directional_strength: vec3(0, 1, 0))
-        |> leaf_surface(
-          scale: 100,
-          smooth: curve(rosette_length, min: 0.012, max: 0.045),
-          margin: wave(shape: tooth, count: 40) * 0.1,
-          relief: 0.004,
-          color: rosette_color,
-          variants: 8,
-        )
-        |> deform(mode: curl, amount: 0.45rad),
-      scale: rosette_age2,
-      angle: curve(taproot_length, min: 0.14rad, max: 0.65rad)
-        + curve([0,0, 0.5,0.15, 1,1], max: 0.35rad)
-        + random(-0.1rad, 0.1rad, per_instance),
-    )
-}
-
-frame "Seed head" violet {
-  let seed_head_branches = stem(length: 0.35cm, thickness: 0.045cm, taper: 0.3)
-    |> rotate(axis: x, angle: 4.7124rad)
-    |> set_color(color: #7A623E)
-    |> branch(
-      length: 1.25cm,
-      thickness: 0.4,
-      lowest_branch: 1,
-      amount: 1,
-      rotation: 0,
-      angle: 1.5708rad,
-      taper: 0,
-    )
-    |> set_color(color: #E2E0D0)
-    |> umbel(length: 0.55cm, opening: 0.95rad, shape: 1, thickness: 0.01cm)
-    |> set_color(color: #F6F6F0)
-
-  let seed_head_age = curve([0,0, 0.64,0, 0.68,0.5, 0.76,1, 1,1], scape_age, max: 86.58008658008657)
-    * bract_size
-    * curve([0,1, 0.985,1, 1,0], scape_age + random(0, 0.14, uniform, per_instance))
-
-  let seed_head = flower_head |> instance(
-    geometry: to_geometry(seed_head_branches, max_circle_segments: 3, max_points: 2, bake),
-    amount: 110,
-    lowest_instance: 0.15,
-    rotation: golden,
-    scale: seed_head_age2,
-    angle: (curve(
-      [0,0, 0.25,0.219, 0.43,0.3506, 0.6,0.4767, 0.8,0.643, 0.9,0.744, 1,1],
-      min: -0.848rad,
-      max: 1.5708rad,
-    )
-      - 1.47rad)
-      * curve([0,0, 0.68,0, 0.76,1, 1,1], scape_age)
-      + 1.47rad,
-    face: path,
-  )
 }
 
 frame "Taproot" brown {

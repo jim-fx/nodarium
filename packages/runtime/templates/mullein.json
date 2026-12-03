@@ -149,7 +149,7 @@
       "id": 1,
       "type": "max/core/time",
       "props": {},
-      "position": [-1085, -51.49]
+      "position": [-690, 170.31]
     },
     {
       "id": 2,
@@ -160,7 +160,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-945, -120.57]
+      "position": [-900, -490.45]
     },
     {
       "id": 3,
@@ -171,7 +171,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-885, -103.07]
+      "position": [-840, -472.95]
     },
     {
       "id": 4,
@@ -182,7 +182,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-995, 25.51]
+      "position": [-600, 38.31]
     },
     {
       "id": 5,
@@ -191,7 +191,7 @@
         "min": 26,
         "max": 42
       },
-      "position": [-155, 59.41]
+      "position": [-180, -14.06]
     },
     {
       "id": 6,
@@ -200,7 +200,7 @@
         "min": 16,
         "max": 26
       },
-      "position": [-595, -158.91]
+      "position": [-690, -252.69]
     },
     {
       "id": 7,
@@ -209,7 +209,7 @@
         "min": 200,
         "max": 260
       },
-      "position": [-365, -258.89]
+      "position": [-570, 294.31]
     },
     {
       "id": 8,
@@ -218,7 +218,7 @@
         "min": 22,
         "max": 38
       },
-      "position": [-275, -228.39]
+      "position": [-480, 324.81]
     },
     {
       "id": 9,
@@ -227,7 +227,7 @@
         "min": 1,
         "max": 3
       },
-      "position": [-215, -153.09]
+      "position": [-420, 371.19]
     },
     {
       "id": 150,
@@ -238,7 +238,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-595, -128.91]
+      "position": [-690, -222.69]
     },
     {
       "id": 151,
@@ -249,7 +249,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-595, -98.91]
+      "position": [-690, -192.69]
     },
     {
       "id": 152,
@@ -260,7 +260,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-565, -31.82]
+      "position": [-660, -159.69]
     },
     {
       "id": 153,
@@ -271,7 +271,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-565, -1.82]
+      "position": [-660, -129.69]
     },
     {
       "id": 154,
@@ -280,7 +280,7 @@
         "min": 12,
         "max": 20
       },
-      "position": [-565, -61.82]
+      "position": [-660, -189.69]
     },
     {
       "id": 155,
@@ -291,7 +291,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-425, -297.64]
+      "position": [-630, 255.56]
     },
     {
       "id": 156,
@@ -302,7 +302,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-855, -104.32]
+      "position": [-810, -474.2]
     },
     {
       "id": 158,
@@ -313,7 +313,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-365, -288.89]
+      "position": [-570, 264.31]
     },
     {
       "id": 10,
@@ -323,7 +323,7 @@
         "min": 0,
         "max": 1.5
       },
-      "position": [-915, -103.07]
+      "position": [-870, -472.95]
     },
     {
       "id": 14,
@@ -333,7 +333,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-155, -11.59]
+      "position": [-330, 636.02]
     },
     {
       "id": 100,
@@ -345,7 +345,7 @@
         "color": [148, 162, 128],
         "veins": [176, 186, 154]
       },
-      "position": [-625, -215.16]
+      "position": [-720, -308.94]
     },
     {
       "id": 101,
@@ -354,7 +354,7 @@
         "mode": 0,
         "amount": -1.131
       },
-      "position": [-595, -193.91]
+      "position": [-690, -287.69]
     },
     {
       "id": 102,
@@ -365,7 +365,7 @@
         "uniform": 1,
         "per_path": 1
       },
-      "position": [-625, -155.16]
+      "position": [-720, -248.94]
     },
     {
       "id": 103,
@@ -373,7 +373,7 @@
       "props": {
         "info": 4
       },
-      "position": [-95, -47.66]
+      "position": [-300, 562.52]
     },
     {
       "id": 104,
@@ -383,7 +383,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-245, -116.79]
+      "position": [-450, 401.19]
     },
     {
       "id": 105,
@@ -394,7 +394,7 @@
         "uniform": 1,
         "per_path": 1
       },
-      "position": [-275, -61.79]
+      "position": [-480, 456.19]
     },
     {
       "id": 106,
@@ -404,7 +404,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-245, -81.79]
+      "position": [-450, 436.19]
     },
     {
       "id": 107,
@@ -412,27 +412,27 @@
       "props": {
         "op_type": 2
       },
-      "position": [-215, -123.09]
+      "position": [-420, 401.19]
     },
     {
       "id": 19,
       "type": "max/plantarium/instance_from_points",
       "props": {},
-      "position": [-95, 113.66]
+      "position": [-120, -30.98]
     },
     {
       "id": 5043,
-      "position": [-120, 138.66],
+      "position": [-150, 131.94],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5044,
-      "position": [-145, 138.66],
+      "position": [-120, 131.94],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5045, "position": [-170, 138.66], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5045, "position": [-90, -26.64], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 30,
       "type": "max/plantarium/shape",
@@ -470,13 +470,13 @@
           0
         ]
       },
-      "position": [-305, -137.64]
+      "position": [-510, 362.81]
     },
     {
       "id": 31,
       "type": "max/plantarium/leaf",
       "props": { "thickness": 2, "x_resolution": 4, "y_curve": 0.2, "x_curve": 0.35, "size": 100 },
-      "position": [-275, -150.39]
+      "position": [-480, 362.81]
     },
     {
       "id": 32,
@@ -484,7 +484,7 @@
       "props": {
         "color": [150, 164, 128]
       },
-      "position": [-245, -189.79]
+      "position": [-450, 348.69]
     },
     {
       "id": 33,
@@ -517,13 +517,13 @@
           0
         ]
       },
-      "position": [-185, -112.09]
+      "position": [-390, 412.19]
     },
     {
       "id": 34,
       "type": "max/plantarium/leaf",
       "props": { "thickness": 1, "x_resolution": 4, "y_curve": 0.15, "x_curve": 0.2, "size": 100 },
-      "position": [-155, -124.59]
+      "position": [-360, 399.69]
     },
     {
       "id": 35,
@@ -532,19 +532,19 @@
         "a": [236, 175, 15],
         "b": [250, 224, 70]
       },
-      "position": [-155, -99.59]
+      "position": [-360, 424.69]
     },
     {
       "id": 36,
       "type": "max/core/alpha",
       "props": {},
-      "position": [-185, -74.09]
+      "position": [-390, 450.19]
     },
     {
       "id": 37,
       "type": "max/plantarium/set_color",
       "props": {},
-      "position": [-125, -104.49]
+      "position": [-330, 399.52]
     },
     {
       "id": 38,
@@ -552,13 +552,13 @@
       "props": {
         "shape": [50, 100, 45, 90, 41, 78, 39, 62, 39, 45, 41, 28, 44, 14, 47, 6, 50, 0]
       },
-      "position": [-335, -230.39]
+      "position": [-540, 322.81]
     },
     {
       "id": 39,
       "type": "max/plantarium/leaf",
       "props": { "thickness": 1, "x_resolution": 4, "x_curve": 0.08, "size": 100 },
-      "position": [-305, -244.39]
+      "position": [-510, 308.81]
     },
     {
       "id": 40,
@@ -566,7 +566,7 @@
       "props": {
         "color": [150, 164, 128]
       },
-      "position": [-275, -253.39]
+      "position": [-480, 299.81]
     },
     {
       "id": 120,
@@ -599,13 +599,13 @@
           0
         ]
       },
-      "position": [-625, 171.22]
+      "position": [-720, -35.19]
     },
     {
       "id": 121,
       "type": "max/plantarium/leaf",
       "props": { "thickness": 1, "x_resolution": 6, "y_curve": 0.12, "x_curve": 1.15, "size": 100 },
-      "position": [-595, 153.09]
+      "position": [-690, -41.44]
     },
     {
       "id": 185,
@@ -614,7 +614,7 @@
         "mode": 1,
         "amount": 3.4558
       },
-      "position": [-565, 116.18]
+      "position": [-660, -51.69]
     },
     {
       "id": 122,
@@ -622,7 +622,7 @@
       "props": {
         "color": [138, 150, 112]
       },
-      "position": [-535, 41.18]
+      "position": [-630, -117.35]
     },
     {
       "id": 123,
@@ -634,21 +634,21 @@
         "rotation": 2.4,
         "angle": -1.5009832
       },
-      "position": [-505, 23.68]
+      "position": [-600, -157.98]
     },
     {
       "id": 5022,
-      "position": [-530, 48.68],
+      "position": [-450, -11.87],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5023,
-      "position": [-555, 48.68],
+      "position": [-420, -64.8],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5024, "position": [-580, 48.68], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5024, "position": [-390, -134.7], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 124,
       "type": "max/plantarium/instance",
@@ -659,26 +659,26 @@
         "rotation": 2.4,
         "angle": -1.5009832
       },
-      "position": [-475, 23.68]
+      "position": [-570, -188.39]
     },
     {
       "id": 5025,
-      "position": [-500, 48.68],
+      "position": [-420, 23.2],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5026,
-      "position": [-525, 48.68],
+      "position": [-390, -86.7],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5027, "position": [-550, 48.68], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5027, "position": [-360, -110.11], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 125,
       "type": "max/core/alpha",
       "props": {},
-      "position": [-625, 217.22]
+      "position": [-660, -0.69]
     },
     {
       "id": 126,
@@ -688,7 +688,7 @@
         "min": 0,
         "max": 0.07
       },
-      "position": [-595, 194.09]
+      "position": [-630, -76.35]
     },
     {
       "id": 50,
@@ -697,7 +697,7 @@
         "op_type": 2,
         "a": 1.5
       },
-      "position": [-915, -143.07]
+      "position": [-870, -512.95]
     },
     {
       "id": 51,
@@ -707,7 +707,7 @@
         "thickness": 0.03,
         "taper": 0.8
       },
-      "position": [-885, -153.07]
+      "position": [-840, -522.95]
     },
     {
       "id": 52,
@@ -716,7 +716,7 @@
         "axis": 0,
         "spread": 0
       },
-      "position": [-855, -134.32]
+      "position": [-810, -504.2]
     },
     {
       "id": 157,
@@ -725,7 +725,7 @@
         "axis": 1,
         "spread": 0
       },
-      "position": [-825, -125.57]
+      "position": [-780, -495.45]
     },
     {
       "id": 53,
@@ -734,7 +734,7 @@
         "scale": 10,
         "strength": 0.003
       },
-      "position": [-795, -125.57]
+      "position": [-750, -495.45]
     },
     {
       "id": 54,
@@ -743,7 +743,7 @@
         "strength": 0.05,
         "elasticity": 0.5
       },
-      "position": [-765, -125.57]
+      "position": [-720, -495.45]
     },
     {
       "id": 55,
@@ -752,19 +752,19 @@
         "a": [124, 132, 96],
         "b": [132, 146, 105]
       },
-      "position": [-765, -90.57]
+      "position": [-720, -460.45]
     },
     {
       "id": 56,
       "type": "max/core/alpha",
       "props": {},
-      "position": [-795, -68.07]
+      "position": [-750, -437.95]
     },
     {
       "id": 57,
       "type": "max/plantarium/set_color",
       "props": {},
-      "position": [-735, -111.82]
+      "position": [-690, -481.7]
     },
     {
       "id": 160,
@@ -775,7 +775,7 @@
         "uniform": 1,
         "per_instance": 1
       },
-      "position": [-655, 0.72]
+      "position": [-750, -127.69]
     },
     {
       "id": 161,
@@ -784,7 +784,7 @@
         "op_type": 0,
         "a": 42
       },
-      "position": [-625, -21.78]
+      "position": [-720, -150.19]
     },
     {
       "id": 190,
@@ -795,7 +795,7 @@
         "uniform": 1,
         "per_instance": 1
       },
-      "position": [-625, -59.78]
+      "position": [-600, -289.98]
     },
     {
       "id": 191,
@@ -803,7 +803,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-595, -68.91]
+      "position": [-570, -300.39]
     },
     {
       "id": 58,
@@ -814,28 +814,28 @@
         "highest_instance": 0.32,
         "rotation": 2.4
       },
-      "position": [-565, -111.82]
+      "position": [-660, -239.69]
     },
     {
       "id": 5028,
-      "position": [-590, -86.82],
+      "position": [-510, -311.34],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5029,
-      "position": [-615, -86.82],
+      "position": [-480, -318.34],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5030, "position": [-640, -86.82], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5030, "position": [-450, -284.87], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 59,
       "type": "max/core/math",
       "props": {
         "op_type": 2
       },
-      "position": [-625, -99.78]
+      "position": [-600, -329.98]
     },
     {
       "id": 60,
@@ -844,7 +844,7 @@
         "op_type": 2,
         "a": 0.08
       },
-      "position": [-685, -89.78]
+      "position": [-660, -351.69]
     },
     {
       "id": 62,
@@ -852,7 +852,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-655, -102.28]
+      "position": [-630, -349.35]
     },
     {
       "id": 63,
@@ -862,7 +862,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-655, -62.28]
+      "position": [-630, -309.35]
     },
     {
       "id": 162,
@@ -873,7 +873,7 @@
         "uniform": 1,
         "per_instance": 1
       },
-      "position": [-625, 125.22]
+      "position": [-720, -81.19]
     },
     {
       "id": 163,
@@ -882,7 +882,7 @@
         "op_type": 0,
         "a": 60
       },
-      "position": [-595, 97.09]
+      "position": [-690, -97.44]
     },
     {
       "id": 192,
@@ -893,7 +893,7 @@
         "uniform": 1,
         "per_instance": 1
       },
-      "position": [-595, 59.09]
+      "position": [-600, -203.98]
     },
     {
       "id": 193,
@@ -901,7 +901,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-565, 28.18]
+      "position": [-570, -244.39]
     },
     {
       "id": 64,
@@ -912,28 +912,28 @@
         "highest_instance": 0.78,
         "rotation": 2.4
       },
-      "position": [-535, -8.82]
+      "position": [-630, -167.35]
     },
     {
       "id": 5031,
-      "position": [-560, 16.18],
+      "position": [-480, -174.34],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5032,
-      "position": [-585, 16.18],
+      "position": [-450, -196.87],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5033, "position": [-610, 16.18], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5033, "position": [-420, -195.8], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 65,
       "type": "max/core/math",
       "props": {
         "op_type": 2
       },
-      "position": [-595, 19.09]
+      "position": [-600, -243.98]
     },
     {
       "id": 66,
@@ -942,7 +942,7 @@
         "op_type": 2,
         "a": 0.062
       },
-      "position": [-655, 46.72]
+      "position": [-660, -295.69]
     },
     {
       "id": 67,
@@ -950,7 +950,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-625, 34.22]
+      "position": [-630, -258.35]
     },
     {
       "id": 68,
@@ -960,7 +960,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-625, 74.22]
+      "position": [-630, -218.35]
     },
     {
       "id": 70,
@@ -977,13 +977,13 @@
         "growth": 1,
         "offset_single": 0.5
       },
-      "position": [-335, -301.39]
+      "position": [-540, 251.81]
     },
     {
       "id": 130,
       "type": "max/core/alpha",
       "props": {},
-      "position": [-425, -317.64]
+      "position": [-630, 235.56]
     },
     {
       "id": 131,
@@ -993,7 +993,7 @@
         "min": 0,
         "max": 0.05
       },
-      "position": [-395, -328.89]
+      "position": [-600, 224.31]
     },
     {
       "id": 181,
@@ -1004,7 +1004,7 @@
         "uniform": 1,
         "per_path": 1
       },
-      "position": [-395, -293.89]
+      "position": [-600, 259.31]
     },
     {
       "id": 182,
@@ -1012,7 +1012,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-365, -328.89]
+      "position": [-570, 224.31]
     },
     {
       "id": 180,
@@ -1021,7 +1021,7 @@
         "scale": 70,
         "strength": 0.008
       },
-      "position": [-305, -287.39]
+      "position": [-510, 265.81]
     },
     {
       "id": 71,
@@ -1029,7 +1029,7 @@
       "props": {
         "color": [140, 152, 118]
       },
-      "position": [-275, -278.39]
+      "position": [-480, 274.81]
     },
     {
       "id": 72,
@@ -1041,21 +1041,21 @@
         "rotation": 2.4,
         "angle": 0.7854
       },
-      "position": [-245, -239.79]
+      "position": [-450, 298.69]
     },
     {
       "id": 5034,
-      "position": [-270, -214.79],
+      "position": [-300, 49.76],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5035,
-      "position": [-295, -214.79],
+      "position": [-270, 27.6],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5036, "position": [-320, -214.79], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5036, "position": [-240, 131.94], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 73,
       "type": "max/core/math",
@@ -1063,7 +1063,7 @@
         "op_type": 2,
         "a": 0.036
       },
-      "position": [-275, -198.39]
+      "position": [-300, 450.52]
     },
     {
       "id": 74,
@@ -1073,21 +1073,21 @@
         "rotation": 2.4,
         "angle": 1.0472
       },
-      "position": [-215, -203.09]
+      "position": [-420, 321.19]
     },
     {
       "id": 5037,
-      "position": [-240, -178.09],
+      "position": [-270, 169.6],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5038,
-      "position": [-265, -178.09],
+      "position": [-240, 171.94],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5039, "position": [-290, -178.09], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5039, "position": [-210, 131.94], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 75,
       "type": "max/core/math",
@@ -1095,7 +1095,7 @@
         "op_type": 2,
         "a": 0.024
       },
-      "position": [-245, -164.79]
+      "position": [-300, 506.52]
     },
     {
       "id": 92,
@@ -1111,7 +1111,7 @@
         "taper": 0.3,
         "growth": 1
       },
-      "position": [-185, -183.09]
+      "position": [-390, 341.19]
     },
     {
       "id": 186,
@@ -1120,7 +1120,7 @@
         "scale": 160,
         "strength": 0.002
       },
-      "position": [-155, -167.59]
+      "position": [-360, 356.69]
     },
     {
       "id": 93,
@@ -1128,7 +1128,7 @@
       "props": {
         "color": [140, 152, 118]
       },
-      "position": [-125, -129.49]
+      "position": [-330, 374.52]
     },
     {
       "id": 76,
@@ -1141,21 +1141,21 @@
         "angle": 0.2094,
         "face": 1
       },
-      "position": [-95, -113.66]
+      "position": [-300, 384.52]
     },
     {
       "id": 5040,
-      "position": [-120, -88.66],
+      "position": [-150, 210.13],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 5041,
-      "position": [-145, -88.66],
+      "position": [-120, 198.13],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 5042, "position": [-170, -88.66], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 5042, "position": [-90, 111.36], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 78,
       "type": "max/core/math",
@@ -1163,7 +1163,7 @@
         "op_type": 2,
         "a": 0.065
       },
-      "position": [-155, -51.59]
+      "position": [-330, 596.02]
     },
     {
       "id": 79,
@@ -1171,7 +1171,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-125, -79.49]
+      "position": [-300, 598.52]
     },
     {
       "id": 183,
@@ -1182,7 +1182,7 @@
         "uniform": 1,
         "per_instance": 1
       },
-      "position": [-595, 229.09]
+      "position": [-630, -41.35]
     },
     {
       "id": 184,
@@ -1190,13 +1190,13 @@
       "props": {
         "op_type": 2
       },
-      "position": [-565, 159.18]
+      "position": [-600, -91.98]
     },
     {
       "id": 90,
       "type": "max/plantarium/join",
       "props": {},
-      "position": [-50, 0]
+      "position": [-30, 0]
     },
     {
       "id": 91,
@@ -1206,7 +1206,7 @@
     },
     {
       "id": 1003,
-      "position": [-10, 0],
+      "position": [0, 0],
       "type": "max/plantarium/to_geometry",
       "props": {}
     },
@@ -1217,7 +1217,7 @@
         "op_type": 2,
         "b": 0.017453292519943295
       },
-      "position": [-595, -28.91]
+      "position": [-690, -162.69]
     },
     {
       "id": 1002,
@@ -1226,7 +1226,7 @@
         "op_type": 2,
         "b": 0.017453292519943295
       },
-      "position": [-565, 68.18]
+      "position": [-660, -99.69]
     },
     {
       "id": 700,
@@ -1235,7 +1235,7 @@
         "op_type": 2,
         "b": 1.92
       },
-      "position": [-1055, -63.99]
+      "position": [-660, 157.81]
     },
     {
       "id": 701,
@@ -1243,7 +1243,7 @@
       "props": {
         "op_type": 1
       },
-      "position": [-1025, -86.49]
+      "position": [-630, 135.31]
     },
     {
       "id": 702,
@@ -1251,13 +1251,13 @@
       "props": {
         "op_type": 0
       },
-      "position": [-995, -81.49]
+      "position": [-600, 135.31]
     },
     {
       "id": 5000,
       "type": "max/core/alpha",
       "props": {},
-      "position": [-245, 160.24]
+      "position": [-240, -115.56]
     },
     {
       "id": 5001,
@@ -1267,7 +1267,7 @@
         "min": 0.26,
         "max": 1.2
       },
-      "position": [-155, 218.41]
+      "position": [-180, 61.94]
     },
     {
       "id": 5002,
@@ -1278,7 +1278,7 @@
         "uniform": 1,
         "per_instance": 1
       },
-      "position": [-155, 253.41]
+      "position": [-180, 96.94]
     },
     {
       "id": 5003,
@@ -1286,7 +1286,7 @@
       "props": {
         "op_type": 0
       },
-      "position": [-125, 184.91]
+      "position": [-150, 41.52]
     },
     {
       "id": 5004,
@@ -1305,7 +1305,7 @@
         "min": 0,
         "max": 0.003576
       },
-      "position": [-215, 140.24]
+      "position": [-210, -135.56]
     },
     {
       "id": 5005,
@@ -1314,7 +1314,7 @@
         "op_type": 2,
         "b": 4
       },
-      "position": [-215, 218.24]
+      "position": [-210, -57.56]
     },
     {
       "id": 5006,
@@ -1322,7 +1322,7 @@
       "props": {
         "op_type": 1
       },
-      "position": [-185, 205.74]
+      "position": [-180, -70.06]
     },
     {
       "id": 5007,
@@ -1332,7 +1332,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-155, 175.41]
+      "position": [-150, -84.48]
     },
     {
       "id": 5008,
@@ -1340,7 +1340,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-185, 127.74]
+      "position": [-180, -148.06]
     },
     {
       "id": 5009,
@@ -1351,7 +1351,7 @@
         "uniform": 1,
         "per_instance": 1
       },
-      "position": [-185, 167.74]
+      "position": [-180, -108.06]
     },
     {
       "id": 5010,
@@ -1359,7 +1359,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-155, 135.41]
+      "position": [-150, -124.48]
     },
     {
       "id": 5011,
@@ -1367,7 +1367,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-125, 144.91]
+      "position": [-120, -86.98]
     },
     {
       "id": 5012,
@@ -1378,7 +1378,7 @@
         "uniform": 1,
         "per_path": 1
       },
-      "position": [-155, 97.41]
+      "position": [-180, 23.94]
     },
     {
       "id": 5013,
@@ -1386,7 +1386,7 @@
       "props": {
         "mode": 0
       },
-      "position": [-125, 109.91]
+      "position": [-150, 6.52]
     },
     {
       "id": 5014,
@@ -1394,7 +1394,7 @@
       "props": {
         "info": 7
       },
-      "position": [-1025, -0.49]
+      "position": [-630, 99.31]
     },
     {
       "id": 5015,
@@ -1404,7 +1404,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-995, -25.49]
+      "position": [-600, 84.31]
     },
     {
       "id": 5016,
@@ -1412,7 +1412,7 @@
       "props": {
         "op_type": 2
       },
-      "position": [-535, 66.18]
+      "position": [-570, -122.39]
     },
     {
       "id": 5017,
@@ -1422,7 +1422,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-365, -228.89]
+      "position": [-570, 324.31]
     },
     {
       "id": 5018,
@@ -1430,7 +1430,7 @@
       "props": {
         "info": 6
       },
-      "position": [-335, -168.64]
+      "position": [-360, 521.02]
     },
     {
       "id": 5019,
@@ -1440,7 +1440,7 @@
         "min": 0,
         "max": 1
       },
-      "position": [-305, -188.64]
+      "position": [-330, 501.02]
     },
     {
       "id": 5020,
@@ -1451,7 +1451,7 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [-1025, -46.49]
+      "position": [-630, 175.31]
     },
     {
       "id": 16,
@@ -1459,7 +1459,7 @@
       "props": {
         "height": 0.045
       },
-      "position": [-125, 69.91]
+      "position": [-150, -33.48]
     }
   ],
   "edges": [
@@ -1657,7 +1657,7 @@
           "id": 900,
           "type": "__internal/group/input",
           "props": {},
-          "position": [-350, 8.24]
+          "position": [-240, 42.61]
         },
         {
           "id": 901,
@@ -1674,7 +1674,7 @@
             "thickness": 0.04,
             "taper": 0
           },
-          "position": [-245, -189.52]
+          "position": [-210, -125.29]
         },
         {
           "id": 903,
@@ -1684,13 +1684,13 @@
             "min": 0,
             "max": 0.04
           },
-          "position": [-275, -157.02]
+          "position": [-240, -92.79]
         },
         {
           "id": 904,
           "type": "max/core/alpha",
           "props": {},
-          "position": [-305, -137.02]
+          "position": [-270, -72.79]
         },
         {
           "id": 905,
@@ -1699,7 +1699,7 @@
             "axis": 0,
             "angle": 1.5708
           },
-          "position": [-215, -189.52]
+          "position": [-180, -125.29]
         },
         {
           "id": 906,
@@ -1712,7 +1712,7 @@
             "offset_single": 0.3,
             "depth": 1
           },
-          "position": [-185, -156.62]
+          "position": [-150, -92.39]
         },
         {
           "id": 907,
@@ -1721,7 +1721,7 @@
             "min": 18,
             "max": 26
           },
-          "position": [-215, -159.52]
+          "position": [-180, -95.29]
         },
         {
           "id": 908,
@@ -1730,7 +1730,7 @@
             "angle": 0.5934119,
             "taper": 0
           },
-          "position": [-155, -127.25]
+          "position": [-120, -63.02]
         },
         {
           "id": 909,
@@ -1740,13 +1740,13 @@
             "min": 0,
             "max": 0.1
           },
-          "position": [-215, -121.52]
+          "position": [-180, -57.29]
         },
         {
           "id": 910,
           "type": "max/core/alpha",
           "props": {},
-          "position": [-245, -101.52]
+          "position": [-210, -37.29]
         },
         {
           "id": 911,
@@ -1756,7 +1756,7 @@
             "max": 1.2,
             "per_path": 1
           },
-          "position": [-215, -86.52]
+          "position": [-180, -22.29]
         },
         {
           "id": 912,
@@ -1764,7 +1764,7 @@
           "props": {
             "op_type": 2
           },
-          "position": [-185, -131.62]
+          "position": [-150, -67.39]
         },
         {
           "id": 913,
@@ -1774,13 +1774,13 @@
             "min": 0,
             "max": 2.4
           },
-          "position": [-185, -91.62]
+          "position": [-150, -27.39]
         },
         {
           "id": 914,
           "type": "max/core/alpha",
           "props": {},
-          "position": [-215, -48.53]
+          "position": [-180, 15.71]
         },
         {
           "id": 915,
@@ -1790,17 +1790,17 @@
             "max": 0.7679449,
             "per_path": 1
           },
-          "position": [-185, -56.62]
+          "position": [-150, 7.61]
         },
         {
           "id": 916,
           "type": "max/plantarium/leaf_surface",
           "props": { "smooth": 0.15, "relief": 0.017, "variants": 5 },
-          "position": [-105, 0]
+          "position": [-90, 0]
         },
         {
           "id": 5021,
-          "position": [-130, 25],
+          "position": [-120, 42.61],
           "type": "max/core/math",
           "props": { "op_type": 2, "b": 100 }
         },
@@ -1811,7 +1811,7 @@
             "count": 20,
             "shape": 3
           },
-          "position": [-215, 9.38]
+          "position": [-180, 96.61]
         },
         {
           "id": 918,
@@ -1821,7 +1821,7 @@
             "min": 0,
             "max": 1
           },
-          "position": [-215, 44.38]
+          "position": [-180, 131.61]
         },
         {
           "id": 919,
@@ -1829,7 +1829,7 @@
           "props": {
             "op_type": 2
           },
-          "position": [-185, 9.38]
+          "position": [-150, 96.61]
         },
         {
           "id": 920,
@@ -1837,7 +1837,7 @@
           "props": {
             "op_type": 2
           },
-          "position": [-155, 11.88]
+          "position": [-120, 99.11]
         },
         {
           "id": 921,
@@ -1847,7 +1847,7 @@
             "max": 0.05,
             "per_path": 1
           },
-          "position": [-185, 49.38]
+          "position": [-150, 136.61]
         },
         {
           "id": 922,
@@ -1855,7 +1855,7 @@
           "props": {
             "direction": 2
           },
-          "position": [-245, 157.87]
+          "position": [-210, 228.11]
         },
         {
           "id": 923,
@@ -1865,7 +1865,7 @@
             "min": 0,
             "max": 1
           },
-          "position": [-215, 137.87]
+          "position": [-180, 208.11]
         },
         {
           "id": 924,
@@ -1873,7 +1873,7 @@
           "props": {
             "info": 3
           },
-          "position": [-275, 205.37]
+          "position": [-240, 275.61]
         },
         {
           "id": 925,
@@ -1882,7 +1882,7 @@
             "op_type": 1,
             "b": 1
           },
-          "position": [-245, 192.87]
+          "position": [-210, 263.11]
         },
         {
           "id": 926,
@@ -1892,7 +1892,7 @@
             "min": 0,
             "max": 1
           },
-          "position": [-215, 172.87]
+          "position": [-180, 243.11]
         },
         {
           "id": 927,
@@ -1900,7 +1900,7 @@
           "props": {
             "op_type": 2
           },
-          "position": [-185, 137.87]
+          "position": [-150, 208.11]
         },
         {
           "id": 928,
@@ -1908,7 +1908,7 @@
           "props": {
             "factor": 0
           },
-          "position": [-155, 115.37]
+          "position": [-120, 185.61]
         },
         {
           "id": 929,
@@ -1917,7 +1917,7 @@
             "mode": 1,
             "amount": 0.8168141
           },
-          "position": [-75, 0]
+          "position": [-60, 0]
         },
         {
           "id": 930,
@@ -1926,7 +1926,7 @@
             "mode": 0,
             "amount": -0.3142
           },
-          "position": [-45, 0]
+          "position": [-30, 0]
         },
         {
           "id": 931,
@@ -1936,7 +1936,7 @@
             "max": 20,
             "per_path": 1
           },
-          "position": [-245, 26.88]
+          "position": [-210, 114.11]
         }
       ],
       "edges": [

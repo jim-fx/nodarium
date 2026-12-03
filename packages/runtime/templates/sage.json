@@ -137,37 +137,37 @@
   "nodes": [
     {
       "id": 11,
-      "position": [-1185, -346.68],
+      "position": [-780, -785.42],
       "type": "max/plantarium/branch_from_points",
       "props": { "taper": 0.35 }
     },
     {
       "id": 12,
-      "position": [-1275, -366.43],
+      "position": [-870, -805.17],
       "type": "max/core/random",
       "props": { "min": 0.1275, "max": 0.21 }
     },
     {
       "id": 13,
-      "position": [-1215, -282.68],
+      "position": [-810, -721.42],
       "type": "max/core/random",
       "props": { "min": 0.2, "max": 1.05, "uniform": 1 }
     },
     {
       "id": 14,
-      "position": [-1155, -346.68],
+      "position": [-750, -785.42],
       "type": "max/plantarium/gravity",
       "props": { "strength": -0.3, "elasticity": 0.25 }
     },
     {
       "id": 15,
-      "position": [-1125, -346.68],
+      "position": [-720, -785.42],
       "type": "max/plantarium/noise",
       "props": { "scale": 21.333333, "strength": 0.0135, "octaves": 2 }
     },
     {
       "id": 16,
-      "position": [-1065, -282.35],
+      "position": [-660, -721.09],
       "type": "max/plantarium/branch",
       "props": {
         "amount": 7,
@@ -182,38 +182,38 @@
     },
     {
       "id": 17,
-      "position": [-1125, -263.68],
+      "position": [-720, -702.42],
       "type": "max/core/random",
       "props": { "min": 0.0975, "max": 0.165 }
     },
     {
       "id": 20,
-      "position": [-1095, -227.35],
+      "position": [-690, -666.09],
       "type": "max/core/curve",
       "props": { "curve": [0, 1, 0.4042, 1, 0.4242, 0, 1, 0], "min": 0.9599, "max": 1.3963 }
     },
-    { "id": 21, "position": [-1125, -207.35], "type": "max/core/alpha", "props": {} },
+    { "id": 21, "position": [-720, -646.09], "type": "max/core/alpha", "props": {} },
     {
       "id": 22,
-      "position": [-1035, -258.6],
+      "position": [-630, -697.34],
       "type": "max/plantarium/gravity",
       "props": { "strength": -0.55, "elasticity": 0.1 }
     },
     {
       "id": 23,
-      "position": [-1065, -227.35],
+      "position": [-660, -666.09],
       "type": "max/core/random",
       "props": { "min": -0.75, "max": -0.45 }
     },
     {
       "id": 24,
-      "position": [-1005, -258.6],
+      "position": [-600, -697.34],
       "type": "max/plantarium/noise",
       "props": { "scale": 29.333333, "strength": 0.009 }
     },
     {
       "id": 25,
-      "position": [-895, -291.81],
+      "position": [-630, -444.45],
       "type": "max/plantarium/shape",
       "props": {
         "shape": [
@@ -290,13 +290,13 @@
     },
     {
       "id": 26,
-      "position": [-865, -275.06],
+      "position": [-600, -434.12],
       "type": "max/plantarium/leaf",
       "props": { "y_curve": 0.4, "x_curve": 0.22, "y_twist": 0.1, "size": 22 }
     },
     {
       "id": 27,
-      "position": [-865, -202.06],
+      "position": [-510, -492.87],
       "type": "max/core/curve",
       "props": {
         "curve": [0, 0.55, 0.2, 0.9, 0.4, 1.02, 0.65, 1, 0.85, 0.85, 1, 0.62],
@@ -304,23 +304,23 @@
         "max": 0.31
       }
     },
-    { "id": 28, "position": [-895, -162.81], "type": "max/core/alpha", "props": {} },
+    { "id": 28, "position": [-540, -472.87], "type": "max/core/alpha", "props": {} },
     {
       "id": 29,
-      "position": [-835, -189.06],
+      "position": [-480, -449.95],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.0471, 0, 0.0714, 1, 1, 1], "min": 0, "max": 0.32022999999999996 }
     },
-    { "id": 30, "position": [-865, -159.06], "type": "max/core/alpha", "props": {} },
+    { "id": 30, "position": [-510, -449.87], "type": "max/core/alpha", "props": {} },
     {
       "id": 31,
-      "position": [-805, -194.85],
+      "position": [-450, -474.33],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 1 }
     },
     {
       "id": 32,
-      "position": [-805, -244.85],
+      "position": [-540, -430.37],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 8,
@@ -332,20 +332,20 @@
     },
     {
       "id": 9006,
-      "position": [-830, -219.85],
+      "position": [-510, -238.37],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9007,
-      "position": [-855, -219.85],
+      "position": [-480, -238.37],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9008, "position": [-880, -219.85], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9008, "position": [-450, -546.87], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 33,
-      "position": [-775, -199.95],
+      "position": [-510, -413.87],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 10,
@@ -357,26 +357,26 @@
     },
     {
       "id": 9009,
-      "position": [-800, -174.95],
+      "position": [-480, -198.37],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9010,
-      "position": [-825, -174.95],
+      "position": [-450, -238.37],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9011, "position": [-850, -174.95], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9011, "position": [-420, -489.31], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 34,
-      "position": [-805, -146.85],
+      "position": [-540, -372.37],
       "type": "max/plantarium/leaf",
       "props": { "y_curve": 0.4, "x_curve": 0.25, "y_twist": 0.1, "size": 22 }
     },
     {
       "id": 35,
-      "position": [-835, -138.06],
+      "position": [-570, -372.37],
       "type": "max/plantarium/shape",
       "props": {
         "shape": [
@@ -405,7 +405,7 @@
     },
     {
       "id": 36,
-      "position": [-835, -49.06],
+      "position": [-510, -322.87],
       "type": "max/core/curve",
       "props": {
         "curve": [0, 0, 0.2, 0.25, 0.45, 0.42, 0.75, 0.38, 0.92, 0.2, 1, 0],
@@ -413,23 +413,23 @@
         "max": 1
       }
     },
-    { "id": 37, "position": [-865, -29.06], "type": "max/core/alpha", "props": {} },
+    { "id": 37, "position": [-540, -291.37], "type": "max/core/alpha", "props": {} },
     {
       "id": 38,
-      "position": [-835, -14.06],
+      "position": [-510, -287.87],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.0471, 0, 0.0714, 1, 1, 1], "min": 0, "max": 0.24793 }
     },
-    { "id": 39, "position": [-865, 5.94], "type": "max/core/alpha", "props": {} },
+    { "id": 39, "position": [-540, -263.37], "type": "max/core/alpha", "props": {} },
     {
       "id": 40,
-      "position": [-805, -73.85],
+      "position": [-480, -332.95],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 1 }
     },
     {
       "id": 41,
-      "position": [-745, -167.45],
+      "position": [-480, -398.95],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 9,
@@ -441,20 +441,20 @@
     },
     {
       "id": 9012,
-      "position": [-770, -142.45],
+      "position": [-450, -198.37],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9013,
-      "position": [-795, -142.45],
+      "position": [-420, -368.31],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9014, "position": [-820, -142.45], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9014, "position": [-390, -398.39], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 42,
-      "position": [-715, -167.45],
+      "position": [-450, -418.33],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 11,
@@ -466,20 +466,20 @@
     },
     {
       "id": 9015,
-      "position": [-740, -142.45],
+      "position": [-420, -280.31],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9016,
-      "position": [-765, -142.45],
+      "position": [-390, -350.39],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9017, "position": [-790, -142.45], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9017, "position": [-360, -383.89], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 43,
-      "position": [-545, -167.45],
+      "position": [-420, -164.37],
       "type": "max/plantarium/branch",
       "props": {
         "amount": 1,
@@ -494,25 +494,25 @@
     },
     {
       "id": 44,
-      "position": [-605, -156.95],
+      "position": [-480, -153.87],
       "type": "max/core/random",
       "props": { "min": 0.13, "max": 0.22 }
     },
     {
       "id": 45,
-      "position": [-515, -167.45],
+      "position": [-390, -164.37],
       "type": "max/plantarium/gravity",
       "props": { "strength": -0.6, "elasticity": 0.4 }
     },
     {
       "id": 46,
-      "position": [-485, -167.45],
+      "position": [-360, -164.37],
       "type": "max/plantarium/noise",
       "props": { "scale": 18.666667, "strength": 0.0075 }
     },
     {
       "id": 47,
-      "position": [-405, -133.92],
+      "position": [-390, 81.38],
       "type": "max/plantarium/shape",
       "props": {
         "shape": [
@@ -575,33 +575,33 @@
     },
     {
       "id": 48,
-      "position": [-375, -144.75],
+      "position": [-360, 68.63],
       "type": "max/plantarium/leaf",
       "props": { "y_curve": 0.55, "x_curve": 0.4, "size": 22 }
     },
     {
       "id": 49,
-      "position": [-375, -111.75],
+      "position": [-330, 98.38],
       "type": "max/core/curve",
       "props": { "curve": [0, 0.85, 0.15, 0.62, 0.3, 0.4, 1, 0.3], "min": 0, "max": 0.164932 }
     },
-    { "id": 50, "position": [-405, -87.92], "type": "max/core/alpha", "props": {} },
+    { "id": 50, "position": [-360, 118.38], "type": "max/core/alpha", "props": {} },
     {
       "id": 51,
-      "position": [-345, -77.45],
+      "position": [-300, 144.38],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, -0.012, 0, 0.012, 1, 1, 1], "min": 0, "max": 0.172188 }
     },
-    { "id": 52, "position": [-375, -33.75], "type": "max/core/alpha", "props": {} },
+    { "id": 52, "position": [-330, 176.38], "type": "max/core/alpha", "props": {} },
     {
       "id": 53,
-      "position": [-315, -106.2],
+      "position": [-270, 106.05],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 1 }
     },
     {
       "id": 54,
-      "position": [-315, -156.2],
+      "position": [-300, 38.38],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 3,
@@ -613,20 +613,20 @@
     },
     {
       "id": 9018,
-      "position": [-340, -131.2],
+      "position": [-270, -228.89],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9019,
-      "position": [-365, -131.2],
+      "position": [-240, -250.89],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9020, "position": [-390, -131.2], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9020, "position": [-210, -264.24], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 55,
-      "position": [-285, -142.45],
+      "position": [-270, 40.05],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 5,
@@ -638,25 +638,25 @@
     },
     {
       "id": 9021,
-      "position": [-310, -117.44999999999999],
+      "position": [-240, -194.89],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9022,
-      "position": [-335, -117.44999999999999],
+      "position": [-210, -216.24],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
     {
       "id": 9023,
-      "position": [-360, -117.44999999999999],
+      "position": [-180, -234.54],
       "type": "max/core/math",
       "props": { "op_type": 2 }
     },
     {
       "id": 56,
-      "position": [-145, -142.45],
+      "position": [-240, 215.38],
       "type": "max/plantarium/branch",
       "props": {
         "amount": 5,
@@ -672,13 +672,13 @@
     },
     {
       "id": 57,
-      "position": [-145, 18.55],
+      "position": [-180, 416.34],
       "type": "max/core/random",
       "props": { "min": 0.040951, "max": 0.128703 }
     },
     {
       "id": 58,
-      "position": [-205, -113.45],
+      "position": [-300, 248.55],
       "type": "max/plantarium/shape",
       "props": {
         "shape": [
@@ -721,13 +721,13 @@
     },
     {
       "id": 59,
-      "position": [-175, -113.45],
+      "position": [-270, 248.55],
       "type": "max/plantarium/leaf",
       "props": { "y_curve": -0.15, "x_curve": 2.2, "size": 8.3 }
     },
     {
       "id": 60,
-      "position": [-115, -74.7],
+      "position": [-210, 258.21],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 6,
@@ -739,20 +739,20 @@
     },
     {
       "id": 9024,
-      "position": [-140, -49.7],
+      "position": [-180, -80.79],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9025,
-      "position": [-165, -49.7],
+      "position": [-150, -99.79],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9026, "position": [-190, -49.7], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9026, "position": [-120, -111.38], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 61,
-      "position": [-175, 10.55],
+      "position": [-270, 329.55],
       "type": "max/plantarium/shape",
       "props": {
         "shape": [
@@ -787,13 +787,13 @@
     },
     {
       "id": 62,
-      "position": [-145, -14.45],
+      "position": [-240, 303.38],
       "type": "max/plantarium/leaf",
       "props": { "y_curve": 0.4, "x_curve": -1.6, "size": 16 }
     },
     {
       "id": 63,
-      "position": [-85, -22.5],
+      "position": [-180, 290.34],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 6,
@@ -805,20 +805,20 @@
     },
     {
       "id": 9027,
-      "position": [-110, 2.5],
+      "position": [-150, 42.21],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9028,
-      "position": [-135, 2.5],
+      "position": [-120, -30.38],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9029, "position": [-160, 2.5], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9029, "position": [-90, -19.08], "type": "max/core/math", "props": { "op_type": 2 } },
     {
       "id": 64,
-      "position": [-145, 64.55],
+      "position": [-240, 344.38],
       "type": "max/plantarium/shape",
       "props": {
         "shape": [
@@ -857,13 +857,13 @@
     },
     {
       "id": 65,
-      "position": [-115, 48.3],
+      "position": [-210, 341.21],
       "type": "max/plantarium/leaf",
       "props": { "y_curve": 1.5, "x_curve": 0.35, "size": 13 }
     },
     {
       "id": 66,
-      "position": [-55, 0],
+      "position": [-150, 330.59],
       "type": "max/plantarium/instance",
       "props": {
         "amount": 6,
@@ -875,337 +875,337 @@
     },
     {
       "id": 9030,
-      "position": [-80, 25],
+      "position": [-120, 194.62],
       "type": "max/plantarium/path_info",
       "props": { "info": 8 }
     },
     {
       "id": 9031,
-      "position": [-105, 25],
+      "position": [-90, 101.92],
       "type": "max/core/math",
       "props": { "op_type": 0, "b": 0.01 }
     },
-    { "id": 9032, "position": [-130, 25], "type": "max/core/math", "props": { "op_type": 2 } },
+    { "id": 9032, "position": [-60, 42.5], "type": "max/core/math", "props": { "op_type": 2 } },
     { "id": 67, "position": [30, 0], "type": "max/core/output", "props": {} },
-    { "id": 145, "position": [-10, 0], "type": "max/plantarium/to_geometry", "props": {} },
-    { "id": 68, "position": [-1185, -269.18], "type": "max/core/alpha", "props": {} },
+    { "id": 145, "position": [0, 0], "type": "max/plantarium/to_geometry", "props": {} },
+    { "id": 68, "position": [-780, -707.92], "type": "max/core/alpha", "props": {} },
     {
       "id": 69,
-      "position": [-1155, -289.18],
+      "position": [-750, -727.92],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 70,
-      "position": [-1125, -311.68],
+      "position": [-720, -750.42],
       "type": "max/core/mix_color",
       "props": { "a": [104, 88, 70], "b": [126, 110, 86] }
     },
     {
       "id": 71,
-      "position": [-1095, -322.35],
+      "position": [-690, -761.09],
       "type": "max/plantarium/set_color",
       "props": { "depth": 2 }
     },
-    { "id": 72, "position": [-1065, -181.1], "type": "max/core/alpha", "props": {} },
+    { "id": 72, "position": [-660, -619.84], "type": "max/core/alpha", "props": {} },
     {
       "id": 73,
-      "position": [-1035, -201.1],
+      "position": [-630, -639.84],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.35, 1, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 74,
-      "position": [-1005, -223.6],
+      "position": [-600, -662.34],
       "type": "max/core/mix_color",
       "props": { "a": [122, 108, 86], "b": [130, 146, 108] }
     },
-    { "id": 75, "position": [-975, -244.85], "type": "max/plantarium/set_color", "props": {} },
+    { "id": 75, "position": [-570, -683.59], "type": "max/plantarium/set_color", "props": {} },
     {
       "id": 76,
-      "position": [-925, -231.56],
+      "position": [-660, -384.2],
       "type": "max/core/random",
       "props": { "min": 0, "max": 1, "uniform": 1, "once": 1 }
     },
     {
       "id": 77,
-      "position": [-895, -253.81],
+      "position": [-630, -406.45],
       "type": "max/core/mix_color",
       "props": { "a": [146, 160, 128], "b": [138, 156, 132] }
     },
-    { "id": 78, "position": [-925, -193.56], "type": "max/core/alpha", "props": {} },
+    { "id": 78, "position": [-660, -346.2], "type": "max/core/alpha", "props": {} },
     {
       "id": 79,
-      "position": [-895, -213.81],
+      "position": [-630, -366.45],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.3, 1, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 80,
-      "position": [-865, -250.06],
+      "position": [-600, -409.12],
       "type": "max/core/mix_color",
       "props": { "a": [126, 142, 112] }
     },
-    { "id": 81, "position": [-835, -254.06], "type": "max/plantarium/set_color", "props": {} },
-    { "id": 82, "position": [-865, -80.06], "type": "max/core/alpha", "props": {} },
+    { "id": 81, "position": [-570, -425.37], "type": "max/plantarium/set_color", "props": {} },
+    { "id": 82, "position": [-600, -304.87], "type": "max/core/alpha", "props": {} },
     {
       "id": 83,
-      "position": [-835, -100.06],
+      "position": [-570, -324.87],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 84,
-      "position": [-805, -121.85],
+      "position": [-540, -347.37],
       "type": "max/core/mix_color",
       "props": { "b": [168, 180, 148] }
     },
-    { "id": 85, "position": [-775, -149.95], "type": "max/plantarium/set_color", "props": {} },
-    { "id": 86, "position": [-435, -164.92], "type": "max/core/alpha", "props": {} },
+    { "id": 85, "position": [-510, -363.87], "type": "max/plantarium/set_color", "props": {} },
+    { "id": 86, "position": [-420, 50.38], "type": "max/core/alpha", "props": {} },
     {
       "id": 87,
-      "position": [-405, -184.92],
+      "position": [-390, 30.38],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 88,
-      "position": [-375, -192.75],
+      "position": [-360, 20.63],
       "type": "max/core/mix_color",
       "props": { "a": [130, 146, 110], "b": [118, 104, 120] }
     },
-    { "id": 89, "position": [-345, -167.45], "type": "max/plantarium/set_color", "props": {} },
+    { "id": 89, "position": [-330, 28.38], "type": "max/plantarium/set_color", "props": {} },
     {
       "id": 90,
-      "position": [-345, -142.45],
+      "position": [-330, 53.38],
       "type": "max/plantarium/set_color",
       "props": { "color": [146, 160, 128] }
     },
     {
       "id": 91,
-      "position": [-205, 127.55],
+      "position": [-300, 407.38],
       "type": "max/core/random",
       "props": { "min": 0, "max": 1, "uniform": 1, "once": 1 }
     },
     {
       "id": 92,
-      "position": [-175, 105.05],
+      "position": [-270, 384.88],
       "type": "max/core/mix_color",
       "props": { "a": [116, 104, 196], "b": [150, 104, 190] }
     },
-    { "id": 93, "position": [-235, -45.95], "type": "max/core/alpha", "props": {} },
+    { "id": 93, "position": [-330, 316.05], "type": "max/core/alpha", "props": {} },
     {
       "id": 94,
-      "position": [-205, -65.95],
+      "position": [-300, 296.05],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 95,
-      "position": [-175, -88.45],
+      "position": [-270, 273.55],
       "type": "max/core/mix_color",
       "props": { "a": [116, 130, 96], "b": [116, 84, 116] }
     },
-    { "id": 96, "position": [-145, -87.45], "type": "max/plantarium/set_color", "props": {} },
-    { "id": 97, "position": [-115, -24.7], "type": "max/plantarium/set_color", "props": {} },
+    { "id": 96, "position": [-240, 270.38], "type": "max/plantarium/set_color", "props": {} },
+    { "id": 97, "position": [-210, 308.21], "type": "max/plantarium/set_color", "props": {} },
     {
       "id": 98,
-      "position": [-145, 102.55],
+      "position": [-240, 382.38],
       "type": "max/core/mix_color",
       "props": { "b": [196, 184, 226], "factor": 0.35 }
     },
-    { "id": 99, "position": [-175, 162.55], "type": "max/core/alpha", "props": {} },
+    { "id": 99, "position": [-270, 442.38], "type": "max/core/alpha", "props": {} },
     {
       "id": 100,
-      "position": [-145, 142.55],
+      "position": [-240, 422.38],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.45, 0.1, 0.6, 1, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 101,
-      "position": [-115, 73.3],
+      "position": [-210, 366.21],
       "type": "max/core/mix_color",
       "props": { "a": [226, 218, 236] }
     },
-    { "id": 102, "position": [-85, 27.5], "type": "max/plantarium/set_color", "props": {} },
-    { "id": 103, "position": [-1325, -268.69], "type": "max/core/time", "props": {} },
+    { "id": 102, "position": [-180, 340.34], "type": "max/plantarium/set_color", "props": {} },
+    { "id": 103, "position": [-870, -483.59], "type": "max/core/time", "props": {} },
     {
       "id": 106,
-      "position": [-1245, -285.93],
+      "position": [-840, -724.67],
       "type": "max/core/curve",
       "props": { "curve": [0, 0.2, 0.5, 0.6, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 107,
-      "position": [-1215, -322.68],
+      "position": [-810, -761.42],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 0.0066 }
     },
     {
       "id": 112,
-      "position": [-1325, -191.69],
+      "position": [-870, -406.59],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.3, 0.6, 0.65, 1, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 113,
-      "position": [-835, -229.06],
+      "position": [-480, -489.95],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 1 }
     },
     {
       "id": 114,
-      "position": [-775, -124.95],
+      "position": [-450, -352.33],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 1 }
     },
     {
       "id": 117,
-      "position": [-345, -117.45],
+      "position": [-300, 104.38],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 1 }
     },
     {
       "id": 118,
-      "position": [-175, -40.45],
+      "position": [-180, 381.34],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.65, 0, 0.9, 0.85, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 119,
-      "position": [-145, -62.45],
+      "position": [-150, 274.59],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 0.117003 }
     },
     {
       "id": 120,
-      "position": [-115, 0.3],
+      "position": [-150, 396.59],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 1, "b": 1 }
     },
     {
       "id": 122,
-      "position": [-1385, -134.19],
+      "position": [-930, -349.09],
       "type": "max/core/random",
       "props": { "min": 0, "max": 0.25, "uniform": 1, "per_instance": 1 }
     },
     {
       "id": 125,
-      "position": [-1245, -406.93],
+      "position": [-840, -845.67],
       "type": "max/core/random_int",
       "props": { "min": 7, "max": 11 }
     },
     {
       "id": 126,
-      "position": [-1095, -257.35],
+      "position": [-690, -696.09],
       "type": "max/core/random_int",
       "props": { "min": 5, "max": 8 }
     },
     {
       "id": 127,
-      "position": [-1275, -336.43],
+      "position": [-870, -775.17],
       "type": "max/core/random",
       "props": { "min": 0.75, "max": 1.2, "uniform": 1, "once": 1 }
     },
     {
       "id": 128,
-      "position": [-1415, -161.69],
+      "position": [-960, -376.59],
       "type": "max/plantarium/path_info",
       "props": { "info": 7 }
     },
     {
       "id": 129,
-      "position": [-1215, -252.68],
+      "position": [-810, -691.42],
       "type": "max/core/curve",
       "props": { "curve": [0, 0.125, 0.32, 0.35, 0.6, 0.475, 0.8, 0.5, 1, 1], "min": 0, "max": 2 }
     },
     {
       "id": 130,
-      "position": [-1245, -328.93],
+      "position": [-840, -767.67],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 1, 1], "min": 0.75, "max": 1 }
     },
     {
       "id": 131,
-      "position": [-1245, -368.93],
+      "position": [-840, -807.67],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 0 }
     },
     {
       "id": 132,
-      "position": [-1215, -362.68],
+      "position": [-810, -801.42],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 0 }
     },
     {
       "id": 133,
-      "position": [-1325, -242.69],
+      "position": [-870, -457.59],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.5, 1, 1, 1], "min": 0.8, "max": 1 }
     },
     {
       "id": 134,
-      "position": [-1095, -297.35],
+      "position": [-690, -736.09],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 0 }
     },
     {
       "id": 135,
-      "position": [-1095, -192.35],
+      "position": [-690, -631.09],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.4, 0.5, 1, 1], "min": 0, "max": 2.5 }
     },
     {
       "id": 136,
-      "position": [-1385, -174.19],
+      "position": [-930, -389.09],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 3 }
     },
     {
       "id": 137,
-      "position": [-1355, -171.69],
+      "position": [-900, -386.59],
       "type": "max/core/math",
       "props": { "op_type": 1, "a": 0, "b": 0 }
     },
     {
       "id": 138,
-      "position": [-605, -118.95],
+      "position": [-480, -115.87],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.3, 0, 0.8, 0.5, 1, 1], "min": 0, "max": 2.5 }
     },
     {
       "id": 139,
-      "position": [-575, -162.45],
+      "position": [-450, -159.37],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 0 }
     },
     {
       "id": 140,
-      "position": [-1325, -84.69],
+      "position": [-870, -299.59],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 3 }
     },
     {
       "id": 141,
-      "position": [-375, -76.75],
+      "position": [-330, 133.38],
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 1, 1], "min": 0, "max": 1 }
     },
     {
       "id": 142,
-      "position": [-1325, -140.69],
+      "position": [-870, -355.59],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 3 }
     },
     {
       "id": 143,
-      "position": [-1355, -16.19],
+      "position": [-900, -231.09],
       "type": "max/core/math",
       "props": { "op_type": 2, "a": 0, "b": 3 }
     },
     {
       "id": 144,
-      "position": [-1325, -28.69],
+      "position": [-870, -243.59],
       "type": "max/core/math",
       "props": { "op_type": 1, "a": 0, "b": 0 }
     },
@@ -1213,27 +1213,27 @@
       "id": 9001,
       "type": "max/core/random",
       "props": { "min": 0, "max": 1, "uniform": 1, "per_path": 1 },
-      "position": [-665, -61.45]
+      "position": [-540, -58.37]
     },
     {
       "id": 9002,
       "type": "max/core/random",
       "props": { "min": -0.15, "max": 0.15, "uniform": 1, "once": 1 },
-      "position": [-665, -31.45]
+      "position": [-540, -28.37]
     },
-    { "id": 9003, "type": "max/core/math", "props": { "op_type": 0 }, "position": [-635, -63.95] },
+    { "id": 9003, "type": "max/core/math", "props": { "op_type": 0 }, "position": [-510, -60.87] },
     {
       "id": 9004,
       "type": "max/core/curve",
       "props": { "curve": [0, 0, 0.75, 0, 0.77, 1, 1, 1] },
-      "position": [-605, -83.95]
+      "position": [-480, -80.87]
     },
-    { "id": 9005, "type": "max/core/math", "props": { "op_type": 2 }, "position": [-575, -122.45] },
+    { "id": 9005, "type": "max/core/math", "props": { "op_type": 2 }, "position": [-450, -119.37] },
     {
       "id": 10,
       "type": "max/plantarium/spiral",
       "props": { "origin": [0, 0.001125, 0], "height": 0.009 },
-      "position": [-1215, -402.68]
+      "position": [-810, -841.42]
     }
   ],
   "edges": [

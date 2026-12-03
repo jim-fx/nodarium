@@ -2,109 +2,6 @@ nodarium 20
 meta { unit: cm, title: "Wild Carrot" }
 settings { resolution.circle: 6, resolution.curve: 24, time.t: 1, seed: 1 }
 
-frame "Bird's nest" violet {
-  let birds_nest_stems = stem(length: 2cm, thickness: 0.12cm, taper: 0)
-    |> rotate(axis: x, angle: 4.7124rad)
-    |> set_color(color: #707C46)
-
-  let birds_nest_leaves = shape([50,100, 28,55, 50,0])
-    |> leaf(size: 100cm, x_curve: 1.2rad)
-    |> set_color(color: #887E54)
-
-  let birds_nest_instances = birds_nest_stems
-    |> umbel(
-      amount: 26,
-      length: 5cm,
-      length_variation: 0.12,
-      opening: 0.85rad,
-      shape: -0.4,
-      thickness: 0.06cm,
-      depth: 2,
-      umbellet_scale: 0.14,
-    )
-    |> apply_force(
-      force: force(position: vec3(z: -7cm), radius: 100cm, falloff: 0),
-      strength: 1.5,
-      stiffness: 0.2,
-      depth: 2,
-    )
-    |> set_color(color: mix_color(#7A844E, #96845C, factor: curve()), depth: 2)
-    |> instance(
-      geometry: birds_nest_leaves,
-      amount: 1,
-      lowest_instance: 1,
-      scale: birds_nest_scale,
-      angle: 1.2rad,
-    )
-
-  let birds_nest_branches = birds_nest_stems
-    |> branch(length: 4cm, thickness: 0.5, lowest_branch: 0.9, angle: 0.35rad, taper: 0.8)
-    |> branch(
-      length: 1.1cm,
-      thickness: 0.6,
-      lowest_branch: 0.25,
-      highest_branch: 0.85,
-      amount: 6,
-      rotation: 3.1416rad,
-      angle: 0.5236rad,
-      taper: 0.8,
-    )
-    |> set_color(color: #707E46, depth: 2)
-
-  let birds_nest = to_geometry(
-    join(birds_nest_instances, birds_nest_branches),
-    max_circle_segments: 3,
-    max_points: 5,
-    bake,
-  )
-}
-
-frame "Growth and time" blue {
-  let stem_length = random(0, 1, uniform, once)
-  let stem_length2 = curve(stem_length, min: 0.5, max: 1.05)
-  let open_umbel_age = time * 1.25 - random(0, 0.25, uniform, per_instance)
-  let rosette_age = time * random(1, 1.7, uniform)
-}
-
-frame "Stems" brown {
-  let stem_stems = stem(
-    length: random(92cm, 108cm)
-      * (stem_length2 * curve([0,0.02, 0.2,0.05, 0.4,0.32, 0.6,0.72, 0.8,0.96, 1,1], time)),
-    thickness: curve(stem_length, min: 0.3cm, max: 0.6cm),
-    taper: 0.7,
-  )
-    |> noise(scale: 2.5, strength: 0.025)
-    |> set_color(color: mix_color(#76784C, #607E3E, factor: curve([0,0, 0.3,1, 1,1])))
-
-  let stem_points = stem_stems |> points_on_path(
-    amount: round(curve(stem_length, min: 3.4, max: 6.6) + random(-0.8, 0.8)),
-    lowest_point: 0.3,
-    highest_point: 0.88,
-  )
-
-  let stems = stem_stems
-    |> branch_from_points(
-      points: stem_points,
-      length: curve([0,1, 0.5,0.82, 1,0.5], max: stem_length2 * 42cm)
-        * curve([0,0.03, 0.45,0.03, 0.6,0.3, 0.8,0.8, 0.95,1, 1,1], time),
-      thickness: 0.62,
-      angle: random(0.6rad, 0.95rad),
-      taper: 0.6,
-    )
-    |> gravity(strength: -0.22)
-    |> branch(
-      length: path.length * curve([0,0, 0.6,0, 0.85,0.7, 1,1], time, max: 50cm),
-      thickness: 0.7,
-      lowest_branch: 0.4,
-      highest_branch: 0.7,
-      amount: random_int(0, 2),
-      angle: 0.75rad,
-      taper: 0.6,
-    )
-    |> gravity(strength: -0.2)
-    |> set_color(color: #648040, depth: 2)
-}
-
 frame "Open umbel" violet {
   let open_umbel_leaves = shape([50,100, 12,42, 50,0]) |> leaf(size: 100cm)
 
@@ -180,6 +77,52 @@ frame "Open umbel" violet {
   )
 }
 
+frame "Growth and time" blue {
+  let stem_length = random(0, 1, uniform, once)
+  let stem_length2 = curve(stem_length, min: 0.5, max: 1.05)
+  let open_umbel_age = time * 1.25 - random(0, 0.25, uniform, per_instance)
+  let rosette_age = time * random(1, 1.7, uniform)
+}
+
+frame "Stems" brown {
+  let stem_stems = stem(
+    length: random(92cm, 108cm)
+      * (stem_length2 * curve([0,0.02, 0.2,0.05, 0.4,0.32, 0.6,0.72, 0.8,0.96, 1,1], time)),
+    thickness: curve(stem_length, min: 0.3cm, max: 0.6cm),
+    taper: 0.7,
+  )
+    |> noise(scale: 2.5, strength: 0.025)
+    |> set_color(color: mix_color(#76784C, #607E3E, factor: curve([0,0, 0.3,1, 1,1])))
+
+  let stem_points = stem_stems |> points_on_path(
+    amount: round(curve(stem_length, min: 3.4, max: 6.6) + random(-0.8, 0.8)),
+    lowest_point: 0.3,
+    highest_point: 0.88,
+  )
+
+  let stems = stem_stems
+    |> branch_from_points(
+      points: stem_points,
+      length: curve([0,1, 0.5,0.82, 1,0.5], max: stem_length2 * 42cm)
+        * curve([0,0.03, 0.45,0.03, 0.6,0.3, 0.8,0.8, 0.95,1, 1,1], time),
+      thickness: 0.62,
+      angle: random(0.6rad, 0.95rad),
+      taper: 0.6,
+    )
+    |> gravity(strength: -0.22)
+    |> branch(
+      length: path.length * curve([0,0, 0.6,0, 0.85,0.7, 1,1], time, max: 50cm),
+      thickness: 0.7,
+      lowest_branch: 0.4,
+      highest_branch: 0.7,
+      amount: random_int(0, 2),
+      angle: 0.75rad,
+      taper: 0.6,
+    )
+    |> gravity(strength: -0.2)
+    |> set_color(color: #648040, depth: 2)
+}
+
 frame "Stem leaves and blades" green {
   let stem_leaves_and_blade_age = curve(
     [0,1, 0.5,0.6, 1,0.3],
@@ -241,6 +184,63 @@ frame "Stem leaves and blades" green {
       scale: stem_leaves_and_blade_scale2,
       angle: 1.5708rad,
     )
+}
+
+frame "Bird's nest" violet {
+  let birds_nest_stems = stem(length: 2cm, thickness: 0.12cm, taper: 0)
+    |> rotate(axis: x, angle: 4.7124rad)
+    |> set_color(color: #707C46)
+
+  let birds_nest_leaves = shape([50,100, 28,55, 50,0])
+    |> leaf(size: 100cm, x_curve: 1.2rad)
+    |> set_color(color: #887E54)
+
+  let birds_nest_instances = birds_nest_stems
+    |> umbel(
+      amount: 26,
+      length: 5cm,
+      length_variation: 0.12,
+      opening: 0.85rad,
+      shape: -0.4,
+      thickness: 0.06cm,
+      depth: 2,
+      umbellet_scale: 0.14,
+    )
+    |> apply_force(
+      force: force(position: vec3(z: -7cm), radius: 100cm, falloff: 0),
+      strength: 1.5,
+      stiffness: 0.2,
+      depth: 2,
+    )
+    |> set_color(color: mix_color(#7A844E, #96845C, factor: curve()), depth: 2)
+    |> instance(
+      geometry: birds_nest_leaves,
+      amount: 1,
+      lowest_instance: 1,
+      scale: birds_nest_scale,
+      angle: 1.2rad,
+    )
+
+  let birds_nest_branches = birds_nest_stems
+    |> branch(length: 4cm, thickness: 0.5, lowest_branch: 0.9, angle: 0.35rad, taper: 0.8)
+    |> branch(
+      length: 1.1cm,
+      thickness: 0.6,
+      lowest_branch: 0.25,
+      highest_branch: 0.85,
+      amount: 6,
+      rotation: 3.1416rad,
+      angle: 0.5236rad,
+      taper: 0.8,
+    )
+    |> set_color(color: #707E46, depth: 2)
+
+  let birds_nest = to_geometry(
+    join(birds_nest_instances, birds_nest_branches),
+    max_circle_segments: 3,
+    max_points: 5,
+    bake,
+  )
 }
 
 frame "Bud" violet {

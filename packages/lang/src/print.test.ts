@@ -193,7 +193,7 @@ describe('printGraph', () => {
     const fern = template('fern');
     const reversed = { ...fern, frames: [...fern.frames!].reverse() };
     const frames = [...printGraph(reversed, definitions).matchAll(/frame "([^"]+)"/g)];
-    expect(frames.map((m) => m[1])).toEqual(['Growth and time', 'Fronds', 'Leaflets']);
+    expect(frames.map((m) => m[1])).toEqual(['Fronds', 'Growth and time', 'Leaflets']);
   });
 
   it('drops values an edge replaces, defaults and the alpha a curve reads anyway', () => {
