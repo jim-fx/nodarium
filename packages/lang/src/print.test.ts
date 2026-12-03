@@ -153,6 +153,42 @@ describe('printGraph', () => {
     expect(printed).toContain('debug(b)');
   });
 
+  it('keeps every binding of a text with keepBindings, also one read once', () => {
+    const text = `nodarium ${CURRENT_GRAPH_VERSION}\n`
+      + 'let radius = random(1, 2)\n'
+      + 'let trunk = stem(length: radius)\n'
+      + 'let bent = trunk |> noise()\n'
+      + 'output(to_geometry(bent))';
+    const result = compileGraph(text, definitions);
+    const names = (id: number) => result.paths.get(id);
+    const plain = printGraph(result.graph, definitions, { names });
+    const kept = printGraph(result.graph, definitions, { names, keepBindings: true });
+    expect(plain).not.toContain('let radius');
+    expect(plain).not.toContain('let trunk');
+    expect([...kept.matchAll(/let ([a-z_0-9]+)/g)].map((m) => m[1])).toEqual([
+      'radius',
+      'trunk',
+      'bent'
+    ]);
+    expect(printGraph(result.graph, definitions, { keepBindings: true })).toBe(
+      printGraph(result.graph, definitions)
+    );
+    const again = compileGraph(kept, definitions);
+    expect(again.diagnostics).toEqual([]);
+    expect(
+      compareFingerprints(
+        fingerprint(again.graph, definitions),
+        fingerprint(result.graph, definitions)
+      )
+    ).toEqual([]);
+    expect(
+      compareFingerprints(
+        fingerprint(compileGraph(plain, definitions).graph, definitions),
+        fingerprint(result.graph, definitions)
+      )
+    ).toEqual([]);
+  });
+
   it('prints the frames in reading order, then the free nodes, then the output', () => {
     const fern = template('fern');
     const reversed = { ...fern, frames: [...fern.frames!].reverse() };
