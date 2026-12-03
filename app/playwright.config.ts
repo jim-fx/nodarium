@@ -10,6 +10,8 @@ export default defineConfig({
   // each worker is a Firefox with software WebGL; more of them starve the CI runner
   workers: 2,
   use: {
+    // the camera and the editor view jump instead of gliding, a click never meets a view that moves
+    reducedMotion: 'reduce',
     browserName: 'firefox',
     launchOptions: {
       firefoxUserPrefs: {

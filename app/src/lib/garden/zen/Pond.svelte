@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reducedMotion } from '#lib/helpers/reduced-motion.ts';
   import { T, useTask } from '@threlte/core';
   import {
     Color,
@@ -61,6 +62,7 @@
 
   const uniforms = (water.material as ShaderMaterial).uniforms;
   useTask((delta) => {
+    if (reducedMotion.current) return;
     uniforms.time.value += delta;
   });
 

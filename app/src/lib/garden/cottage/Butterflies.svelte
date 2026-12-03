@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reducedMotion } from '#lib/helpers/reduced-motion.ts';
   import { T, useTask } from '@threlte/core';
   import { DoubleSide, Group, Mesh, MeshStandardMaterial, Shape, ShapeGeometry } from 'three';
   import { BED_DEPTH, BED_WIDTH } from '../config';
@@ -37,6 +38,7 @@
 
   let time = 0;
   useTask((delta) => {
+    if (reducedMotion.current) return;
     time += delta;
     for (const b of butterflies) {
       const t = time * b.speed + b.seed;

@@ -56,6 +56,13 @@ test.beforeAll(async ({ browser }) => {
   await page.evaluate(() => window.nodarium!.ready);
 });
 
+// the page is not the one of the fixture, so it has no screenshot of its own on a failure
+// eslint-disable-next-line no-empty-pattern -- playwright reads the fixtures from the pattern
+test.afterEach(async ({}, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  await testInfo.attach('page', { body: await page.screenshot(), contentType: 'image/png' });
+});
+
 test.afterAll(() => page.close());
 
 test('a part of a plant leads to its node: hover, click and the local view', async () => {
@@ -117,7 +124,7 @@ test('a tissue of a mushroom leads to the group node that made it', async () => 
   expect(result.ok).toBe(true);
   await page.evaluate(() => window.nodarium!.idle());
 
-  // the camera glides to the new mushroom, a click while it moves hits another tissue
+  // a click on the new mushroom hits a tissue of it only once the camera is there
   let id: string | null = null;
   await expect(async () => {
     await hoverMiddle();

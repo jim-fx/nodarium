@@ -8,7 +8,12 @@ export function lerp(a: number, b: number, t: number) {
 
 export const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t);
 
+/** Ends at once instead of gliding when the visitor asked for less motion */
 export function animate(duration: number, callback: (progress: number) => void | false) {
+  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    callback(1);
+    return;
+  }
   const start = performance.now();
   const loop = (time: number) => {
     const progress = (time - start) / duration;

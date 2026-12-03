@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reducedMotion } from '#lib/helpers/reduced-motion.ts';
   import { T, useTask } from '@threlte/core';
   import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMaterial } from 'three';
   import { BED_DEPTH, BED_WIDTH } from './config';
@@ -85,6 +86,7 @@
   });
 
   useTask((delta) => {
+    if (reducedMotion.current) return;
     material.uniforms.time.value += delta;
   });
 
