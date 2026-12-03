@@ -570,23 +570,47 @@ export function textNames(id: number, parts?: PartNames) {
 
 /** The instances an instance node placed, by its id, in m */
 export type InstancerSummary = {
+  /** of a node inside a group the id it has when the groups are expanded */
   id: number;
   type: string;
-  /** the name path of the node in a text */
+  /** the name path of the node in a text, `star.bracts` for one inside a group call */
   path?: string;
-  /** its readable name in a text, `heads: instance of bract` */
+  /**
+   * its readable name in a text, `heads: instance of bract`; `star.bracts` inside a group call,
+   * the ids of the group node and of the node in the group, `87.12`, without a text
+   */
   name?: string;
   /** what it places, the binding of its geometry in a text or the type of the node of it */
   geometry?: string;
+  /** the group the node is in, the innermost one of nested groups, left out for the graph itself */
+  group?: string;
+  /** the group node of the graph that holds it, the outermost one of nested groups */
+  call?: number;
 } & InstanceBlock;
 
 const INSTANCERS = new Set(['max/plantarium/instance', 'max/plantarium/instance_from_points']);
 
+/** A name of a node inside a group without the group in front: `Stipe/stipe` is `stipe` */
+const insideGroup = (name: string | undefined) => name?.slice(name.indexOf('/') + 1);
+
 /**
- * Runs a graph and gives for every instance and instance_from_points node of it how many
- * instances it placed, how long and wide they are in m and how far those on one path span. Its
- * output brings the instances of the nodes before it along, only the blocks after those are its
- * own. `parts`, the names of a text, name every node.
+ * Where a node inside groups is: the group node of the graph, the group nodes inside the groups
+ * after it, and the node itself, by id, from the outermost in
+ */
+function groupChain(id: number, sources: Map<number, { instance: number; node: number }>) {
+  const steps: { instance: number; node: number }[] = [];
+  for (let at = sources.get(id); at; at = sources.get(at.instance)) steps.unshift(at);
+  return steps.length ? [steps[0].instance, ...steps.map((s) => s.node)] : [id];
+}
+
+/**
+ * Runs a graph and gives for every instance and instance_from_points node of it, those inside
+ * groups too, how many instances it placed, how long and wide they are in m and how far those on
+ * one path span. A node inside a group is named by the binding of the group call and its own
+ * binding in the group, `star.bracts`, so two calls of one group stay apart; without a text by
+ * the ids of the group node and of the node in the group, `87.12`. Its output brings the
+ * instances of the nodes before it along, only the blocks after those are its own. `parts`, the
+ * names of a text, name every node.
  */
 export async function instancers(
   registry: NodeRegistry,
@@ -594,16 +618,19 @@ export async function instancers(
   settings: Record<string, unknown>,
   parts?: PartNames
 ): Promise<InstancerSummary[]> {
-  const nodes = graph.nodes.filter((n) => INSTANCERS.has(n.type));
+  const sources = new Map<number, { instance: number; node: number }>();
+  const expanded = expandGroups(graph, undefined, sources);
+  const nodes = expanded.nodes.filter((n) => INSTANCERS.has(n.type));
   if (!nodes.length) return [];
+  const intoOf = (id: number) => expanded.edges.find((e) => e[2] === id && e[3] === 'plant');
   const taps = nodes.flatMap((n) => {
-    const into = graph.edges.find((e) => e[2] === n.id && e[3] === 'plant');
+    const into = intoOf(n.id);
     return [
       { id: n.id, output: 0, value: false },
       ...(into ? [{ id: into[0], output: into[1], value: false }] : [])
     ];
   });
-  const { tags, captured } = await runTapped(registry, graph, settings, taps);
+  const { tags, captured } = await runTapped(registry, expanded, settings, taps);
   const instancesOf = (id: number, output: number) => {
     const tag = tags.findIndex((t) => t.id === id && t.output === output && !t.edge);
     const data = captured.get(tag);
@@ -614,13 +641,32 @@ export async function instancers(
   return nodes.flatMap((n) => {
     const out = instancesOf(n.id, 0);
     if (!out) return [];
-    const into = graph.edges.find((e) => e[2] === n.id && e[3] === 'plant');
+    const into = intoOf(n.id);
     const before = into ? instancesOf(into[0], into[1])?.length ?? 0 : 0;
-    const geometry = parts?.roles.get(n.id)?.match(/ of (.+)$/)?.[1];
+    const chain = groupChain(n.id, sources);
+    const local = chain[chain.length - 1];
+    const geometry = parts?.roles.get(local)?.match(/ of (.+)$/)?.[1];
+    let where: Partial<InstancerSummary>;
+    if (chain.length === 1) {
+      where = textNames(n.id, parts);
+    } else {
+      const join = (of: Map<number, string> | undefined) => {
+        const names = chain.map((id, i) => i ? insideGroup(of?.get(id)) : of?.get(id));
+        return names.every((name) => name !== undefined) ? names.join('.') : undefined;
+      };
+      const group = graph.groups?.find((g) => g.nodes.some((m) => m.id === local));
+      const path = join(parts?.paths);
+      where = {
+        name: join(parts?.names) ?? chain.join('.'),
+        ...(path !== undefined && { path }),
+        ...(group && { group: group.name }),
+        call: chain[0]
+      };
+    }
     return [{
       id: n.id,
       type: n.type,
-      ...textNames(n.id, parts),
+      ...where,
       ...(geometry !== undefined && { geometry }),
       ...summarizeInstances(out.slice(before))
     }];
@@ -681,7 +727,8 @@ export function instancerLine(i: InstancerSummary, unit: LengthUnit = 'm') {
     ? i.name
     : `${i.name} (${role})`;
   const on = i.paths === undefined || i.paths < 2 ? '' : ` on ${i.paths} paths`;
-  return `${label}: ${i.count} instances${on}${blockSize(i, unit)}`;
+  const inGroup = i.group === undefined ? '' : ` in ${i.group}`;
+  return `${label}${inGroup}: ${i.count} instances${on}${blockSize(i, unit)}`;
 }
 
 function dataLines(data: DataSummary, unit: LengthUnit) {

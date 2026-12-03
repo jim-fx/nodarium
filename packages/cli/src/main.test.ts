@@ -529,6 +529,74 @@ output(to_geometry(star))
     expect(ranJson.nodes.map((n: { path: string }) => n.path)).toContain('stems<<<');
   }, 60_000);
 
+  it('lists the instance nodes inside groups by the binding of the group call', async () => {
+    const text = 'nodarium 20\n\n'
+      + 'group Crown(places: path, amount: integer = 3) -> (crown: path) {\n'
+      + '  let bracts = places |> instance(geometry: leaf(shape([0,0, 50,100, 100,0])), amount: amount)\n'
+      + '  return bracts\n}\n\n'
+      + 'group Outer(places: path) -> (o: path) {\n'
+      + '  let inner = Crown(places: places, amount: 4)\n  return inner\n}\n\n'
+      + 'let stems = stem(length: 50cm, thickness: 2cm, amount: 2)\n'
+      + 'let first = stems |> Crown(amount: 3)\n'
+      + 'let second = stems |> Crown(amount: 5)\n'
+      + 'let nested = stems |> Outer()\n'
+      + 'let direct = stems |> instance(geometry: leaf(shape([0,0, 50,100, 100,0])), amount: 2)\n'
+      + 'output(to_geometry(join(first, second, nested, direct)))\n';
+    const file = join(dir, 'in-groups.nds');
+    await writeFile(file, text);
+    type Entry = {
+      id: number;
+      name?: string;
+      path?: string;
+      group?: string;
+      call?: number;
+      count: number;
+      across?: unknown;
+    };
+    const json = JSON.parse((await run('run', file, '--json')).out);
+    const byName = new Map<string, Entry>(json.instancers.map((i: Entry) => [i.name!, i]));
+    expect([...byName.keys()].sort()).toEqual([
+      'direct',
+      'first.bracts',
+      'nested.inner.bracts',
+      'second.bracts'
+    ]);
+    expect(byName.get('direct')).toMatchObject({ path: 'direct', count: 4 });
+    expect(byName.get('direct')!.group).toBeUndefined();
+    expect(byName.get('direct')!.call).toBeUndefined();
+    expect(byName.get('first.bracts')).toMatchObject({
+      path: 'first.bracts',
+      group: 'Crown',
+      geometry: 'leaf',
+      count: 6,
+      paths: 2
+    });
+    expect(byName.get('second.bracts')).toMatchObject({ group: 'Crown', count: 10 });
+    expect(byName.get('second.bracts')!.call).not.toBe(byName.get('first.bracts')!.call);
+    expect(byName.get('nested.inner.bracts')).toMatchObject({ group: 'Crown', count: 8 });
+    expect(byName.get('first.bracts')!.across).toBeDefined();
+
+    const ran = await run('run', file);
+    expect(ran.out).toMatch(/^ {2}direct \(instance of leaf\): 4 instances/m);
+    expect(ran.out).toMatch(/^ {2}first\.bracts \(instance of leaf\) in Crown: 6 instances/m);
+    expect(ran.out).toMatch(
+      /^ {2}nested\.inner\.bracts \(instance of leaf\) in Crown: 8 instances/m
+    );
+
+    const compiled = (await run('compile', file)).out;
+    const graphFile = join(dir, 'in-groups.json');
+    await writeFile(graphFile, compiled);
+    const bare = JSON.parse((await run('run', graphFile, '--json')).out);
+    const inGroups = bare.instancers.filter((i: Entry) => i.call !== undefined);
+    expect(inGroups).toHaveLength(3);
+    for (const i of inGroups) expect(i.name).toMatch(/^\d+(\.\d+)+$/);
+    expect(inGroups.map((i: Entry) => i.count).sort((a: number, b: number) => a - b)).toEqual([
+      6,
+      8,
+      10
+    ]);
+  }, 60_000);
+
   it('names the steps of a pipe by what they place, in the unit of the meta', async () => {
     const plant = join(dir, 'parts.nds');
     await writeFile(
