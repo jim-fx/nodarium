@@ -1,7 +1,7 @@
 import type { NodeDefinition, SerializedEdge, SerializedNode } from '@nodarium/runtime';
 import { describe, expect, it } from 'vitest';
-import { frameBox } from './frames';
-import { layoutGraph, NODE_WIDTH } from './layoutGraph';
+import { FRAME_MARGIN, frameBox } from './frames';
+import { COLUMN_GAP, layoutGraph, NODE_WIDTH } from './layoutGraph';
 import { boxesOverlap } from './nodeBox';
 import { getInputSocketOffset, getNodeHeight, getOutputSocketOffset } from './nodeHelpers';
 
@@ -277,6 +277,23 @@ describe('layoutGraph', () => {
         expect(boxesOverlap(a, box) || boxesOverlap(b, box)).toBe(false);
       }
       expect(positions.get(1)).toEqual([400, 0]);
+    });
+
+    it('gives a frame only the columns its own edges need', () => {
+      const positions = layoutGraph(nodes, edges, (n) => definitions[n.type], frames);
+      const columns = 3;
+      for (const box of frameBoxes(positions, frames)) {
+        expect(box.maxX - box.minX).toBeLessThanOrEqual(
+          columns * NODE_WIDTH + (columns - 1) * COLUMN_GAP + 2 * FRAME_MARGIN
+        );
+      }
+    });
+
+    it('keeps every edge running to the right where the frames allow it', () => {
+      const positions = layoutGraph(nodes, edges, (n) => definitions[n.type], frames);
+      for (const [from, , to] of edges) {
+        expect(positions.get(from)![0] + NODE_WIDTH).toBeLessThanOrEqual(positions.get(to)![0]);
+      }
     });
   });
 });
