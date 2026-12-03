@@ -57,6 +57,11 @@
   let lastRequest: number | undefined;
   let animating = false;
 
+  /** Tells a test or a tool that the camera still glides, a pick now would hit what is not there later */
+  function setMoving(on: boolean) {
+    controls?.domElement?.toggleAttribute('data-camera-moving', on);
+  }
+
   const task = useTask((delta) => {
     if (!controls || !camera || !framing) return;
 
@@ -85,6 +90,7 @@
 
     if (targetDone && distanceDone) {
       animating = false;
+      setMoving(false);
       task.stop();
     }
   });
@@ -94,6 +100,7 @@
   function stopAnimation() {
     if (!animating) return;
     animating = false;
+    setMoving(false);
     task.stop();
   }
 
@@ -117,6 +124,7 @@
     lastRadius = f.radius;
     if (!animating) {
       animating = true;
+      setMoving(true);
       task.start();
     }
   }

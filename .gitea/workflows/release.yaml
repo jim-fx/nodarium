@@ -55,6 +55,15 @@ jobs:
       - name: 🧪 E2E Tests
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" pnpm test:e2e
 
+      # the page and the error context of a test that failed
+      - name: 📎 Keep E2E Results
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: e2e-test-results
+          path: app/test-results
+          if-no-files-found: ignore
+
       - name: 🚀 Create Release Commit
         if: gitea.ref_type == 'tag'
         run: ./.gitea/scripts/create-release.sh

@@ -56,6 +56,12 @@ test.beforeAll(async ({ browser }) => {
   await page.evaluate(() => window.nodarium!.ready);
 });
 
+// the page is not the one of the fixture, so it has no screenshot of its own on a failure
+test.afterEach(async (_fixtures, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  await testInfo.attach('page', { body: await page.screenshot(), contentType: 'image/png' });
+});
+
 test.afterAll(() => page.close());
 
 test('a part of a plant leads to its node: hover, click and the local view', async () => {
@@ -117,7 +123,9 @@ test('a tissue of a mushroom leads to the group node that made it', async () => 
   expect(result.ok).toBe(true);
   await page.evaluate(() => window.nodarium!.idle());
 
-  // the camera glides to the new mushroom, a click while it moves hits another tissue
+  // the camera glides to the new mushroom, a click while it moves hits another tissue. The frames
+  // of a slow runner are further apart than any wait, two equal hovers do not tell it is still.
+  await expect(page.locator('[data-planty="viewer"] [data-camera-moving]')).toHaveCount(0);
   let id: string | null = null;
   await expect(async () => {
     await hoverMiddle();
