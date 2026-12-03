@@ -70,7 +70,7 @@
 
 <div class="node-wrapper absolute bottom-8 left-8">
   {#if nodeInstance}
-    <NodePreview inView position="relative" z={5} bind:node={nodeInstance} />
+    <NodePreview inView position="relative" z={5} node={nodeInstance} />
   {/if}
 </div>
 

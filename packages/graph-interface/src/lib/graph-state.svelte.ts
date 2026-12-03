@@ -176,6 +176,17 @@ export class GraphState {
     this._positionFlushPending = false;
   }
 
+  /** Components get the node as a prop, which they must not write to, so the element and mesh of a node are set here */
+  setNodeRef(node: NodeInstance, ref: HTMLElement) {
+    node.state.ref = ref;
+    this.updateNodePosition(node);
+  }
+
+  setNodeMesh(node: NodeInstance, mesh: unknown) {
+    node.state.mesh = mesh;
+    this.updateNodePosition(node);
+  }
+
   updateNodePosition(node: NodeInstance) {
     if (
       node.state.x === node.position[0]

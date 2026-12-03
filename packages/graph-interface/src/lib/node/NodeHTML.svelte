@@ -25,7 +25,7 @@
   };
 
   let {
-    node = $bindable(),
+    node,
     position = 'absolute',
     isActive = false,
     isSelected = false,
@@ -64,8 +64,7 @@
 
   $effect(() => {
     if ('state' in node && !node.state.ref) {
-      node.state.ref = ref;
-      graphState?.updateNodePosition(node);
+      graphState?.setNodeRef(node, ref);
     }
   });
 </script>
@@ -99,7 +98,7 @@
 
   {#each parameters as [key, value], i (key)}
     <NodeParameter
-      bind:node
+      {node}
       id={key}
       input={value}
       isLast={i == parameters.length - 1}

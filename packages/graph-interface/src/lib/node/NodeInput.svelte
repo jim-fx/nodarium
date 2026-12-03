@@ -13,7 +13,7 @@
   };
 
   const {
-    node = $bindable(),
+    node,
     input,
     id,
     elementId = `input-${Math.random().toString(36).substring(7)}`,
@@ -47,8 +47,12 @@
     const changed = $state.snapshot(value);
     untrack(() => {
       if (isSame(changed, nodeValue())) return;
-      node.props = { ...node.props, [id]: changed } as NodeInstance['props'];
-      graph?.commit({ coalesce: true });
+      if (graph) {
+        graph.setInputValue(node, id, changed);
+        graph.commit({ coalesce: true });
+      } else {
+        node.props = { ...node.props, [id]: changed } as NodeInstance['props'];
+      }
     });
   });
 </script>

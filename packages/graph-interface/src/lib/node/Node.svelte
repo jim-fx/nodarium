@@ -19,7 +19,7 @@
     node: NodeInstance;
     inView: boolean;
   };
-  let { node = $bindable(), inView }: Props = $props();
+  let { node, inView }: Props = $props();
 
   const nodeType = $derived(node ? graph.getNodeType(node) : undefined);
 
@@ -72,8 +72,7 @@
 
   $effect(() => {
     if (meshRef && !node.state?.mesh) {
-      node.state.mesh = meshRef;
-      graphState.updateNodePosition(node);
+      graphState.setNodeMesh(node, meshRef);
     }
   });
 </script>
@@ -121,4 +120,4 @@
   />
 </T.Mesh>
 
-<NodeHtml bind:node {inView} {isActive} {isSelected} {isHighlighted} {hasError} z={zoom} />
+<NodeHtml {node} {inView} {isActive} {isSelected} {isHighlighted} {hasError} z={zoom} />
