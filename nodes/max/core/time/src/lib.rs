@@ -4,8 +4,8 @@ use nodarium_utils::{concat_args, encode_float};
 
 nodarium_definition_file!("src/definition.json");
 
-/// The time in brackets, `[0, 2, t, 1, 1]`, as the float node sends its value. A curve node
-/// reads a bare word on its `value` as nothing connected and would shape alpha instead.
+/// The time in brackets, `[0, 2, t, 1, 1]`, as the float node sends its value. Curve and wave
+/// read a bare 0 on their `value` as nothing connected and would shape alpha at time 0.
 #[nodarium_execute]
 pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     concat_args(vec![&[encode_float(read_float(args[0]).clamp(0.0, 1.0))]])
@@ -25,8 +25,8 @@ mod tests {
     #[test]
     fn sends_the_time_like_the_float_node() {
         let t = __nodarium_execute_inner(&[&[encode_float(0.25)]]);
-        // the curve node takes a single word on its value for nothing connected and shapes alpha
-        // then, so the time comes in brackets like the value of the float node
+        // curve and wave take a bare 0 on their value for nothing connected and shape alpha then,
+        // so the time comes in brackets like the value of the float node
         assert_eq!(t, nodarium_utils::concat_args(vec![&[encode_float(0.25)]]));
         assert!(t.len() > 1);
         // expressions and Myzel nodes read it as the time
