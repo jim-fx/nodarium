@@ -191,14 +191,15 @@ function probedGraph(graph: Graph, node?: RenderGraphOptions['node']) {
     throw new Error(`the graph has no node ${node.id}, it has the nodes ${ids}`);
   }
   const debugId = Math.max(0, ...graph.nodes.map((n) => n.id)) + 1;
-  return {
-    probed,
-    graph: {
-      ...graph,
-      nodes: [...graph.nodes, { id: debugId, type: DEBUG_NODE, props: {} }],
-      edges: [...graph.edges, [node.id, node.output ?? 0, debugId, 'input']]
-    } as Graph
-  };
+  const probe = {
+    ...graph,
+    nodes: [...graph.nodes, { id: debugId, type: DEBUG_NODE, props: {} }],
+    edges: [...graph.edges, [node.id, node.output ?? 0, debugId, 'input']]
+  } as Graph;
+  // the run inlines the groups, so the debug data of a group node is under the node inside the
+  // group that gives its output
+  const shown = expandGroups(probe).edges.find((e) => e[2] === debugId);
+  return { probed, graph: probe, shownId: shown?.[0] ?? node.id };
 }
 
 /** What a run gives to draw: the result, or the output of `node` with its type */
@@ -206,10 +207,11 @@ async function drawable(
   runtime: MemoryRuntimeExecutor,
   graph: Graph,
   settings: Record<string, unknown>,
-  node?: RenderGraphOptions['node']
+  node?: RenderGraphOptions['node'],
+  shownId = node?.id
 ) {
   const ran = await runtime.run(graph, settings);
-  const entry = node && ran.debugData[node.id];
+  const entry = node && shownId !== undefined ? ran.debugData[shownId] : undefined;
   if (node && !entry) throw new Error(`node ${node.id} gave no output`);
   const type = entry ? entry.type : undefined;
   // values like floats and vectors are no geometry, whatever their first word is
@@ -239,7 +241,7 @@ export async function renderGraph(
   const runtime = new MemoryRuntimeExecutor(registry);
   let built;
   try {
-    built = await drawable(runtime, probe.graph, settings, node);
+    built = await drawable(runtime, probe.graph, settings, node, probe.shownId);
   } finally {
     runtime.releaseInstances();
   }
@@ -286,7 +288,8 @@ export async function renderGraphSheet(
         runtime,
         probe.graph,
         { ...settings, ...time, seed: run.seed },
-        node
+        node,
+        probe.shownId
       );
       type = built.type;
       if (!built.drawn) throw nothingToDraw(probe.probed, node?.id, built.type);

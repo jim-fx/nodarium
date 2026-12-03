@@ -390,6 +390,54 @@ describe('nodarium', () => {
     expect((await run('run', json, '--set', '1.length=1turn')).err).toContain('wrong-unit');
   });
 
+  it('renders and probes what a group node gives', async () => {
+    const grouped = await file('grouped.json', {
+      version: CURRENT_GRAPH_VERSION,
+      nodes: [
+        { id: 1, type: '__internal/group/instance', props: { groupId: 5 } },
+        { id: 3, type: 'max/core/output' },
+        { id: 7, type: 'max/plantarium/to_geometry' }
+      ],
+      edges: [[1, 0, 7, 'input'], [7, 0, 3, 'input']],
+      groups: [{
+        id: 5,
+        nodes: [
+          { id: 10, type: '__internal/group/input' },
+          { id: 11, type: 'max/plantarium/stem', props: { length: 0.5, thickness: 0.02 } },
+          { id: 12, type: '__internal/group/output' }
+        ],
+        edges: [[11, 0, 12, 'out_0']],
+        inputs: {},
+        outputs: [{ type: 'path', label: 'Output 0' }]
+      }]
+    });
+    const rendered = await run('render', grouped, '--node', '1', '--out', dir, '--size', '64');
+    expect(rendered.err).toBe('');
+    expect(rendered.code).toBe(0);
+    const probed = JSON.parse((await run('probe', grouped, '1', '--json')).out);
+    expect(probed.outputs[0].data.paths[0]).toMatchObject({ depth: 1, count: 1 });
+  });
+
+  it('probes a group call by its binding in a text', async () => {
+    const text = join(dir, 'grouped.nds');
+    await writeFile(
+      text,
+      `group Bent(shape: path) -> (bent: path) {
+  let out = shape |> noise(strength: 0.01)
+  return out
+}
+
+let star = stem(length: 0.5, thickness: 0.02) |> Bent()
+output(to_geometry(star))
+`
+    );
+    const probed = JSON.parse((await run('probe', text, 'star', '--json')).out);
+    expect(probed.outputs[0].data.paths[0]).toMatchObject({ depth: 1, count: 1 });
+    expect((await run('render', text, '--node', 'star', '--out', dir, '--size', '64')).code).toBe(
+      0
+    );
+  });
+
   it('probes the values of a node and the paths of another', async () => {
     const graph = await file('probed.json', {
       ...handWritten,
