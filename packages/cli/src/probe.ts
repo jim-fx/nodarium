@@ -1,3 +1,4 @@
+import { groupName } from '@nodarium/lang';
 import {
   DEBUG_NODE,
   expandGroups,
@@ -659,7 +660,7 @@ export async function instancers(
       where = {
         name: join(parts?.names) ?? chain.join('.'),
         ...(path !== undefined && { path }),
-        ...(group && { group: group.name }),
+        ...(group && { group: groupName(group) }),
         call: chain[0]
       };
     }

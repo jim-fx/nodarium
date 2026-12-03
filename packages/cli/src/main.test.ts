@@ -531,15 +531,15 @@ output(to_geometry(star))
 
   it('lists the instance nodes inside groups by the binding of the group call', async () => {
     const text = 'nodarium 20\n\n'
-      + 'group Crown(places: path, amount: integer = 3) -> (crown: path) {\n'
+      + 'group BractStar(places: path, amount: integer = 3) -> (crown: path) {\n'
       + '  let bracts = places |> instance(geometry: leaf(shape([0,0, 50,100, 100,0])), amount: amount)\n'
       + '  return bracts\n}\n\n'
-      + 'group Outer(places: path) -> (o: path) {\n'
-      + '  let inner = Crown(places: places, amount: 4)\n  return inner\n}\n\n'
+      + 'group LeafRosette(places: path) -> (o: path) {\n'
+      + '  let inner = BractStar(places: places, amount: 4)\n  return inner\n}\n\n'
       + 'let stems = stem(length: 50cm, thickness: 2cm, amount: 2)\n'
-      + 'let first = stems |> Crown(amount: 3)\n'
-      + 'let second = stems |> Crown(amount: 5)\n'
-      + 'let nested = stems |> Outer()\n'
+      + 'let first = stems |> BractStar(amount: 3)\n'
+      + 'let second = stems |> BractStar(amount: 5)\n'
+      + 'let nested = stems |> LeafRosette()\n'
       + 'let direct = stems |> instance(geometry: leaf(shape([0,0, 50,100, 100,0])), amount: 2)\n'
       + 'output(to_geometry(join(first, second, nested, direct)))\n';
     const file = join(dir, 'in-groups.nds');
@@ -566,21 +566,21 @@ output(to_geometry(star))
     expect(byName.get('direct')!.call).toBeUndefined();
     expect(byName.get('first.bracts')).toMatchObject({
       path: 'first.bracts',
-      group: 'Crown',
+      group: 'BractStar',
       geometry: 'leaf',
       count: 6,
       paths: 2
     });
-    expect(byName.get('second.bracts')).toMatchObject({ group: 'Crown', count: 10 });
+    expect(byName.get('second.bracts')).toMatchObject({ group: 'BractStar', count: 10 });
     expect(byName.get('second.bracts')!.call).not.toBe(byName.get('first.bracts')!.call);
-    expect(byName.get('nested.inner.bracts')).toMatchObject({ group: 'Crown', count: 8 });
+    expect(byName.get('nested.inner.bracts')).toMatchObject({ group: 'BractStar', count: 8 });
     expect(byName.get('first.bracts')!.across).toBeDefined();
 
     const ran = await run('run', file);
     expect(ran.out).toMatch(/^ {2}direct \(instance of leaf\): 4 instances/m);
-    expect(ran.out).toMatch(/^ {2}first\.bracts \(instance of leaf\) in Crown: 6 instances/m);
+    expect(ran.out).toMatch(/^ {2}first\.bracts \(instance of leaf\) in BractStar: 6 instances/m);
     expect(ran.out).toMatch(
-      /^ {2}nested\.inner\.bracts \(instance of leaf\) in Crown: 8 instances/m
+      /^ {2}nested\.inner\.bracts \(instance of leaf\) in BractStar: 8 instances/m
     );
 
     const compiled = (await run('compile', file)).out;

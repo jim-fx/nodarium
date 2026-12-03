@@ -377,7 +377,7 @@ function printContext(
 }
 
 /** The name of a group in the text: "Birch leaf" is `BirchLeaf` */
-function groupName(group: GroupDefinition, taken: Set<string>) {
+export function groupName(group: GroupDefinition, taken: Set<string> = new Set()) {
   const words = (group.name ?? '').split(/[^A-Za-z0-9]+/).filter(Boolean);
   let base = words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('') || 'Group';
   if (!/^[A-Za-z]/.test(base)) base = `Group${base}`;
