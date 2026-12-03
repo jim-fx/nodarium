@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reducedMotion } from '#lib/helpers/reduced-motion.ts';
   import { T, useTask } from '@threlte/core';
   import { OrbitControls } from '@threlte/extras';
   import { onMount, untrack } from 'svelte';
@@ -57,11 +58,6 @@
   let lastRequest: number | undefined;
   let animating = false;
 
-  /** Tells a test or a tool that the camera still glides, a pick now would hit what is not there later */
-  function setMoving(on: boolean) {
-    controls?.domElement?.toggleAttribute('data-camera-moving', on);
-  }
-
   const task = useTask((delta) => {
     if (!controls || !camera || !framing) return;
 
@@ -90,7 +86,6 @@
 
     if (targetDone && distanceDone) {
       animating = false;
-      setMoving(false);
       task.stop();
     }
   });
@@ -100,7 +95,6 @@
   function stopAnimation() {
     if (!animating) return;
     animating = false;
-    setMoving(false);
     task.stop();
   }
 
@@ -118,13 +112,29 @@
     saveCameraState();
   }
 
+  /** The glide without the glide: the camera is at its goal at once */
+  function jumpTo(f: Framing, fit: boolean) {
+    if (!camera || !controls) return;
+    stopAnimation();
+    const offset = camera.position.clone().sub(controls.target);
+    if (fit && offset.lengthSq() > 0) offset.setLength(f.distance);
+    controls.target.set(...f.center);
+    camera.position.copy(controls.target).add(offset);
+    lastRadius = f.radius;
+    controls.update();
+    saveCameraState();
+  }
+
   function animateTo(f: Framing, fit: boolean) {
+    if (reducedMotion.current) {
+      jumpTo(f, fit);
+      return;
+    }
     goalTarget.set(...f.center);
     goalDistance = fit ? f.distance : undefined;
     lastRadius = f.radius;
     if (!animating) {
       animating = true;
-      setMoving(true);
       task.start();
     }
   }

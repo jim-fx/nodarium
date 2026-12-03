@@ -124,11 +124,7 @@ test('a tissue of a mushroom leads to the group node that made it', async () => 
   expect(result.ok).toBe(true);
   await page.evaluate(() => window.nodarium!.idle());
 
-  // the camera glides to the new mushroom, a click while it moves hits another tissue. The frames
-  // of a slow runner are further apart than any wait, two equal hovers do not tell it is still.
-  await expect(page.locator('[data-planty="viewer"] [data-camera-moving]')).toHaveCount(0, {
-    timeout: 30_000
-  });
+  // a click on the new mushroom hits a tissue of it only once the camera is there
   let id: string | null = null;
   await expect(async () => {
     await hoverMiddle();

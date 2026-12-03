@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { reducedMotion } from '#lib/helpers/reduced-motion.ts';
   import type { NodeDefinition } from '@nodarium/types';
-  import { MediaQuery } from 'svelte/reactivity';
   import {
     PANEL,
     sketchFor,
@@ -15,7 +15,6 @@
   const { width: W, height: H } = PANEL;
 
   const sketch = $derived(sketchFor(node.id));
-  const reducedMotion = new MediaQuery('prefers-reduced-motion: reduce');
 
   let ms = $state(0);
 

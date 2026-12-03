@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reducedMotion } from '#lib/helpers/reduced-motion.ts';
   import { T, useTask, useThrelte } from '@threlte/core';
   import { onMount } from 'svelte';
   import { type PerspectiveCamera, Vector3 } from 'three';
@@ -103,7 +104,7 @@
   useTask((delta) => {
     if (!camera) return;
     updateDesired();
-    const t = 1 - Math.exp(-delta * DAMPING);
+    const t = reducedMotion.current ? 1 : 1 - Math.exp(-delta * DAMPING);
     target.lerp(desiredTarget, t);
     camera.position.lerp(desiredPosition, t);
     camera.lookAt(target);
