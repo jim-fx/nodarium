@@ -19,7 +19,7 @@
   const graphId = graph?.id;
   const elementId = `input-${Math.random().toString(36).substring(7)}`;
 
-  let { node = $bindable(), input, id, isLast }: Props = $props();
+  let { node, input, id, isLast }: Props = $props();
 
   let nodeType = $derived(graph.getNodeType(node)!);
 
@@ -169,7 +169,7 @@
         {@render labelRow()}
       {/if}
       {#if inputType?.external !== true}
-        <NodeInputEl {graph} {elementId} bind:node {input} {id} />
+        <NodeInputEl {graph} {elementId} {node} {input} {id} />
       {/if}
     </div>
 

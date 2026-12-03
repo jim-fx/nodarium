@@ -26,6 +26,6 @@
   setGraphState(state);
 </script>
 
-{#each manager.nodeArray as node, index (node)}
-  <NodeHTML bind:node={manager.nodeArray[index]} />
+{#each manager.nodeArray as node (node)}
+  <NodeHTML {node} />
 {/each}

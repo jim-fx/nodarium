@@ -791,6 +791,11 @@ export class GraphManager extends EventEmitter<{
 
   // Shows or hides one of the hidden inputs of a node on the node itself.
   // Edges into an input that gets hidden again are removed.
+  /** Sets the value of an input of a node, without recording history */
+  setInputValue(node: NodeInstance, key: string, value: unknown) {
+    node.props = { ...node.props, [key]: value } as NodeInstance['props'];
+  }
+
   setInputExposed(node: NodeInstance, key: string, exposed: boolean) {
     const current = node.exposed ?? [];
     if (current.includes(key) === exposed) return;

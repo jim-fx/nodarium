@@ -52,7 +52,7 @@
     ondragstart={handleDragStart}
   >
     {#if nodeData}
-      <NodePreview bind:node={nodeData} inView={true} position="relative" z={5} />
+      <NodePreview node={nodeData} inView={true} position="relative" z={5} />
     {/if}
   </div>
 </div>

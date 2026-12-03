@@ -196,9 +196,9 @@
           {#each graph.frames as frame (frame.id)}
             <FrameEl {frame} />
           {/each}
-          {#each graph.nodeArray as node, index (node)}
+          {#each graph.nodeArray as node (node)}
             <NodeEl
-              bind:node={graph.nodeArray[index]}
+              {node}
               inView={node ? graphState.isNodeInView(node) : false}
             />
           {/each}
