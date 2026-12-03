@@ -62,7 +62,9 @@ async function resolveTargets(names: string[]) {
   return files;
 }
 
-type Level = { nodes: SerializedNode[]; edges: SerializedEdge[] } & Partial<GroupDefinition>;
+type Level = { nodes: SerializedNode[]; edges: SerializedEdge[] } & {
+  frames?: { nodes: number[] }[];
+} & Partial<GroupDefinition>;
 
 // the root graph and every group in it, wherever they sit in the file
 function findLevels(value: unknown, levels: Level[] = []): Level[] {
@@ -148,7 +150,12 @@ for (const file of await resolveTargets(targets)) {
   }
 
   for (const level of levels) {
-    const positions = layoutGraph(level.nodes, level.edges, (n) => definition(n, level, groups));
+    const positions = layoutGraph(
+      level.nodes,
+      level.edges,
+      (n) => definition(n, level, groups),
+      level.frames?.map((f) => f.nodes)
+    );
     for (const node of level.nodes) {
       const [x, y] = positions.get(node.id)!;
       node.position = [round(x), round(y)];
