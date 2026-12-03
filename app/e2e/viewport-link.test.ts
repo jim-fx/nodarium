@@ -57,7 +57,8 @@ test.beforeAll(async ({ browser }) => {
 });
 
 // the page is not the one of the fixture, so it has no screenshot of its own on a failure
-test.afterEach(async (_fixtures, testInfo) => {
+// eslint-disable-next-line no-empty-pattern -- playwright reads the fixtures from the pattern
+test.afterEach(async ({}, testInfo) => {
   if (testInfo.status === testInfo.expectedStatus) return;
   await testInfo.attach('page', { body: await page.screenshot(), contentType: 'image/png' });
 });
