@@ -597,6 +597,47 @@ output(to_geometry(star))
     ]);
   }, 60_000);
 
+  it(
+    'names chained instance nodes inside groups by binding, without labels or arrows',
+    async () => {
+      const leaf = 'leaf(shape([0,0, 50,100, 100,0]))';
+      const text = 'nodarium 20\n\n'
+        + 'group Crown(places: path, amount: integer = 3) -> (rings: path) {\n'
+        + `  let rings = places |> instance(geometry: ${leaf}, amount: amount)\n`
+        + `    |> instance(geometry: ${leaf}, amount: 2, lowest_instance: 0, highest_instance: 0)\n`
+        + '  return rings\n}\n\n'
+        + 'group Single(places: path) -> (tips: path) {\n'
+        + `  let tips = places |> instance(geometry: ${leaf}, amount: 2)\n`
+        + '  return tips\n}\n\n'
+        + 'frame "Stars" violet {\n'
+        + '  let star = stem(length: 50cm, thickness: 2cm, amount: 2) |> Crown(amount: 4)\n'
+        + '}\n'
+        + 'let one = stem(length: 50cm, thickness: 2cm, amount: 2) |> Single()\n'
+        + 'let flat = stem(length: 50cm, thickness: 2cm, amount: 2)\n'
+        + `  |> instance(geometry: ${leaf}, amount: 2)\n`
+        + `  |> instance(geometry: ${leaf}, amount: 3, lowest_instance: 0, highest_instance: 0)\n`
+        + 'output(to_geometry(join(star, one, flat)))\n';
+      const file = join(dir, 'chained-in-groups.nds');
+      await writeFile(file, text);
+      const json = JSON.parse((await run('run', file, '--json')).out);
+      const entries = json.instancers.map(
+        (i: { name: string; path: string; group?: string }) => [i.name, i.path, i.group]
+      );
+      expect(entries).toHaveLength(5);
+      expect(entries).toEqual(
+        expect.arrayContaining([
+          ['star.rings#1', 'star.rings#1', 'Crown'],
+          ['star.rings', 'star.rings', 'Crown'],
+          ['one.tips', 'one.tips', 'Single'],
+          ['flat: instance of leaf', 'flat<', undefined],
+          ['flat', 'flat', undefined]
+        ])
+      );
+      expect(new Set(entries.map((e: string[]) => e[0])).size).toBe(entries.length);
+    },
+    60_000
+  );
+
   it('names the steps of a pipe by what they place, in the unit of the meta', async () => {
     const plant = join(dir, 'parts.nds');
     await writeFile(
