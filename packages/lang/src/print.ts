@@ -30,6 +30,14 @@ export type PrintOptions = {
    * came from; its binding keeps that name while no other binding has it
    */
   names?: (id: number, group?: number) => string | undefined;
+  /**
+   * Binds every node `names` gives a name, also one read once, in place where it is read or
+   * cut out of its pipe, which the printer would write without a `let`. It does nothing
+   * without `names`. A name that is no identifier is ignored; one another binding or a node has
+   * gives the node a name of its own. Never bound: the nodes the text writes as a word (`time`,
+   * `alpha`, `path_info`), the output, `debug` and the input of a group.
+   */
+  keepBindings?: boolean;
 };
 
 /** Thrown for a graph the text can't hold yet */
@@ -274,6 +282,7 @@ type Context = {
   /** names no binding gets */
   reserved: Set<string>;
   names: PrintOptions['names'];
+  keepBindings: boolean;
 };
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -288,7 +297,7 @@ export function printGraph(
   options: PrintOptions = {}
 ): string {
   const migrated = migrateGraph(graph);
-  const context = printContext(migrated, withDebugNode(definitions), options.names);
+  const context = printContext(migrated, withDebugNode(definitions), options);
   const root = new Printer(migrated, context);
   const program: Program = {
     version: { value: CURRENT_GRAPH_VERSION, span: SPAN },
@@ -312,7 +321,8 @@ export function valueExpr(value: unknown, input: NodeInput, lengthUnit: Unit = '
     groups: new Map(),
     lengthUnit: LENGTH_UNITS[lengthUnit] ?? LENGTH_UNITS.cm,
     reserved: new Set(),
-    names: undefined
+    names: undefined,
+    keepBindings: false
   };
   return new Printer({ nodes: [], edges: [] }, context).literal(value, input, inputDim(input));
 }
@@ -320,7 +330,7 @@ export function valueExpr(value: unknown, input: NodeInput, lengthUnit: Unit = '
 function printContext(
   graph: Graph,
   definitions: Map<string, NodeDefinition>,
-  names?: PrintOptions['names']
+  options: PrintOptions
 ): Context {
   const definitionList = [...definitions.values()];
   const reserved = new Set([
@@ -372,7 +382,8 @@ function printContext(
     groups,
     lengthUnit: LENGTH_UNITS[graph.meta?.unit ?? 'cm'] ?? LENGTH_UNITS.cm,
     reserved,
-    names
+    names: options.names,
+    keepBindings: !!options.keepBindings
   };
 }
 
@@ -555,6 +566,12 @@ class Printer {
     return uses.length === 1 && this.frameKey(uses[0].node) === this.frameKey(node);
   }
 
+  private keepsName(node: SerializedNode) {
+    if (!this.context.keepBindings) return false;
+    const kept = this.context.names?.(node.id, this.group?.group.id);
+    return !!kept && IDENTIFIER.test(kept);
+  }
+
   /**
    * Whether a node gets a `let`: more than one reader, a reader in another frame, or a chain of
    * pipes that would stand inside the arguments of another node
@@ -567,7 +584,7 @@ class Printer {
     ) {
       return false;
     }
-    if (!this.inline(node)) return true;
+    if (!this.inline(node) || this.keepsName(node)) return true;
     if (VALUE_NODES.has(node.type)) return false;
     const { node: reader, key } = uses[0];
     const link = this.linked(reader, key)!;
