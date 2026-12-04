@@ -608,8 +608,10 @@ function groupChain(id: number, sources: Map<number, { instance: number; node: n
  * Runs a graph and gives for every instance and instance_from_points node of it, those inside
  * groups too, how many instances it placed, how long and wide they are in m and how far those on
  * one path span. A node inside a group is named by the binding of the group call and its own
- * binding in the group, `star.bracts`, so two calls of one group stay apart; without a text by
- * the ids of the group node and of the node in the group, `87.12`. Its output brings the
+ * binding in the group, `star.bracts`, so two calls of one group stay apart; of several instance
+ * nodes with one name, a chain or two group calls in one pipe, the last has that name and the
+ * earlier ones `star.bracts#1`, counted from the start of the pipe; without a text by the ids of
+ * the group node and of the node in the group, `87.12`. Its output brings the
  * instances of the nodes before it along, only the blocks after those are its own. `parts`, the
  * names of a text, name every node.
  */
@@ -639,27 +641,59 @@ export async function instancers(
       ? [...itemsOf(data)].filter((item) => item[0] === RESULT_TAGS.instances)
       : undefined;
   };
+  const chains = new Map(nodes.map((n) => [n.id, groupChain(n.id, sources)]));
+  // a node of a chain by the binding it sits in and where in it: the `<` of its pipe step, then
+  // how deep it sits in the arguments of that step, as both feed it before the step itself
+  const place = (id: number, i: number) => {
+    const path = i ? insideGroup(parts?.paths.get(id)) : parts?.paths.get(id);
+    if (path === undefined) return undefined;
+    const base = path.match(/^[^.<]*/)![0];
+    return { base, order: [path.slice(base.length).match(/^<*/)![0].length, path.length] };
+  };
+  const named = new Map<number, { name: string; order: number[] }>();
+  for (const n of nodes) {
+    const chain = chains.get(n.id)!;
+    if (chain.length === 1) continue;
+    const places = chain.map(place);
+    if (places.some((p) => p === undefined)) continue;
+    named.set(n.id, {
+      name: places.map((p) => p!.base).join('.'),
+      order: places.flatMap((p) => p!.order)
+    });
+  }
+  // of the instance nodes with one name, from the first of its pipes to the last, only the last
+  // keeps it plain
+  const numbered = new Map<number, string>();
+  const byName = new Map<string, [number, { order: number[] }][]>();
+  for (const [id, entry] of named) {
+    byName.set(entry.name, [...(byName.get(entry.name) ?? []), [id, entry]]);
+  }
+  for (const [name, same] of byName) {
+    same.sort(([, a], [, b]) => {
+      const at = a.order.findIndex((v, i) => v !== b.order[i]);
+      return at < 0 ? 0 : b.order[at] - a.order[at];
+    });
+    for (const [i, [id]] of same.entries()) {
+      numbered.set(id, i < same.length - 1 ? `${name}#${i + 1}` : name);
+    }
+  }
   return nodes.flatMap((n) => {
     const out = instancesOf(n.id, 0);
     if (!out) return [];
     const into = intoOf(n.id);
     const before = into ? instancesOf(into[0], into[1])?.length ?? 0 : 0;
-    const chain = groupChain(n.id, sources);
+    const chain = chains.get(n.id)!;
     const local = chain[chain.length - 1];
     const geometry = parts?.roles.get(local)?.match(/ of (.+)$/)?.[1];
     let where: Partial<InstancerSummary>;
     if (chain.length === 1) {
       where = textNames(n.id, parts);
     } else {
-      const join = (of: Map<number, string> | undefined) => {
-        const names = chain.map((id, i) => i ? insideGroup(of?.get(id)) : of?.get(id));
-        return names.every((name) => name !== undefined) ? names.join('.') : undefined;
-      };
+      const name = numbered.get(n.id);
       const group = graph.groups?.find((g) => g.nodes.some((m) => m.id === local));
-      const path = join(parts?.paths);
       where = {
-        name: join(parts?.names) ?? chain.join('.'),
-        ...(path !== undefined && { path }),
+        name: name ?? chain.join('.'),
+        ...(name !== undefined && { path: name }),
         ...(group && { group: groupName(group) }),
         call: chain[0]
       };
