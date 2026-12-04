@@ -609,8 +609,9 @@ function groupChain(id: number, sources: Map<number, { instance: number; node: n
  * groups too, how many instances it placed, how long and wide they are in m and how far those on
  * one path span. A node inside a group is named by the binding of the group call and its own
  * binding in the group, `star.bracts`, so two calls of one group stay apart; of several instance
- * nodes in one binding the last has that name and the earlier ones `star.bracts#1`, counted from
- * the start of the pipe; without a text by the ids of the group node and of the node in the group, `87.12`. Its output brings the
+ * nodes with one name, a chain or two group calls in one pipe, the last has that name and the
+ * earlier ones `star.bracts#1`, counted from the start of the pipe; without a text by the ids of
+ * the group node and of the node in the group, `87.12`. Its output brings the
  * instances of the nodes before it along, only the blocks after those are its own. `parts`, the
  * names of a text, name every node.
  */
@@ -641,18 +642,41 @@ export async function instancers(
       : undefined;
   };
   const chains = new Map(nodes.map((n) => [n.id, groupChain(n.id, sources)]));
-  const binding = (id: number, of: Map<number, string> | undefined) =>
-    of?.get(id)?.replace(/<+$/, '');
-  const inner = (id: number) => insideGroup(binding(id, parts?.paths));
-  // the instance nodes of one binding in one group call, from the first of its pipe to the last
-  const steps = new Map<string, number[]>();
+  // a node of a chain by the binding it sits in and where in it: the `<` of its pipe step, then
+  // how deep it sits in the arguments of that step, as both feed it before the step itself
+  const place = (id: number, i: number) => {
+    const path = i ? insideGroup(parts?.paths.get(id)) : parts?.paths.get(id);
+    if (path === undefined) return undefined;
+    const base = path.match(/^[^.<]*/)![0];
+    return { base, order: [path.slice(base.length).match(/^<*/)![0].length, path.length] };
+  };
+  const named = new Map<number, { name: string; order: number[] }>();
   for (const n of nodes) {
     const chain = chains.get(n.id)!;
     if (chain.length === 1) continue;
-    const key = `${chain.slice(0, -1).join('.')}|${inner(chain[chain.length - 1])}`;
-    steps.set(key, [...(steps.get(key) ?? []), n.id]);
+    const places = chain.map(place);
+    if (places.some((p) => p === undefined)) continue;
+    named.set(n.id, {
+      name: places.map((p) => p!.base).join('.'),
+      order: places.flatMap((p) => p!.order)
+    });
   }
-  const arrows = (id: number) => parts?.paths.get(id)?.match(/<*$/)![0].length ?? 0;
+  // of the instance nodes with one name, from the first of its pipes to the last, only the last
+  // keeps it plain
+  const numbered = new Map<number, string>();
+  const byName = new Map<string, [number, { order: number[] }][]>();
+  for (const [id, entry] of named) {
+    byName.set(entry.name, [...(byName.get(entry.name) ?? []), [id, entry]]);
+  }
+  for (const [name, same] of byName) {
+    same.sort(([, a], [, b]) => {
+      const at = a.order.findIndex((v, i) => v !== b.order[i]);
+      return at < 0 ? 0 : b.order[at] - a.order[at];
+    });
+    for (const [i, [id]] of same.entries()) {
+      numbered.set(id, i < same.length - 1 ? `${name}#${i + 1}` : name);
+    }
+  }
   return nodes.flatMap((n) => {
     const out = instancesOf(n.id, 0);
     if (!out) return [];
@@ -665,16 +689,7 @@ export async function instancers(
     if (chain.length === 1) {
       where = textNames(n.id, parts);
     } else {
-      const names = [binding(chain[0], parts?.paths), ...chain.slice(1).map(inner)];
-      let name = names.every((part) => part !== undefined) ? names.join('.') : undefined;
-      if (name !== undefined) {
-        const same = steps.get(`${chain.slice(0, -1).join('.')}|${inner(local)}`)!;
-        const order = same.map((id) => chains.get(id)![chain.length - 1]).sort(
-          (a, b) => arrows(b) - arrows(a)
-        );
-        const at = order.indexOf(local);
-        if (at < order.length - 1) name += `#${at + 1}`;
-      }
+      const name = numbered.get(n.id);
       const group = graph.groups?.find((g) => g.nodes.some((m) => m.id === local));
       where = {
         name: name ?? chain.join('.'),

@@ -598,7 +598,7 @@ output(to_geometry(star))
   }, 60_000);
 
   it(
-    'names chained instance nodes inside groups by binding, without labels or arrows',
+    'names chained instance nodes inside groups by binding, numbered across group calls of one pipe',
     async () => {
       const leaf = 'leaf(shape([0,0, 50,100, 100,0]))';
       const text = 'nodarium 20\n\n'
@@ -609,26 +609,37 @@ output(to_geometry(star))
         + 'group Single(places: path) -> (tips: path) {\n'
         + `  let tips = places |> instance(geometry: ${leaf}, amount: 2)\n`
         + '  return tips\n}\n\n'
+        + 'group Wrapped(places: path) -> (cups: path) {\n'
+        + '  let cups = places |> instance(\n'
+        + `    geometry: stem(length: 5cm, thickness: 1cm, amount: 1) |> instance(geometry: ${leaf}, amount: 2),\n`
+        + '    amount: 2\n  )\n'
+        + '  return cups\n}\n\n'
         + 'frame "Stars" violet {\n'
         + '  let star = stem(length: 50cm, thickness: 2cm, amount: 2) |> Crown(amount: 4)\n'
         + '}\n'
         + 'let one = stem(length: 50cm, thickness: 2cm, amount: 2) |> Single()\n'
+        + 'let twice = stem(length: 50cm, thickness: 2cm, amount: 2) |> Single() |> Single()\n'
+        + 'let wrapped = stem(length: 50cm, thickness: 2cm, amount: 2) |> Wrapped()\n'
         + 'let flat = stem(length: 50cm, thickness: 2cm, amount: 2)\n'
         + `  |> instance(geometry: ${leaf}, amount: 2)\n`
         + `  |> instance(geometry: ${leaf}, amount: 3, lowest_instance: 0, highest_instance: 0)\n`
-        + 'output(to_geometry(join(star, one, flat)))\n';
+        + 'output(to_geometry(join(join(star, one, twice), join(wrapped, flat))))\n';
       const file = join(dir, 'chained-in-groups.nds');
       await writeFile(file, text);
       const json = JSON.parse((await run('run', file, '--json')).out);
       const entries = json.instancers.map(
         (i: { name: string; path: string; group?: string }) => [i.name, i.path, i.group]
       );
-      expect(entries).toHaveLength(5);
+      expect(entries).toHaveLength(9);
       expect(entries).toEqual(
         expect.arrayContaining([
           ['star.rings#1', 'star.rings#1', 'Crown'],
           ['star.rings', 'star.rings', 'Crown'],
           ['one.tips', 'one.tips', 'Single'],
+          ['twice.tips#1', 'twice.tips#1', 'Single'],
+          ['twice.tips', 'twice.tips', 'Single'],
+          ['wrapped.cups#1', 'wrapped.cups#1', 'Wrapped'],
+          ['wrapped.cups', 'wrapped.cups', 'Wrapped'],
           ['flat: instance of leaf', 'flat<', undefined],
           ['flat', 'flat', undefined]
         ])
