@@ -4,7 +4,7 @@ use nodarium_macros::nodarium_execute;
 use nodarium_utils::{
     concat_args,
     geometry::{wrap_path_mut, DeepestPaths},
-    split_args, Ctx,
+    split_args, Ctx, FloatExpr,
 };
 use noise::{HybridMulti, MultiFractal, NoiseFn, OpenSimplex};
 
@@ -28,6 +28,8 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         directional_args.len()
     );
 
+    let (scale_expr, strength_expr) = (FloatExpr::new(args[1]), FloatExpr::new(args[2]));
+    let directional = [0, 1, 2].map(|i| FloatExpr::new(directional_args[i]));
     let octaves = ctx.int(args[5]);
 
     let noise_x: HybridMulti<OpenSimplex> =
@@ -66,15 +68,15 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
                 .map(|i| i as f32 / (path.length - 1).max(1) as f32 * share)
                 .collect();
             let scale: Vec<f64> = ctx
-                .float_along(args[1], alphas.iter().copied())
+                .expr_along(&scale_expr, alphas.iter().copied())
                 .iter()
                 .map(|v| (v * 0.1) as f64)
                 .collect();
-            let strength = ctx.float_along(args[2], alphas.iter().copied());
+            let strength = ctx.expr_along(&strength_expr, alphas.iter().copied());
             let directional_strength: Vec<[f32; 3]> = {
-                let x = ctx.float_along(directional_args[0], alphas.iter().copied());
-                let y = ctx.float_along(directional_args[1], alphas.iter().copied());
-                let z = ctx.float_along(directional_args[2], alphas.iter().copied());
+                let x = ctx.expr_along(&directional[0], alphas.iter().copied());
+                let y = ctx.expr_along(&directional[1], alphas.iter().copied());
+                let z = ctx.expr_along(&directional[2], alphas.iter().copied());
                 (0..path.length).map(|i| [x[i], y[i], z[i]]).collect()
             };
 
