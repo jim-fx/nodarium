@@ -1,6 +1,5 @@
-import type { NodeInput, SerializedNode } from '@nodarium/types';
+import type { NodeInput } from '@nodarium/types';
 import { encodeFloat } from '@nodarium/utils';
-import type { PlannedInput, PlanSource } from './plan';
 
 /**
  * The id a node writes into the paths it makes, so every path knows which node made it.
@@ -59,53 +58,4 @@ export function getValue(input: NodeInput, value?: unknown) {
   }
 
   throw new Error(`Unknown input type ${input.type}`);
-}
-
-export type InputContext = {
-  seed: number;
-  settings: Record<string, unknown>;
-  /** the parts of the cache key of the node, every input adds one */
-  keyParts: (string | number | undefined)[];
-  /** inputs that fell back to an empty value, nodes may panic on these */
-  missingInputs: string[];
-};
-
-/**
- * The value of an input comes from the first source it has of: a connected node, the seed, the
- * id of the node, a setting, the props of the node, the default of the input.
- */
-export function resolveInput(
-  node: { id: number; props?: SerializedNode['props'] },
-  key: string,
-  input: NodeInput,
-  connection: { node: PlanSource; output: number } | undefined,
-  ctx: InputContext
-): PlannedInput {
-  if (connection && !input.setting && input.type !== 'seed' && input.type !== 'creator') {
-    const sourceKey = connection.node.cacheKey;
-    ctx.keyParts.push(connection.output === 0 ? sourceKey : `${sourceKey}:${connection.output}`);
-    return connection;
-  }
-
-  const value = unconnectedValue(node, key, input, ctx);
-  if (typeof value === 'number') {
-    ctx.keyParts.push('n' + value);
-    return Int32Array.of(value);
-  }
-  ctx.keyParts.push('a' + value.join(','));
-  return value instanceof Int32Array ? value : Int32Array.from(value);
-}
-
-function unconnectedValue(
-  node: { id: number; props?: SerializedNode['props'] },
-  key: string,
-  input: NodeInput,
-  ctx: InputContext
-) {
-  if (input.type === 'seed') return ctx.seed;
-  if (input.type === 'creator') return toCreatorId(node.id);
-  if (input.setting) return getValue(input, ctx.settings[input.setting]);
-  if (node.props?.[key] !== undefined) return getValue(input, node.props[key]);
-  if (!('value' in input) || input.value === undefined) ctx.missingInputs.push(key);
-  return getValue(input);
 }
