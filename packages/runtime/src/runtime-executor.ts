@@ -19,7 +19,7 @@ import {
 import { expandGroups } from './expand-groups';
 import { migrateGraph } from './graph-migrations';
 import { InstanceTracker } from './instances';
-import { buildPlan, type Plan, type PlanNode } from './plan';
+import { buildPlan, Fingerprint, type NodeHistory, type Plan, PlanNode } from './plan';
 import type { RunResult } from './types';
 import { validateGraph } from './validate-graph';
 
@@ -30,38 +30,10 @@ log.mute();
 
 type Timings = Record<number, number>;
 
-/** Which nodes of a plan run and which are read from the cache */
-type Runs = {
-  needed: Set<number>;
-  cached: Map<number, Int32Array[]>;
-};
-
-function cacheEntry(node: PlanNode) {
-  return `node-${node.id}-${node.cacheKey}`;
-}
-
-/**
- * From the output back: a node runs when the cache doesn't have its result and a node that runs,
- * or a debug node, needs it. So a value the cache doesn't keep is only made again when something
- * below it changed. Every entry of the graph is read, they all belong to this run.
- */
-function decideRuns(plan: Plan, cache: CacheRun): Runs {
-  const needed = new Set<number>([plan.output.id]);
-  const cached = new Map<number, Int32Array[]>();
-  for (let i = plan.nodes.length - 1; i >= 0; i--) {
-    const node = plan.nodes[i];
-    const cachedValue = node.cacheKey !== undefined && node.id !== plan.output.id
-      ? cache.read(cacheEntry(node))
-      : undefined;
-    if (cachedValue !== undefined) cached.set(node.id, cachedValue);
-    if (node.kind === 'debug') needed.add(node.id);
-    if (!needed.has(node.id)) continue;
-    // a debug node shows its inputs, and the amount and clip from them
-    if (cachedValue !== undefined && node.kind !== 'debug') continue;
-    for (const input of node.inputs) if (!(input instanceof Int32Array)) needed.add(input.node.id);
-  }
-  return { needed, cached };
-}
+/** What a node of the plan is in a run */
+const CACHED = 1;
+const RAN = 2;
+const NEEDED = 4;
 
 function byteLength(values: NodeValue[]) {
   let bytes = 0;
@@ -77,6 +49,103 @@ function byteLength(values: NodeValue[]) {
 function addGroupTimings(timings: Timings, origins: Map<number, number>) {
   for (const [id, origin] of origins) {
     if (id in timings) timings[origin] = (timings[origin] ?? 0) + timings[id];
+  }
+}
+
+/** The state of one run of a plan */
+class PlanRun {
+  readonly debug = new DebugCollector();
+  readonly nodeTimings: Timings = {};
+  readonly runTimings: Timings = {};
+  readonly outputBytes: Record<number, number> = {};
+  /** ms of the nodes that ran while the keys were made */
+  aheadMs = 0;
+
+  constructor(
+    private plan: Plan,
+    private cache: CacheRun,
+    private origins: Map<number, number>,
+    readonly previousTimings: Timings,
+    private perf: PerformanceStore | undefined,
+    private beforeNode: ((id: number) => void) | undefined
+  ) {}
+
+  private error(node: PlanNode, cause: unknown) {
+    return new NodeExecutionError(
+      cause,
+      { id: this.origins.get(node.id) ?? node.id, type: node.type },
+      node.definition,
+      node.missingInputs
+    );
+  }
+
+  /** The values of the inputs of a node. A node that has not run yet runs first. */
+  gather(node: PlanNode) {
+    const { inputs } = node;
+    const args: NodeValue[] = new Array(inputs.length);
+    const { results } = this.plan;
+    for (let index = 0; index < inputs.length; index++) {
+      const input = inputs[index];
+      if (input instanceof Int32Array) {
+        args[index] = input;
+        continue;
+      }
+      const source = input.node;
+      let values = source instanceof PlanNode ? results[source.index] : undefined;
+      if (values === undefined && source instanceof PlanNode) values = this.run(source);
+      const value = values?.[input.output];
+      if (value === undefined) {
+        const key = Object.keys(node.definition.inputs || {})[index];
+        throw this.error(
+          node,
+          `input "${key}" did not receive output ${input.output} from ${source.type}#${source.id}`
+        );
+      }
+      args[index] = value;
+    }
+    return args;
+  }
+
+  /** Runs the node, with the nodes it reads from if they have no result yet */
+  run(node: PlanNode): NodeValue[] {
+    const { plan, cache } = this;
+    const { definition } = node;
+    const known = plan.results[node.index];
+    if (known !== undefined) return known;
+
+    const inputs = this.gather(node);
+    try {
+      // a module that has to be instantiated first takes longer than it will the next time
+      const cold = definition.memoryBytes?.() === 0;
+      this.beforeNode?.(this.origins.get(node.id) ?? node.id);
+      const a = performance.now();
+      const result = definition.execute(inputs);
+      const values = Array.isArray(result) ? result : [result];
+      plan.results[node.index] = values;
+      plan.flags[node.index] |= RAN;
+      // counts into the time of the node, by which the cache decides whether it keeps the result
+      this.debug.record(node, values);
+      const b = performance.now();
+
+      const isOutput = node.id === plan.output.id;
+      if (node.cacheKey !== undefined && !isOutput) {
+        const cost = cold && node.id in this.previousTimings
+          ? Math.min(b - a, this.previousTimings[node.id])
+          : b - a;
+        // an entry of a node that is keyed by a value that moves every run is not read again
+        if (!(node.valued && node.changed)) cache.store(node.entry, values, cost);
+      }
+
+      const ms = b - a;
+      this.nodeTimings[node.id] = ms;
+      this.runTimings[node.id] = ms;
+      this.outputBytes[node.id] = byteLength(values);
+      node.learn(ms);
+      this.perf?.addPoint('node/' + definition.id, ms);
+      return values;
+    } catch (e) {
+      throw this.error(node, e);
+    }
   }
 }
 
@@ -175,6 +244,39 @@ export class MemoryRuntimeExecutor implements RuntimeExecutor {
     this.instances.releaseAll();
   }
 
+  /**
+   * The plan of a graph is kept while the graph, its definitions and its groups stay as they
+   * were, only the props of a node may change without making a new one. A graph that has to be
+   * migrated or has groups is a new graph every run.
+   */
+  private plans = new WeakMap<Graph, Plan>();
+  // by graph and node id, a graph with groups gets a new plan every run and keeps what it learned
+  private histories = new WeakMap<Graph, Map<number, NodeHistory>>();
+
+  private knownPlan(graph: Graph) {
+    const plan = this.plans.get(graph);
+    return plan?.matches(graph, this.registry) ? plan : undefined;
+  }
+
+  private async makePlan(graph: Graph) {
+    const origins = new Map<number, number>();
+    const migrated = migrateGraph(graph);
+    const expanded = expandGroups(migrated, origins);
+    const definitions = await this.loadDefinitions(expanded);
+    let histories = this.histories.get(graph);
+    if (!histories) this.histories.set(graph, histories = new Map());
+    const keep = expanded === graph;
+    const plan = buildPlan(
+      expanded,
+      definitions,
+      origins,
+      histories,
+      keep ? new Fingerprint(graph, definitions) : undefined
+    );
+    if (keep) this.plans.set(graph, plan);
+    return plan;
+  }
+
   private async executeGraph(
     graph: Graph,
     settings: Record<string, unknown>,
@@ -183,125 +285,112 @@ export class MemoryRuntimeExecutor implements RuntimeExecutor {
     this.perf?.addPoint('runtime');
     const startedAt = performance.now();
 
-    const origins = new Map<number, number>();
-    graph = expandGroups(migrateGraph(graph), origins);
-    const definitions = await this.loadDefinitions(graph);
-
     // nothing below this may await
-    const plan = buildPlan(graph, definitions, settings, {
-      cacheKeys: this.cache !== undefined,
-      perf: this.perf,
-      startedAt
-    });
-    this.instances.resetFor(definitions, run);
-    const cache = startCacheRun(this.cache, plan.nodes.length);
-    const runs = decideRuns(plan, cache);
-    const { result, debug, nodeTimings, runTimings, outputBytes } = this.runPlan(
+    const plan = this.knownPlan(graph) ?? await this.makePlan(graph);
+    this.perf?.addPoint('collect-metadata', performance.now() - startedAt);
+    this.instances.resetFor(plan.definitions, run);
+
+    try {
+      const { result, debug, nodeTimings, runTimings, outputBytes } = this.runPlan(plan, settings);
+      this.last = { debugData: debug.data, nodeTimings, runTimings, outputBytes };
+      this.perf?.endPoint('runtime');
+      return { result: result as unknown as Int32Array, ...this.last };
+    } finally {
+      plan.results.fill(undefined);
+    }
+  }
+
+  private runPlan(plan: Plan, settings: Record<string, unknown>) {
+    const { nodes, results, flags } = plan;
+    const cache = startCacheRun(this.cache, nodes.length);
+    const state = new PlanRun(
       plan,
-      runs,
       cache,
-      origins
+      plan.origins,
+      this.last?.nodeTimings ?? {},
+      this.perf,
+      this.beforeNode
     );
+    const { debug, nodeTimings, runTimings, outputBytes } = state;
+    const perf = this.perf;
+    flags.fill(0);
+
+    const seed = typeof settings['seed'] === 'number' && Number.isFinite(settings['seed'])
+      ? Math.floor(settings['seed'])
+      : 0;
+
+    let a = performance.now();
+    for (const node of nodes) node.refresh(settings, seed);
+    perf?.addPoint('collected-inputs', performance.now() - a);
+
+    // a structural key: from the input values and the keys of the input nodes, never the results
+    if (cache.enabled) {
+      a = performance.now();
+      const outputId = plan.output.id;
+      for (const node of nodes) {
+        if (node.valued) node.clearValueKeys();
+        node.decideValued();
+        node.computeKey();
+        const cached = node.id !== outputId ? cache.read(node.entry) : undefined;
+        if (cached !== undefined) {
+          results[node.index] = cached;
+          flags[node.index] |= CACHED;
+        }
+        // a node that is slow is not run just to know its value, the nodes below it are keyed by it
+        if (node.valued && (cached || node.history.cheap !== false)) {
+          node.setValueKeys(cached ?? state.run(node));
+        }
+      }
+      perf?.addPoint('hash-inputs', performance.now() - a);
+    }
+
+    // from the output back: a node runs when the cache doesn't have its result and a node that
+    // runs, or a debug node, needs it. So a value the cache doesn't keep is only made again when
+    // something below it changed. Every entry of the graph is read, they all belong to this run.
+    const outputNode = nodes.find(node => node.id === plan.output.id);
+    if (outputNode) flags[outputNode.index] |= NEEDED;
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const node = nodes[i];
+      if (node.kind === 'debug') flags[i] |= NEEDED;
+      if (!(flags[i] & NEEDED)) continue;
+      // a debug node shows its inputs, and the amount and clip from them
+      if (flags[i] & (CACHED | RAN) && node.kind !== 'debug') continue;
+      for (const input of node.inputs) {
+        if (!(input instanceof Int32Array) && input.node instanceof PlanNode) {
+          flags[input.node.index] |= NEEDED;
+        }
+      }
+    }
+
+    for (const node of nodes) {
+      const flag = flags[node.index];
+      const needed = (flag & NEEDED) !== 0;
+      const cached = (flag & CACHED) !== 0;
+      const ran = (flag & RAN) !== 0;
+      if ((!needed || cached) && !ran) {
+        if (needed) perf?.addPoint('cache-hit', 1);
+        if (node.id in state.previousTimings) {
+          nodeTimings[node.id] = state.previousTimings[node.id];
+        }
+      }
+      if (!needed) continue;
+
+      if (node.kind === 'debug') debug.applyView(node, state.gather(node));
+      if (cached) {
+        debug.record(node, results[node.index]!);
+        continue;
+      }
+      perf?.addPoint('cache-hit', 0);
+      if (!ran) state.run(node);
+    }
 
     debug.preview();
     cache.finish();
 
-    addGroupTimings(nodeTimings, origins);
-    addGroupTimings(runTimings, origins);
-    this.last = { debugData: debug.data, nodeTimings, runTimings, outputBytes };
+    addGroupTimings(nodeTimings, plan.origins);
+    addGroupTimings(runTimings, plan.origins);
 
-    this.perf?.endPoint('runtime');
-    return { result: result as unknown as Int32Array, ...this.last };
-  }
-
-  private runPlan(plan: Plan, runs: Runs, cache: CacheRun, origins: Map<number, number>) {
-    // results of wasm nodes stay inside their module's memory until the next run
-    const results: Record<number, NodeValue[]> = {};
-    const debug = new DebugCollector();
-    const nodeTimings: Timings = {};
-    const runTimings: Timings = {};
-    const outputBytes: Record<number, number> = {};
-    const previousTimings = this.last?.nodeTimings ?? {};
-
-    for (const node of plan.nodes) {
-      const { definition } = node;
-      const nodeError = (cause: unknown) =>
-        new NodeExecutionError(
-          cause,
-          { id: origins.get(node.id) ?? node.id, type: node.type },
-          definition,
-          node.missingInputs
-        );
-
-      const needed = runs.needed.has(node.id);
-      const cachedValue = runs.cached.get(node.id);
-      if (cachedValue !== undefined) results[node.id] = cachedValue;
-      if (!needed || cachedValue !== undefined) {
-        if (needed) this.perf?.addPoint('cache-hit', 1);
-        if (node.id in previousTimings) nodeTimings[node.id] = previousTimings[node.id];
-      }
-      if (!needed) continue;
-
-      const isDebug = node.kind === 'debug';
-      const keys = Object.keys(definition.inputs || {});
-      const inputs = cachedValue === undefined || isDebug
-        ? node.inputs.map((input, index): NodeValue => {
-          if (input instanceof Int32Array) return input;
-          const value = results[input.node.id]?.[input.output];
-          if (value === undefined) {
-            throw nodeError(
-              `input "${
-                keys[index]
-              }" did not receive output ${input.output} from ${input.node.type}#${input.node.id}`
-            );
-          }
-          return value;
-        })
-        : [];
-
-      if (isDebug) debug.applyView(node, inputs);
-
-      if (cachedValue !== undefined) {
-        log.log(`Using cached value for ${definition.id || node.id}`);
-        debug.record(node, cachedValue);
-        continue;
-      }
-      this.perf?.addPoint('cache-hit', 0);
-
-      try {
-        log.group(`executing ${definition.id}-${node.id}`);
-        log.log(`Inputs:`, inputs);
-        // a module that has to be instantiated first takes longer than it will the next time
-        const cold = definition.memoryBytes?.() === 0;
-        this.beforeNode?.(origins.get(node.id) ?? node.id);
-        const a = performance.now();
-        const result = definition.execute(inputs);
-        results[node.id] = Array.isArray(result) ? result : [result];
-        // counts into the time of the node, by which the cache decides whether it keeps the result
-        debug.record(node, results[node.id]);
-        log.log('Executed', node.type, node.id);
-        const b = performance.now();
-
-        if (node.cacheKey !== undefined && node.id !== plan.output.id) {
-          const cost = cold && node.id in previousTimings
-            ? Math.min(b - a, previousTimings[node.id])
-            : b - a;
-          cache.store(cacheEntry(node), results[node.id], cost);
-        }
-
-        nodeTimings[node.id] = b - a;
-        runTimings[node.id] = b - a;
-        outputBytes[node.id] = byteLength(results[node.id]);
-        this.perf?.addPoint('node/' + definition.id, b - a);
-        log.log('Result:', results[node.id]);
-        log.groupEnd();
-      } catch (e) {
-        log.groupEnd();
-        throw nodeError(e);
-      }
-    }
-
-    const outputResult = results[plan.output.id]?.[0];
+    const outputResult = outputNode ? results[outputNode.index]?.[0] : undefined;
     const result = outputResult && readNodeValue(outputResult);
     return { result, debug, nodeTimings, runTimings, outputBytes };
   }

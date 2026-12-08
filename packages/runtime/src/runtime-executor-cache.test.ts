@@ -749,3 +749,138 @@ describe('runtime cache size', () => {
     expect(calls).toEqual({ [output.id]: 1 });
   });
 });
+
+// reads a setting that moves, gives it in steps of ten
+const stepped = {
+  id: 'test/cache/stepped',
+  inputs: { frame: { type: 'integer', value: 0, setting: 'frame' } },
+  outputs: ['float'],
+  execute: vi.fn((values: NodeValue[]) => {
+    calls['test/cache/stepped'] = (calls['test/cache/stepped'] ?? 0) + 1;
+    return Int32Array.of(Math.floor((values[0] as Int32Array)[0] / 10));
+  }),
+  reset: vi.fn()
+} as NodeDefinition;
+
+const pureAdd = { ...add, pure: true } as NodeDefinition;
+const steppedRegistry = createMockNodeRegistry([output, pureAdd, left, stepped]);
+
+// output <- add <- (stepped, left)
+function steppedGraph(): Graph {
+  return {
+    id: 0,
+    nodes: [
+      { id: 0, type: output.id, position: [0, 0] },
+      { id: 1, type: add.id, position: [0, 0] },
+      { id: 2, type: stepped.id, position: [0, 0] },
+      { id: 3, type: left.id, position: [0, 0] }
+    ],
+    edges: [
+      [1, 0, 0, 'input'],
+      [2, 0, 1, 'a'],
+      [3, 0, 1, 'b']
+    ]
+  } as Graph;
+}
+
+describe('a graph that is run again and again', () => {
+  beforeEach(() => {
+    calls = {};
+  });
+
+  it('reads the props of its nodes again every run', async () => {
+    const executor = new MemoryRuntimeExecutor(registry, new MemoryRuntimeCache());
+    const g = graph();
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(3));
+
+    g.nodes[2].props = { value: 5 };
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(7));
+    g.nodes[2].props.value = 6;
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(8));
+    delete g.nodes[2].props.value;
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(3));
+  });
+
+  it('reads the settings again every run', async () => {
+    const executor = new MemoryRuntimeExecutor(registry, new MemoryRuntimeCache());
+    const g = singleNodeGraph(setting.id);
+    expect(await executor.execute(g, { resolution: 4 })).toEqual(Int32Array.of(4));
+    expect(await executor.execute(g, { resolution: 9 })).toEqual(Int32Array.of(9));
+    expect(await executor.execute(g, { resolution: 4 })).toEqual(Int32Array.of(4));
+  });
+
+  it('sees edges and nodes that were changed in place', async () => {
+    const executor = new MemoryRuntimeExecutor(registry, new MemoryRuntimeCache());
+    const g = graph();
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(3));
+
+    g.edges[1] = [3, 0, 1, 'a'];
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(4));
+
+    g.nodes[3].type = left.id;
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(2));
+
+    g.nodes[3].muted = true;
+    const fresh = await new MemoryRuntimeExecutor(registry).execute(structuredClone(g), {});
+    expect(await executor.execute(g, {})).toEqual(fresh);
+  });
+
+  it('sees a node type the registry defines again', async () => {
+    const swapped = createMockNodeRegistry([output, add, left, right]);
+    const executor = new MemoryRuntimeExecutor(swapped);
+    const g = graph();
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(3));
+
+    const twice = { ...left, execute: () => Int32Array.of(10) } as unknown as NodeDefinition;
+    const registry2 = createMockNodeRegistry([output, add, twice, right]);
+    (swapped as { getNode: unknown }).getNode = registry2.getNode;
+    expect(await executor.execute(g, {})).toEqual(Int32Array.of(12));
+  });
+});
+
+describe('nodes below a value that moves', () => {
+  beforeEach(() => {
+    calls = {};
+  });
+
+  it('stay cached while the value is the same', async () => {
+    const executor = new MemoryRuntimeExecutor(steppedRegistry, new MemoryRuntimeCache());
+    const g = steppedGraph();
+    for (let frame = 0; frame < 3; frame++) await executor.execute(g, { frame });
+    calls = {};
+
+    for (let frame = 3; frame < 8; frame++) {
+      expect(await executor.execute(g, { frame })).toEqual(Int32Array.of(1));
+    }
+
+    expect(calls).toEqual({ [stepped.id]: 5, [output.id]: 5 });
+  });
+
+  it('run again when the value changes, and not again when it comes back', async () => {
+    const executor = new MemoryRuntimeExecutor(steppedRegistry, new MemoryRuntimeCache());
+    const g = steppedGraph();
+    for (let frame = 0; frame < 3; frame++) await executor.execute(g, { frame });
+    calls = {};
+
+    expect(await executor.execute(g, { frame: 10 })).toEqual(Int32Array.of(2));
+    expect(calls[add.id]).toBe(1);
+    expect(await executor.execute(g, { frame: 11 })).toEqual(Int32Array.of(2));
+    expect(calls[add.id]).toBe(1);
+    expect(await executor.execute(g, { frame: 25 })).toEqual(Int32Array.of(3));
+    expect(calls[add.id]).toBe(2);
+  });
+});
+
+describe('nodes that are not pure', () => {
+  it('run again when the node they read from does, whatever its value', async () => {
+    const impure = createMockNodeRegistry([output, add, left, stepped]);
+    const executor = new MemoryRuntimeExecutor(impure, new MemoryRuntimeCache());
+    const g = steppedGraph();
+    for (let frame = 0; frame < 3; frame++) await executor.execute(g, { frame });
+    calls = {};
+
+    await executor.execute(g, { frame: 3 });
+
+    expect(calls).toEqual({ [stepped.id]: 1, [add.id]: 1, [output.id]: 1 });
+  });
+});
