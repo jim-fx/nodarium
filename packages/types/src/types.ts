@@ -114,6 +114,14 @@ export type NodeDefinition = z.infer<typeof NodeDefinitionSchema> & {
   release?(): void;
   /** Bytes of memory the node holds right now */
   memoryBytes?(): number;
+  /**
+   * The outputs depend on the values of the inputs and nothing else, whatever ran before and
+   * however often: a run with equal values gives equal outputs. The runtime then keeps the
+   * result of such a node while the values of its inputs stay the same, even when the nodes that
+   * made them were run again. A compiled node is pure, a node with code of its own is not unless
+   * it says so: one that keeps state between runs, or reads the clock, is not.
+   */
+  pure?: boolean;
 };
 
 export type Socket = {

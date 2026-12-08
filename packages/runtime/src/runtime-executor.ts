@@ -19,7 +19,7 @@ import {
 import { expandGroups } from './expand-groups';
 import { migrateGraph } from './graph-migrations';
 import { InstanceTracker } from './instances';
-import { buildPlan, Fingerprint, type Plan, PlanNode } from './plan';
+import { buildPlan, Fingerprint, type NodeHistory, type Plan, PlanNode } from './plan';
 import type { RunResult } from './types';
 import { validateGraph } from './validate-graph';
 
@@ -140,7 +140,7 @@ class PlanRun {
       this.nodeTimings[node.id] = ms;
       this.runTimings[node.id] = ms;
       this.outputBytes[node.id] = byteLength(values);
-      node.learn(values, ms);
+      node.learn(ms);
       this.perf?.addPoint('node/' + definition.id, ms);
       return values;
     } catch (e) {
@@ -250,6 +250,8 @@ export class MemoryRuntimeExecutor implements RuntimeExecutor {
    * migrated or has groups is a new graph every run.
    */
   private plans = new WeakMap<Graph, Plan>();
+  // by graph and node id, a graph with groups gets a new plan every run and keeps what it learned
+  private histories = new WeakMap<Graph, Map<number, NodeHistory>>();
 
   private knownPlan(graph: Graph) {
     const plan = this.plans.get(graph);
@@ -261,11 +263,14 @@ export class MemoryRuntimeExecutor implements RuntimeExecutor {
     const migrated = migrateGraph(graph);
     const expanded = expandGroups(migrated, origins);
     const definitions = await this.loadDefinitions(expanded);
+    let histories = this.histories.get(graph);
+    if (!histories) this.histories.set(graph, histories = new Map());
     const keep = expanded === graph;
     const plan = buildPlan(
       expanded,
       definitions,
       origins,
+      histories,
       keep ? new Fingerprint(graph, definitions) : undefined
     );
     if (keep) this.plans.set(graph, plan);
@@ -331,7 +336,10 @@ export class MemoryRuntimeExecutor implements RuntimeExecutor {
           results[node.index] = cached;
           flags[node.index] |= CACHED;
         }
-        if (node.valued) node.setValueKeys(cached ?? state.run(node));
+        // a node that is slow is not run just to know its value, the nodes below it are keyed by it
+        if (node.valued && (cached || node.history.cheap !== false)) {
+          node.setValueKeys(cached ?? state.run(node));
+        }
       }
       perf?.addPoint('hash-inputs', performance.now() - a);
     }

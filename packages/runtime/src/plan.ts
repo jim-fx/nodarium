@@ -21,7 +21,8 @@ export type PlannedInput = Int32Array | { node: PlanSource; output: number };
 
 /** Outputs up to this many words are keyed by their value, see {@link PlanNode.valueKeyOf} */
 export const VALUE_KEY_WORDS = 64;
-/** A node that took longer than this (ms) is not run ahead of the nodes that read it */
+const SCALAR_TYPES: ReadonlySet<string> = new Set(['float', 'integer', 'boolean', 'vec3']);
+/** A node that took longer than this (ms) is not run to learn its value, when nothing else needs it */
 const CHEAP_MS = 0.25;
 
 // the key is two 32-bit lanes, hashString53 of the words that went in
@@ -76,6 +77,14 @@ function sameRaw(slot: Slot, raw: unknown) {
   return true;
 }
 
+/** What the runs of a node showed, kept for a graph whose plan is built again every run */
+export type NodeHistory = {
+  /** a setting or a prop of it changed once: it is read from something that moves */
+  live: boolean;
+  /** it ran and took little time, undefined until it ran */
+  cheap: boolean | undefined;
+};
+
 /** A node of the plan: what it runs with, and what it needs again every run, kept between runs */
 export class PlanNode {
   /** a node that has no output a consumer reads has no value keys */
@@ -106,21 +115,27 @@ export class PlanNode {
   private base2 = 0;
   /** an input of this run is not the one of the last run, not counting the first run */
   changed = false;
-  /** a setting or a prop of it changed once: it is read from something that moves */
-  live = false;
-  /** it ran and its outputs are small and were quick to make, undefined until it ran */
-  small: boolean | undefined;
   /** it is keyed to a value that moves, and the nodes that read it by the value of its output */
   valued = false;
+  /** nodes that read it by value, those whose result depends on their inputs alone */
+  pureReaders = 0;
+  /** its result depends on its inputs alone, see {@link NodeDefinition.pure} */
+  readonly pure: boolean;
+  /** every output is a number or a few of them, by its type: the values can be hashed */
+  readonly scalar: boolean;
 
   constructor(
     readonly id: number,
     readonly type: string,
     readonly kind: 'node' | 'debug' | 'output',
     readonly definition: NodeDefinition,
-    readonly source: SerializedNode
+    readonly source: SerializedNode,
+    readonly history: NodeHistory
   ) {
     this.inputs = [];
+    const outputTypes = (definition.outputs ?? []).map(getOutputType);
+    this.scalar = outputTypes.length > 0 && outputTypes.every(type => SCALAR_TYPES.has(type!));
+    this.pure = definition.pure ?? definition.memoryBytes !== undefined;
     const outputs = Math.max(definition.outputs?.length ?? 1, 1);
     this.valueLo = new Int32Array(outputs);
     this.valueHi = new Int32Array(outputs);
@@ -175,7 +190,7 @@ export class PlanNode {
     }
     if (slot.ready) {
       // a graph that is edited once and then left alone is not a signal
-      if (slot.kind !== 'seed') this.live = true;
+      if (slot.kind !== 'seed') this.history.live = true;
     }
     slot.ready = true;
     slot.raw = raw;
@@ -214,7 +229,7 @@ export class PlanNode {
       mixWord(link.slot);
       mixWord(link.output);
       const source = link.source;
-      if (source instanceof PlanNode && source.hasValue[link.output] === 1) {
+      if (this.pure && source instanceof PlanNode && source.hasValue[link.output] === 1) {
         mixWord(1);
         mixWord(source.valueLo[link.output]);
         mixWord(source.valueHi[link.output]);
@@ -266,22 +281,17 @@ export class PlanNode {
   }
 
   /** What a run of the node showed of the nodes that read it */
-  learn(values: NodeValue[], ms: number) {
-    let small = ms <= CHEAP_MS;
-    for (const value of values) {
-      const length = value instanceof Int32Array ? value.length : value.len;
-      if (length > VALUE_KEY_WORDS) small = false;
-    }
-    this.small = small;
+  learn(ms: number) {
+    this.history.cheap = ms <= CHEAP_MS;
   }
 
   /** Whether the nodes that read it are keyed by what it gives instead of by what it was made of */
   decideValued() {
-    if (this.kind !== 'node' || this.small === false) {
+    if (this.kind !== 'node' || this.pureReaders === 0 || !this.scalar) {
       this.valued = false;
       return;
     }
-    let valued = this.live;
+    let valued = this.history.live;
     if (!valued) {
       for (const link of this.links) {
         if (link.source instanceof PlanNode && link.source.valued) {
@@ -404,8 +414,14 @@ export function buildPlan(
   graph: Graph,
   definitions: Map<string, NodeDefinition>,
   origins: Map<number, number>,
+  histories: Map<number, NodeHistory>,
   fingerprint?: Fingerprint
 ): Plan {
+  const history = (id: number) => {
+    let known = histories.get(id);
+    if (!known) histories.set(id, known = { live: false, cheap: undefined });
+    return known;
+  };
   const linked = linkNodes(graph, definitions);
   const output = linked.find(n => n.kind === 'output');
   if (!output) {
@@ -424,7 +440,14 @@ export function buildPlan(
       continue;
     }
 
-    const planNode = new PlanNode(node.id, node.type, node.kind, definition, node.source);
+    const planNode = new PlanNode(
+      node.id,
+      node.type,
+      node.kind,
+      definition,
+      node.source,
+      history(node.id)
+    );
     planNode.debugOutput = node.debugOutput;
     Object.entries(definition.inputs || {}).forEach(([key, input], index) => {
       const connection = node.connections[key];
@@ -452,8 +475,13 @@ export function buildPlan(
         lo: 0,
         hi: 0
       });
-      if (kind === 'setting') planNode.live = true;
+      if (kind === 'setting') planNode.history.live = true;
     });
+    if (planNode.pure) {
+      for (const link of planNode.links) {
+        if (link.source instanceof PlanNode) link.source.pureReaders++;
+      }
+    }
     planned.set(node, planNode);
     nodes.push(planNode);
   }

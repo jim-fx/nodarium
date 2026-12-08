@@ -762,7 +762,8 @@ const stepped = {
   reset: vi.fn()
 } as NodeDefinition;
 
-const steppedRegistry = createMockNodeRegistry([output, add, left, stepped]);
+const pureAdd = { ...add, pure: true } as NodeDefinition;
+const steppedRegistry = createMockNodeRegistry([output, pureAdd, left, stepped]);
 
 // output <- add <- (stepped, left)
 function steppedGraph(): Graph {
@@ -867,5 +868,19 @@ describe('nodes below a value that moves', () => {
     expect(calls[add.id]).toBe(1);
     expect(await executor.execute(g, { frame: 25 })).toEqual(Int32Array.of(3));
     expect(calls[add.id]).toBe(2);
+  });
+});
+
+describe('nodes that are not pure', () => {
+  it('run again when the node they read from does, whatever its value', async () => {
+    const impure = createMockNodeRegistry([output, add, left, stepped]);
+    const executor = new MemoryRuntimeExecutor(impure, new MemoryRuntimeCache());
+    const g = steppedGraph();
+    for (let frame = 0; frame < 3; frame++) await executor.execute(g, { frame });
+    calls = {};
+
+    await executor.execute(g, { frame: 3 });
+
+    expect(calls).toEqual({ [stepped.id]: 1, [add.id]: 1, [output.id]: 1 });
   });
 });
