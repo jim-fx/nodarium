@@ -5,7 +5,7 @@ use glam::Vec3;
 use nodarium_utils::{
     concat_arg_vecs,
     geometry::{is_path, wrap_path},
-    reads_place, split_args, Ctx,
+    split_args, Ctx, FloatExpr,
 };
 
 use crate::density::Segment;
@@ -141,12 +141,12 @@ fn count_paths(list: &[i32]) -> usize {
     split_args(list).iter().map(|item| if is_list(item) { count_paths(item) } else { is_path(item) as usize }).sum()
 }
 
-fn give_values(list: &[i32], arg: &[i32], along: bool, at: &mut PathAt, give: fn(&[i32], &[f32]) -> Vec<i32>) -> Vec<i32> {
+fn give_values(list: &[i32], arg: &FloatExpr, at: &mut PathAt, give: fn(&[i32], &[f32]) -> Vec<i32>) -> Vec<i32> {
     let items = split_args(list)
         .into_iter()
         .map(|item| {
             if is_list(item) {
-                return give_values(item, arg, along, at, give);
+                return give_values(item, arg, at, give);
             }
             if !is_path(item) {
                 return item.to_vec();
@@ -154,11 +154,11 @@ fn give_values(list: &[i32], arg: &[i32], along: bool, at: &mut PathAt, give: fn
             at.ctx.set_path(item, at.rank, at.count);
             at.rank += 1;
             let points = wrap_path(item).length;
-            let values: Vec<f32> = if along {
+            let values: Vec<f32> = if arg.reads_alpha() {
                 let alphas = (0..points).map(|i| i as f32 / (points - 1).max(1) as f32);
-                at.ctx.float_along(arg, alphas).into_iter().map(|v| v.max(0.0)).collect()
+                at.ctx.expr_along(arg, alphas).into_iter().map(|v| v.max(0.0)).collect()
             } else {
-                vec![at.ctx.float(arg).max(0.0); points]
+                vec![arg.eval(&mut at.ctx).max(0.0); points]
             };
             give(item, &values)
         })
@@ -181,7 +181,7 @@ pub fn with_values_along(list: &[i32], arg: &[i32], give: fn(&[i32], &[f32]) -> 
         return list.to_vec();
     }
     let mut at = PathAt { ctx: Ctx::default(), rank: 0, count: count_paths(list) };
-    give_values(list, arg, reads_place(arg), &mut at, give)
+    give_values(list, &FloatExpr::new(arg), &mut at, give)
 }
 
 /// A small material group per path: creators numbered in the order of their ids, so a node

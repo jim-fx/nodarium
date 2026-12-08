@@ -88,6 +88,26 @@ pub fn with_path_colors(path: &[i32], colors: &[u32]) -> Vec<i32> {
     with_values(path, Some(colors), None, None)
 }
 
+/// Appends a copy of the path (brackets included) with a color at every point to `out`, like
+/// `with_path_colors`, without building the colors first: `colors` pushes one RGBA8 word per
+/// point onto the vector it is given.
+pub fn push_path_with_colors(out: &mut Vec<i32>, path: &[i32], colors: impl FnOnce(&mut Vec<i32>)) {
+    let old = wrap_path(path);
+    let flag = |values: usize, flag: i32| if values > 0 { flag } else { 0 };
+    let kind = point_values::COLORS | flag(old.fibres.len(), point_values::FIBRES) | flag(old.fill.len(), point_values::FILL);
+    let words = PATH_HEADER_SIZE + old.points.len() + old.length + old.fibres.len() + old.fill.len();
+    let start = out.len();
+    out.extend_from_slice(&[0, words as i32 + 1, kind]);
+    out.extend_from_slice(&path[3..2 + PATH_HEADER_SIZE]);
+    out.extend(old.points.iter().map(|p| p.to_bits() as i32));
+    let before = out.len();
+    colors(out);
+    assert!(out.len() - before == old.length, "one color per point");
+    out.extend(old.fibres.iter().chain(old.fill).map(|f| f.to_bits() as i32));
+    out.extend_from_slice(&[1, 1]);
+    debug_assert_eq!(out.len() - start, words + 4);
+}
+
 /// A copy of the path (brackets included) with the strength of its fibres at every point, see
 /// `point_values::FIBRES`. Fibres the path had are replaced, its other values stay.
 pub fn with_path_fibres(path: &[i32], fibres: &[f32]) -> Vec<i32> {

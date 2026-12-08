@@ -1,5 +1,5 @@
 use crate::geometry::{path_id, path_link, path_random, wrap_path};
-use crate::{decode_float, log, mix_colors, plain_color, split_args_inline, MIX_COLOR};
+use crate::{decode_float, ColorExpr, FloatExpr, log, mix_colors, plain_color, split_args_inline, MIX_COLOR};
 use noise::{core::open_simplex::open_simplex_2d, permutationtable::PermutationTable, Vector2};
 
 /// What the `path_info` node can read about the path a node is working on.
@@ -109,11 +109,13 @@ pub struct Ctx {
     /// How thick the path is where the instance sits that `instance` or `instance_from_points` is
     /// placing, 0 for every other node. The `path_info` node with thickness reads it.
     pub thickness: f32,
-    calls: i32,
+    pub(crate) calls: i32,
+    /// Counts the changes of path and instance, so a compiled expression knows what it remembered is outdated
+    pub(crate) epoch: u32,
     /// The path the random values are drawn for, set by `seed_path`
-    path_id: i32,
+    pub(crate) path_id: i32,
     /// The instance a `random` with `per_instance` is drawn for, set by `set_instance`
-    instance_id: Option<i32>,
+    pub(crate) instance_id: Option<i32>,
 }
 
 /// `[9, tag, value]`: the value, which is also handed to the host with the tag. `nodarium probe`
@@ -154,6 +156,7 @@ impl Ctx {
         self.calls = (id as u32 % 100_000) as i32;
         self.path_id = id;
         self.instance_id = None;
+        self.epoch = self.epoch.wrapping_add(1);
     }
 
     /// Starts working on the `index`-th instance of the path that was seeded last, call it
@@ -162,12 +165,14 @@ impl Ctx {
     /// the id of its path and its number on it, so its values stay when other paths come or go.
     pub fn set_instance(&mut self, index: i32) {
         self.instance_id = Some(path_id(INSTANCE, self.path_id, index));
+        self.epoch = self.epoch.wrapping_add(1);
     }
 
     /// Like `set_path`, for a path that doesn't exist yet, e.g. a stem that is about to be made.
     pub fn set_path_info(&mut self, info: PathInfo) {
         self.path = info;
         self.alpha = info.position();
+        self.epoch = self.epoch.wrapping_add(1);
     }
 
     pub fn float(&mut self, arg: &[i32]) -> f32 {
@@ -248,49 +253,13 @@ impl Ctx {
     /// Evaluates `arg` at each of `alphas`, e.g. at every point of a path. Random values
     /// are drawn once, so only what depends on alpha changes from one alpha to the next.
     pub fn float_along(&mut self, arg: &[i32], alphas: impl IntoIterator<Item = f32>) -> Vec<f32> {
-        let (alpha, calls) = (self.alpha, self.calls);
-        let mut end = calls;
-
-        let values = alphas
-            .into_iter()
-            .map(|a| {
-                self.alpha = a;
-                self.calls = calls;
-                let v = self.float(arg);
-                end = self.calls;
-                v
-            })
-            .collect();
-
-        self.alpha = alpha;
-        self.calls = end;
-        values
+        self.expr_along(&FloatExpr::new(arg), alphas)
     }
 
     /// Evaluates `arg` at every `(alpha, across)`, e.g. at every vertex of a geometry. Like
     /// `float_along`, random values are drawn once.
     pub fn floats_at(&mut self, arg: &[i32], at: impl IntoIterator<Item = (f32, f32)>) -> Vec<f32> {
-        let at = at.into_iter();
-        if arg.len() == 1 {
-            let v = decode_float(arg[0]);
-            return at.map(|_| v).collect();
-        }
-        let (alpha, across, calls) = (self.alpha, self.across, self.calls);
-        let mut end = calls;
-        let values = at
-            .map(|(a, c)| {
-                self.alpha = a;
-                self.across = c;
-                self.calls = calls;
-                let v = self.float(arg);
-                end = self.calls;
-                v
-            })
-            .collect();
-        self.alpha = alpha;
-        self.across = across;
-        self.calls = end;
-        values
+        self.expr_at(&FloatExpr::new(arg), at)
     }
 
     /// Reads a color input: a color set on the node or the expression of `mix_color`, whose
@@ -319,27 +288,12 @@ impl Ctx {
 
     /// Like `colors_at`, at every `(alpha, across, vein)`, e.g. at every vertex of a leaf.
     pub fn colors_at_veins(&mut self, arg: &[i32], at: impl IntoIterator<Item = (f32, f32, f32)>) -> Vec<[u8; 3]> {
-        let at = at.into_iter();
-        if let Some(color) = plain_color(arg) {
-            return at.map(|_| color).collect();
+        let mut at = at.into_iter().peekable();
+        let mut colors = Vec::new();
+        // words that are no color only fail when something reads them
+        if at.peek().is_some() {
+            self.colors_each(&ColorExpr::new(arg), at, |c| colors.push(c));
         }
-        let (alpha, across, vein, calls) = (self.alpha, self.across, self.vein, self.calls);
-        let mut end = calls;
-        let colors = at
-            .map(|(a, c, v)| {
-                self.alpha = a;
-                self.across = c;
-                self.vein = v;
-                self.calls = calls;
-                let color = self.color(arg);
-                end = self.calls;
-                color
-            })
-            .collect();
-        self.alpha = alpha;
-        self.across = across;
-        self.vein = vein;
-        self.calls = end;
         colors
     }
 
@@ -386,7 +340,7 @@ impl Ctx {
         ]
     }
 
-    fn random(&mut self, min: f32, max: f32, seed: i32) -> f32 {
+    pub(crate) fn random(&mut self, min: f32, max: f32, seed: i32) -> f32 {
         let seed = (seed + self.calls) % 100_000;
         let value = noise_draw(seed);
 
@@ -406,7 +360,7 @@ impl Ctx {
     /// A number from 0 to 1 that only depends on the seed, `id` (a path or an instance) and
     /// `salt` (the random node), so every read for the same path or instance gets the same
     /// value. It draws nothing, the values after it stay as they were.
-    fn drawn_for(&self, seed: i32, id: i32, salt: i32, uniform: bool) -> f32 {
+    pub(crate) fn drawn_for(&self, seed: i32, id: i32, salt: i32, uniform: bool) -> f32 {
         let draw = |k: i32| path_random(seed, id, salt.wrapping_mul(2).wrapping_add(k));
         if uniform {
             draw(0)
@@ -420,7 +374,7 @@ impl Ctx {
     /// and gives values near the middle of the range more often, every value is
     /// equally likely, so a `random_int` reaches its min and max as often as the
     /// values between them.
-    fn random_u32(&mut self, seed: i32) -> u32 {
+    pub(crate) fn random_u32(&mut self, seed: i32) -> u32 {
         // lowbias32 by Chris Wellons
         let mut x = (seed as u32) ^ (self.calls as u32).wrapping_mul(0x9e37_79b9);
         x ^= x >> 16;
@@ -470,7 +424,7 @@ fn noise_draw(seed: i32) -> f32 {
 /// One period of the `wave` node at `u` (0 to 1), 0 on a crest and 1 in a trough. Sine, tooth and
 /// round start on a crest and reach the trough halfway. Saw starts in a trough and climbs to the
 /// crest at the end of the period, so along a margin its teeth lean toward higher values, the tip.
-fn wave(u: f32, shape: i32) -> f32 {
+pub(crate) fn wave(u: f32, shape: i32) -> f32 {
     use std::f32::consts::PI;
     match shape {
         1 => 1.0 - (2.0 * u - 1.0).abs(),

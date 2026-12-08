@@ -1,12 +1,11 @@
 use nodarium_macros::{nodarium_definition_file, nodarium_execute};
 use nodarium_utils::{
     abi::{self, Output},
-    concat_arg_vecs,
     geometry::{
         is_geometry, split_items, vertex_places, with_geometry_colors, with_path_colors, wrap_path,
-        DeepestPaths, MeshWords,
+        DeepestPaths, MeshWords, push_path_with_colors,
     },
-    decode_float, opaque, reads_place, Ctx,
+    decode_float, opaque, reads_place, ColorExpr, Ctx,
 };
 
 nodarium_definition_file!("src/definition.json");
@@ -55,31 +54,46 @@ pub fn execute(args: &[&[i32]]) -> Output {
     let selected = DeepestPaths::new(&items, depth);
     let count = selected.count(&items);
     let mut rank = 0;
-    let along = reads_place(args[1]);
+    // a color that reads no place is read once for the node, and one that reads only the path
+    // (its index, depth, ...) once for each path
+    let mut expr: Option<ColorExpr> = None;
 
-    let colored: Vec<Vec<i32>> = items
-        .iter()
-        .map(|item| {
-            if selected.contains(item) {
-                ctx.set_path(item, rank, count);
-                rank += 1;
-                let points = wrap_path(item).length;
-                let colors: Vec<u32> = if along {
-                    let alphas = (0..points).map(|i| (i as f32 / (points - 1).max(1) as f32, 0.0));
-                    ctx.colors_at(args[1], alphas).into_iter().map(opaque).collect()
+    let mut out: Vec<i32> = Vec::with_capacity(args[0].len() + args[0].len() / 4 + 4);
+    out.extend_from_slice(&[0, 1]);
+    let mut last_closing_bracket = 1;
+    for item in &items {
+        let mark = out.len();
+        if selected.contains(item) {
+            let expr = expr.get_or_insert_with(|| ColorExpr::new(args[1]));
+            ctx.set_path(item, rank, count);
+            rank += 1;
+            let points = wrap_path(item).length;
+            push_path_with_colors(&mut out, item, |out| {
+                if expr.reads_alpha() {
+                    let vein = ctx.vein;
+                    let alphas = (0..points).map(|i| (i as f32 / (points - 1).max(1) as f32, 0.0, vein));
+                    ctx.colors_each(expr, alphas, |c| out.push(opaque(c) as i32));
                 } else {
-                    // the strands of a mushroom are many, a color that is the same along a path is read once
-                    vec![opaque(ctx.colors_at(args[1], [(0.0, 0.0)])[0]); points]
-                };
-                with_path_colors(item, &colors)
-            } else if is_geometry(item) {
-                color_geometry(&mut ctx, item, args[1])
-            } else {
-                item.to_vec()
-            }
-        })
-        .collect();
-    concat_arg_vecs(colored).into()
+                    // the strands of a mushroom are many
+                    let color = opaque(expr.eval(&mut ctx));
+                    out.extend(std::iter::repeat_n(color as i32, points));
+                }
+            });
+        } else if is_geometry(item) {
+            out.extend(color_geometry(&mut ctx, item, args[1]));
+        } else {
+            out.extend_from_slice(item);
+        }
+        if out.len() - mark == 1 {
+            // a single value counts at the closing bracket of the group before it
+            out[last_closing_bracket] += 1;
+        } else {
+            last_closing_bracket = out.len() - 1;
+            out[last_closing_bracket] = 1;
+        }
+    }
+    out.extend_from_slice(&[1, 1]);
+    out.into()
 }
 
 #[cfg(test)]
@@ -187,6 +201,18 @@ mod tests {
         let mut out = run(&leaf(), &across);
         let colors = wrap_geometry_data(&mut out).colors.to_vec();
         assert_eq!(colors, vec![opaque(BROWN), opaque(GREEN), opaque(GREEN), opaque(BROWN)]);
+    }
+
+    #[test]
+    fn a_color_that_reads_only_the_path_is_one_color_along_each_path() {
+        let position = concat_args(vec![&[MIX_COLOR], &encode_color(BROWN), &encode_color(GREEN), &concat_args(vec![&[5], &[0]])]);
+        let out = run(&stems(3, 4), &position);
+        let items = split_args(&out);
+        assert_eq!(items.len(), 3);
+        for (k, item) in items.iter().enumerate() {
+            let expected = opaque(mix_colors(BROWN, GREEN, k as f32 / 2.0));
+            assert_eq!(wrap_path(item).colors, &[expected; 4]);
+        }
     }
 
     #[test]

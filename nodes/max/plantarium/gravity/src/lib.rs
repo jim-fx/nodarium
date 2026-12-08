@@ -4,7 +4,7 @@ use nodarium_macros::nodarium_execute;
 use nodarium_utils::{
     concat_args,
     geometry::{is_path, wrap_path, wrap_path_mut, DeepestPaths},
-    split_args, Ctx,
+    split_args, Ctx, FloatExpr,
 };
 
 nodarium_definition_file!("src/definition.json");
@@ -32,6 +32,7 @@ fn droop(rest_dir: Vec3, bend_angle: f32) -> Vec3 {
 #[nodarium_execute]
 pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let mut ctx = Ctx::default();
+    let strength = FloatExpr::new(args[1]);
 
     let plants = split_args(args[0]);
     let selected = DeepestPaths::new(&plants, 1);
@@ -61,7 +62,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             let share = path.link.share();
             // alpha goes along the path, so the strength can change from base to tip
             let alphas = (0..path.length).map(|i| i as f32 / (path.length - 1).max(1) as f32 * share);
-            let strengths = ctx.float_along(args[1], alphas);
+            let strengths = ctx.expr_along(&strength, alphas);
             let output = wrap_path_mut(&mut output_data);
 
             // Forward-kinematic cantilever chain. Each segment rotates around

@@ -4,7 +4,7 @@ use nodarium_macros::nodarium_execute;
 use nodarium_utils::{
     concat_arg_vecs, decode_forces,
     geometry::{translate_path, wrap_path, wrap_path_mut, DeepestPaths, PathStructure},
-    int, sample_forces, split_args, Ctx, Force,
+    int, sample_forces, split_args, Ctx, FloatExpr, Force,
 };
 
 nodarium_definition_file!("src/definition.json");
@@ -64,6 +64,7 @@ fn write_points(points: &mut [f32], positions: &[Vec3]) {
 #[nodarium_execute]
 pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let mut ctx = Ctx::default();
+    let strength = FloatExpr::new(args[2]);
 
     let original: Vec<Vec<i32>> = split_args(args[0]).iter().map(|p| p.to_vec()).collect();
     let forces = decode_forces(args[1]);
@@ -92,7 +93,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             let stiffness = ctx.float(args[3]).clamp(0.0, 1.0);
             // alpha goes along the path, so the strength can change from base to tip
             let alphas = (0..length).map(|i| i as f32 / (length - 1).max(1) as f32);
-            let strengths = ctx.float_along(args[2], alphas);
+            let strengths = ctx.expr_along(&strength, alphas);
             Some((strengths, stiffness))
         })
         .collect();

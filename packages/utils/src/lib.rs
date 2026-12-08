@@ -1,6 +1,7 @@
 pub mod abi;
 mod box_grid;
 mod color;
+mod compiled;
 mod encoding;
 mod expr;
 mod force;
@@ -10,6 +11,7 @@ mod points;
 mod tree;
 pub use box_grid::BoxGrid;
 pub use color::*;
+pub use compiled::*;
 pub use encoding::*;
 pub use expr::*;
 pub use force::*;
