@@ -50,6 +50,8 @@ enum FOp {
     Field(PathField),
     Curve(Box<CurveOp>),
     Round(Box<FNode>),
+    /// The words of a `random_int`, which `Ctx::int` reads
+    RandomInt(Vec<i32>),
     Probe(i32, Box<FNode>),
     Wave(Box<FNode>, Box<FNode>, i32),
 }
@@ -145,6 +147,13 @@ impl FNode {
                 let (alpha, place, probe) = (value.alpha, value.place, value.probe);
                 Self::new(FOp::Round(Box::new(value)), alpha, place, probe)
             }
+            [[4], min, max, [_]] => {
+                // the bounds are integer words, compiled only to know what they read
+                let (min, max) = (Self::compile(min), Self::compile(max));
+                let (alpha, place, probe) =
+                    (min.alpha || max.alpha, min.place || max.place, min.probe || max.probe);
+                Self::new(FOp::RandomInt(arg.to_vec()), alpha, place, probe)
+            }
             [[crate::PROBE], [tag], value] => {
                 let value = Self::compile(value);
                 let (alpha, place) = (value.alpha, value.place);
@@ -226,6 +235,7 @@ impl FNode {
                 min + crate::curve(&c.points, x) * (max - min)
             }
             FOp::Round(v) => v.eval(ctx).round(),
+            FOp::RandomInt(words) => ctx.int(words) as f32,
             FOp::Probe(tag, v) => {
                 let v = v.eval(ctx);
                 crate::probe(*tag, v, ctx.path_id);
@@ -463,7 +473,7 @@ mod tests {
         }
 
         fn float(&mut self, depth: u32) -> Vec<i32> {
-            let kind = if depth == 0 { self.next(5) } else { self.next(12) };
+            let kind = if depth == 0 { self.next(5) } else { self.next(13) };
             match kind {
                 0 | 1 => vec![self.float_word()],
                 2 => concat_args(vec![&[2], &[0]]),
@@ -498,11 +508,23 @@ mod tests {
                     let (a, b) = (self.float(depth - 1), self.float(depth - 1));
                     concat_args(vec![&[8], &a, &b, &[self.next(4) as i32]])
                 }
+                11 => {
+                    let (min, max) = (self.int_bound(depth - 1), self.int_bound(depth - 1));
+                    concat_args(vec![&[4], &min, &max, &[self.next(50) as i32]])
+                }
                 _ => {
                     let a = self.float(depth - 1);
                     concat_args(vec![&[crate::PROBE], &[1], &a])
                 }
             }
+        }
+
+        /// A bound of a random_int: an integer word, or a round of a float
+        fn int_bound(&mut self, depth: u32) -> Vec<i32> {
+            if self.next(2) == 0 {
+                return vec![self.next(10) as i32 - 3];
+            }
+            concat_args(vec![&[6], &self.float(depth)])
         }
 
         fn color(&mut self, depth: u32) -> Vec<i32> {

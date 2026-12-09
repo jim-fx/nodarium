@@ -37,9 +37,11 @@ A `float` input is either a plain value or an **expression** produced by the `ma
                      wave: a profile repeated count times from value 0 to 1, 0 on a crest and 1 in a trough,
                      shape 0 sine, 1 tooth, 2 saw, 3 round
 [9, tag, value]      probe: the value, handed to the host with the tag as well, see below
+[4, min, max, seed]  random_int, read as the whole number it draws
+[6, value]           round: value rounded to the nearest whole number
 ```
 
-An `integer` input that isn't set by a setting is a plain value or the expression of the `random_int` or `round` node:
+A float input takes the output of `random_int` and `round` too, the two nodes that give an integer. An `integer` input that isn't set by a setting is a plain value or the expression of the `random_int` or `round` node:
 
 ```
 [4, min, max, seed]  random_int: a whole number from min to max, both included, every one equally likely
