@@ -231,6 +231,8 @@ impl Ctx {
                 min + curve(&points, x) * (max - min)
             }
             [[6], value] => self.float(value).round(),
+            // a random_int linked into a float input, its bounds are integer words
+            [[4], _, _, [_]] => self.int(arg) as f32,
             [[PROBE], [tag], value] => {
                 let v = self.float(value);
                 crate::probe(*tag, v, self.path_id);
@@ -1067,6 +1069,17 @@ mod tests {
             "{:?}",
             counts
         );
+    }
+
+    #[test]
+    fn test_random_int_read_as_a_float_is_the_integer_it_draws() {
+        let random = random_int_expr(3, 6, 42);
+        let (mut as_int, mut as_float) = (Ctx::default(), Ctx::default());
+        for _ in 0..100 {
+            let v = as_float.float(&random);
+            assert!((3.0..=6.0).contains(&v), "{}", v);
+            assert_eq!(v, as_int.int(&random) as f32);
+        }
     }
 
     #[test]
