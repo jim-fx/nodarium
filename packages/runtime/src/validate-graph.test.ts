@@ -32,7 +32,8 @@ const definitions = new Map(
     nodeDefinition('stem'),
     nodeDefinition('noise'),
     nodeDefinition('float', 'definition.json', 'core'),
-    nodeDefinition('random', 'definition.json', 'core')
+    nodeDefinition('random', 'definition.json', 'core'),
+    nodeDefinition('round', 'definition.json', 'core')
   ].map(d => [d.id as string, d])
 );
 
@@ -90,6 +91,17 @@ const mistakes: Record<string, (graph: Graph) => void> = {
 describe('validateGraph', () => {
   it('finds nothing in a graph without mistakes', () => {
     expect(validateGraph(threeNodes(), definitions)).toEqual([]);
+  });
+
+  it('takes an integer into a float input, not a float into an integer input', () => {
+    const graph = withMistake((g) => {
+      g.nodes.push({ id: 3, type: 'max/core/round', position: [0, 100], props: { value: 0.4 } });
+      g.edges.push([3, 0, 2, 'strength']);
+    });
+    expect(validateGraph(graph, definitions)).toEqual([]);
+    graph.nodes.push({ id: 4, type: 'max/core/float', position: [0, 200], props: {} });
+    graph.edges.push([4, 0, 1, 'amount']);
+    expect(codes(validateGraph(graph, definitions))).toEqual(['error incompatible-edge']);
   });
 
   // the table of #400, one mistake at a time
