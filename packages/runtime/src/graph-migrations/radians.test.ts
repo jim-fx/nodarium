@@ -24,14 +24,17 @@ async function build(graph: Graph) {
   }
 }
 
-/** Whether two builds made the same plant, up to the rounding of the converted angles */
+/**
+ * Whether two builds made the same plant, up to the rounding of the converted angles and the
+ * bulge of `leaf`, which reads across the width around a slice since `serrate` (the records are older)
+ */
 function expectSame(after: GeometrySummary, old: GeometrySummary, name: string) {
   expect(after.triangles, name).toBe(old.triangles);
   const extent = Math.max(...old.max.map((v, i) => v - old.min[i]), 1e-9);
   for (const key of ['min', 'max', 'center', 'spread'] as const) {
     for (let d = 0; d < 3; d++) {
       expect(Math.abs(after[key][d] - old[key][d]) / extent, `${name} ${key}[${d}]`)
-        .toBeLessThan(1e-4);
+        .toBeLessThan(3e-4);
     }
   }
 }

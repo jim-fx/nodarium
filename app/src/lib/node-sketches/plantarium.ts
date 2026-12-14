@@ -505,6 +505,31 @@ const mixShape: NodeSketch = {
   }
 };
 
+/** The half leaf with teeth cut in from its margin, saw teeth that lean to the tip */
+const serrateSketch: NodeSketch = {
+  input: 'shape',
+  output: 'shape',
+  draw: (p) => {
+    const half = halfLeaf(0.3);
+    const teeth = 8;
+    const cut = (t: number): number => {
+      const phase = (t * teeth) % 1;
+      return 1 - Math.min(phase / 0.8, (1 - phase) / 0.2);
+    };
+    const toothed = sample(
+      teeth * 8,
+      (t): SketchPoint => {
+        const [x] = half[Math.round(t * (half.length - 1))];
+        return [x - 0.06 * p * cut(t), lerp(0.08, 0.92, t)];
+      }
+    );
+    return {
+      input: [midrib, thick(half)],
+      output: [midrib, line(half, 'faint'), thick(toothed, 'accent')]
+    };
+  }
+};
+
 /** The profile a revolve turns around its midrib, a bud */
 const profile = sample(
   20,
@@ -572,6 +597,7 @@ export const PLANTARIUM_SKETCHES: Record<string, NodeSketch> = {
   'max/plantarium/leaf': leafNode,
   'max/plantarium/leaf_surface': leafSurface,
   'max/plantarium/mix_shape': mixShape,
+  'max/plantarium/serrate': serrateSketch,
   'max/plantarium/revolve': revolve,
   'max/plantarium/deform': deform
 };
