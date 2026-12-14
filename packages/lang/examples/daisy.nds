@@ -119,6 +119,7 @@ frame "Flower heads" violet {
       size: curve([0,0.6, 0.3,0.85, 0.6,1, 1,1], floret_age, max: 0.118),
       angle: curve([0,1, 0.3,1, 0.65,0, 1,0], floret_age, max: 1.2217rad),
     )
+    |> deform(amount: curve([0,1, 0.3,1, 0.65,0, 1,0], floret_age, max: 2.8rad))
 }
 
 frame "Roots" brown {

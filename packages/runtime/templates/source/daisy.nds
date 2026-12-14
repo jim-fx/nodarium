@@ -115,6 +115,7 @@ frame "Flower heads" violet {
       scale: flower_head_scale10,
       angle: curve([0,1, 0.3,1, 0.65,0, 1,0], flower_head_scale, max: 1.2217rad),
     )
+    |> deform(amount: curve([0,1, 0.3,1, 0.65,0, 1,0], flower_head_scale, max: 2.8rad))
 }
 
 frame "Roots" brown {

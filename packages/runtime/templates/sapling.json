@@ -260,7 +260,7 @@
         "color": { "type": "color", "label": "Blade", "value": [84, 116, 50] },
         "veins": { "type": "color", "label": "Veins", "value": [112, 140, 70] }
       },
-      "outputs": [{ "type": "geometry", "label": "Leaf" }]
+      "outputs": [{ "type": "path", "label": "Leaf" }]
     }
   ],
   "settings": {

@@ -2,7 +2,8 @@ use super::*;
 use nodarium_utils::{
     concat_args, encode_float,
     geometry::{
-        create_geometry_data, create_path, geometry_path_id, set_geometry_path_id, with_geometry_colors,
+        create_geometry_data, create_multiple_paths, create_path, encode_instances, wrap_instance_data,
+        wrap_multiple_paths, geometry_path_id, set_geometry_path_id, with_geometry_colors,
         wrap_geometry_data,
     },
     split_args,
@@ -280,4 +281,61 @@ fn a_curl_keeps_the_height_of_a_bent_geometry() {
 #[test]
 fn nothing_connected_gives_nothing() {
     assert_eq!(run(&[0, 1, 1, 1], BEND, &plain(0.5)), vec![0, 1, 1, 1]);
+}
+
+/// Two paths and, on each, two instances of `shape` placed by the node 9, after instances of node 3
+fn heads(shape: &[i32]) -> (Vec<i32>, Vec<i32>, Vec<i32>) {
+    let mut paths = create_multiple_paths(2, 3, 1, 1);
+    let ids: Vec<i32> = wrap_multiple_paths(&mut paths).iter().map(|p| p.link.id).collect();
+    assert_ne!(ids[0], ids[1]);
+    let mut identity = [0.0f32; 16];
+    for i in 0..4 {
+        identity[i * 5] = 1.0;
+    }
+    let placed = encode_instances(shape, &[identity; 4], &[ids[0], ids[0], ids[1], ids[1]], 9);
+    let before = encode_instances(shape, &[identity; 1], &[ids[0]], 3);
+    let each = split_args(&paths);
+    let input = concat_args(vec![&before, each[0], each[1], &placed]);
+    (input, placed, before)
+}
+
+fn instances_of(item: &[i32]) -> (Vec<i32>, Vec<i32>) {
+    let mut item = item.to_vec();
+    let data = wrap_instance_data(&mut item);
+    (data.path_ids.to_vec(), data.positions.iter().map(|p| p.to_bits() as i32).collect())
+}
+
+#[test]
+fn an_amount_of_the_path_bends_every_instance_by_the_path_it_sits_on() {
+    let shape = strip(3, 5, 0.2, 1.0);
+    let (input, placed, before) = heads(&shape);
+    // the position of the path among the paths, a quarter turn for the last one
+    let position = concat_args(vec![&[5], &[0]]);
+    let amount = concat_args(vec![&[0], &[2], &position, &plain(0.25)]);
+    let out = split_args(&run(&input, BEND, &amount)).iter().map(|i| i.to_vec()).collect::<Vec<_>>();
+
+    // what an earlier node placed and the paths stay, the last node's instances split in two
+    assert_eq!(out.len(), 5);
+    assert_eq!(out[0], before);
+    let (flat, bent) = (&out[3], &out[4]);
+    assert_eq!(instances_of(flat).0.len(), 2);
+    assert_eq!(instances_of(bent).0.len(), 2);
+    assert_ne!(instances_of(flat).0, instances_of(bent).0);
+    for (a, b) in instances_of(flat).1.iter().zip(instances_of(&placed).1) {
+        assert!((f32::from_bits(*a as u32) - f32::from_bits(b as u32)).abs() < 1e-5);
+    }
+    let expected = encode_instances(&run(&shape, BEND, &plain(0.25)), &[[0.0; 16]; 2], &[0, 0], 9);
+    assert_eq!(instances_of(bent).1, instances_of(&expected).1);
+}
+
+#[test]
+fn a_plain_amount_bends_the_shared_geometry_of_the_last_instance_node_once() {
+    let shape = strip(3, 5, 0.2, 1.0);
+    let (input, placed, before) = heads(&shape);
+    let out: Vec<Vec<i32>> = split_args(&run(&input, BEND, &plain(0.25))).iter().map(|i| i.to_vec()).collect();
+    assert_eq!(out.len(), 4);
+    assert_eq!(out[0], before);
+    let (path_ids, positions) = instances_of(&out[3]);
+    assert_eq!(path_ids, instances_of(&placed).0);
+    assert_ne!(positions, instances_of(&placed).1);
 }

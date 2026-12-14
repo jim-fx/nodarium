@@ -127,6 +127,11 @@ frame "Rosette" green {
     |> leaf(size: 9200cm, thickness: 0.5, x_resolution: 13, x_curve: 0.3rad)
     |> set_color(color: rosette_color)
 
+  let rosette_deforms = join(rosette_leaves, rosette_leaves2, rosette_leaves3, rosette_leaves4)
+    |> deform(mode: curl, amount: 0.35rad)
+    |> deform(mode: twist, amount: random(-0.7rad, 0.7rad, per_path))
+    |> deform(amount: curve([0,0.1, 0.5,0.6, 1,1]) * random(-2rad, -0.8rad, per_path))
+
   let rosette_age = curve([0,0.55, 0.6,0.9495, 1,0.825], max: 0.0019)
     * random(0.85, 1.15, per_instance)
     * curve(
@@ -140,10 +145,7 @@ frame "Rosette" green {
     rotation: 2.4rad,
   )
     |> instance_from_points(
-      geometry: join(rosette_leaves, rosette_leaves2, rosette_leaves3, rosette_leaves4)
-        |> deform(mode: curl, amount: 0.35rad)
-        |> deform(mode: twist, amount: random(-0.7rad, 0.7rad, per_path))
-        |> deform(amount: curve([0,0.1, 0.5,0.6, 1,1]) * random(-2rad, -0.8rad, per_path)),
+      geometry: rosette_deforms,
       scale: rosette_age2,
       angle: curve(min: 0.35rad, max: 1.25rad) + random(-0.25rad, 0.25rad, per_instance),
     )

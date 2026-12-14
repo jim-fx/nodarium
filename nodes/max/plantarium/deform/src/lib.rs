@@ -2,9 +2,13 @@ use glam::{Vec2, Vec3};
 use nodarium_macros::{nodarium_definition_file, nodarium_execute};
 use nodarium_utils::{
     concat_arg_vecs,
-    geometry::{is_geometry, split_items, wrap_geometry_data},
+    geometry::{
+        append_colored_geometry_data, append_geometry_data, encode_instances, NO_CREATOR, has_instance_colors, is_geometry,
+        path_link, split_items, wrap_geometry_data, wrap_instance_data, DeepestPaths,
+    },
     int, Ctx,
 };
+use std::collections::HashMap;
 
 nodarium_definition_file!("src/definition.json");
 
@@ -249,23 +253,128 @@ fn deform(ctx: &mut Ctx, geometry: &[i32], mode: Mode, amount: &[i32]) -> Vec<i3
     out
 }
 
+const INSTANCES: i32 = 2;
+
+fn is_instances(item: &[i32]) -> bool {
+    item.len() > 8 && item[2] == INSTANCES
+}
+
+/// The geometry the instances of `item` share, as an encoded geometry of its own
+fn instanced_geometry(item: &[i32]) -> Vec<i32> {
+    let mut item = item.to_vec();
+    let colored = has_instance_colors(&item);
+    let instances = wrap_instance_data(&mut item);
+    let (vertices, faces) = (instances.positions.len() / 3, instances.faces.len() / 3);
+    let mut geometry = Vec::new();
+    if colored {
+        append_colored_geometry_data(&mut geometry, vertices, faces);
+    } else {
+        append_geometry_data(&mut geometry, vertices, faces);
+    }
+    let data = wrap_geometry_data(&mut geometry);
+    data.positions.copy_from_slice(instances.positions);
+    data.normals.copy_from_slice(instances.normals);
+    data.faces.copy_from_slice(instances.faces);
+    if colored {
+        data.colors.copy_from_slice(instances.colors);
+    }
+    geometry
+}
+
+/// Bends the geometry the instances share, once
+fn deform_shared(ctx: &mut Ctx, item: &[i32], mode: Mode, amount: &[i32]) -> Vec<i32> {
+    let mut bent = deform(ctx, &instanced_geometry(item), mode, amount);
+    let bent = wrap_geometry_data(&mut bent);
+    let mut out = item.to_vec();
+    let data = wrap_instance_data(&mut out);
+    data.positions.copy_from_slice(bent.positions);
+    data.normals.copy_from_slice(bent.normals);
+    out
+}
+
+/// Bends every instance on its own, the amount read with the path it sits on and its number on
+/// it, like `instance` reads its inputs. Instances that come out the same share a geometry.
+fn deform_instances(
+    ctx: &mut Ctx,
+    item: &[i32],
+    paths: &HashMap<i32, (&[i32], usize)>,
+    path_count: usize,
+    mode: Mode,
+    amount: &[i32],
+) -> Vec<Vec<i32>> {
+    let geometry = instanced_geometry(item);
+    let mut copy = item.to_vec();
+    let instances = wrap_instance_data(&mut copy);
+
+    let mut groups: Vec<(Vec<i32>, Vec<[f32; 16]>, Vec<i32>)> = Vec::new();
+    let mut by_geometry: HashMap<Vec<i32>, usize> = HashMap::new();
+    let (mut path, mut number) = (None, 0);
+    for (k, &id) in instances.path_ids.iter().enumerate() {
+        if let Some(&(data, rank)) = paths.get(&id) {
+            if path != Some(id) {
+                ctx.set_path(data, rank, path_count);
+                path = Some(id);
+                number = 0;
+            }
+            ctx.set_instance(number);
+            number += 1;
+        }
+        let deformed = deform(ctx, &geometry, mode, amount);
+        let transform: [f32; 16] = instances.instances[k * 16..k * 16 + 16].try_into().unwrap();
+        let group = match by_geometry.get(&deformed) {
+            Some(&group) => group,
+            None => {
+                groups.push((deformed.clone(), Vec::new(), Vec::new()));
+                by_geometry.insert(deformed, groups.len() - 1);
+                groups.len() - 1
+            }
+        };
+        groups[group].1.push(transform);
+        groups[group].2.push(id);
+    }
+    groups
+        .iter()
+        .map(|(geometry, transforms, ids)| encode_instances(geometry, transforms, ids, item[6]))
+        .collect()
+}
+
 #[nodarium_execute]
 pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let mut ctx = Ctx::default();
     let mode = Mode::from_index(int(args[1]));
     let amount = args[2];
     let unchanged = amount.len() == 1 && ctx.float(amount) == 0.0;
+    let constant = amount.len() == 1;
 
-    let items: Vec<Vec<i32>> = split_items(args[0])
-        .into_iter()
-        .map(|item| {
-            if is_geometry(item) && !unchanged {
-                deform(&mut ctx, item, mode, amount)
-            } else {
-                item.to_vec()
-            }
-        })
-        .collect();
+    let all = split_items(args[0]);
+    let deepest = DeepestPaths::new(&all, 1);
+    let path_count = deepest.count(&all);
+    let mut paths: HashMap<i32, (&[i32], usize)> = HashMap::new();
+    for item in all.iter().filter(|item| deepest.contains(item)) {
+        paths.insert(path_link(item).id, (*item, paths.len()));
+    }
+
+    // only what the last instance node placed is bent, the instances of the nodes before it stay
+    let last = all.iter().rposition(|item| is_instances(item));
+    let last_creator = last.map_or(NO_CREATOR, |i| all[i][6]);
+    let placed_last = |i: usize, item: &[i32]| {
+        is_instances(item) && if last_creator == NO_CREATOR { Some(i) == last } else { item[6] == last_creator }
+    };
+
+    let mut items: Vec<Vec<i32>> = Vec::new();
+    for (i, item) in all.iter().enumerate() {
+        if unchanged {
+            items.push(item.to_vec());
+        } else if is_geometry(item) {
+            items.push(deform(&mut ctx, item, mode, amount));
+        } else if placed_last(i, item) && constant {
+            items.push(deform_shared(&mut ctx, item, mode, amount));
+        } else if placed_last(i, item) {
+            items.extend(deform_instances(&mut ctx, item, &paths, path_count, mode, amount));
+        } else {
+            items.push(item.to_vec());
+        }
+    }
 
     // a single geometry stays one, it is no list
     if is_geometry(args[0]) {

@@ -3,6 +3,8 @@
 // change: order (path.position for heads on scapes, alpha for flowers along a spike or leaves along
 // a stem, random(0, 1, uniform, per_path) for organs on one level only), stagger and start; the
 // points of the curves move the stages
+// per head: opening and spent read through angle and scale of the instances on a head, and through
+// the amount of a deform right after an instance node, shape each ring by the age of its own head
 nodarium 20
 meta { title: "Part: organ age", unit: cm }
 settings { time.t: 1 }

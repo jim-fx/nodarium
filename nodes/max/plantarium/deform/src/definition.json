@@ -1,17 +1,17 @@
 {
   "id": "max/plantarium/deform",
   "meta": {
-    "description": "Bends, curls or twists a geometry along the axis it grows on, -z from its base, the way leaf, leaf_surface and instance place a leaf. The amount is read along the geometry with alpha from its base to its tip and, for curl, with alpha across from its middle to its edge, so a curve of alpha says where it bends. Curl and twist before bend, they work on the straight geometry."
+    "description": "Bends, curls or twists a geometry along the axis it grows on, -z from its base, the way leaf, leaf_surface and instance place a leaf. The amount is read along the geometry with alpha from its base to its tip and, for curl, with alpha across from its middle to its edge, so a curve of alpha says where it bends. Curl and twist before bend, they work on the straight geometry. Right after an instance node it bends what that node placed, every instance on its own, with the amount read for the path it sits on (path_info, a random per path, alpha as the path's position among the paths) and for its number on it, so a bud and an old head of one plant curl differently."
   },
   "outputs": [
-    "geometry"
+    "path"
   ],
   "inputs": {
     "geometry": {
       "type": "geometry",
       "accepts": ["path"],
       "external": true,
-      "description": "A geometry, or a list of them from leaf_surface with variants or a join node. Every geometry is deformed on its own, everything else passes through."
+      "description": "A geometry, or a list of them from leaf_surface with variants or a join node, or the plant after an instance node: then the instances of that node are deformed, each with the amount of its own path, and the paths and the instances of earlier nodes pass through. Every geometry is deformed on its own, everything else passes through."
     },
     "mode": {
       "type": "select",
