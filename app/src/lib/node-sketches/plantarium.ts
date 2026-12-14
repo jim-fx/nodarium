@@ -530,6 +530,23 @@ const serrateSketch: NodeSketch = {
   }
 };
 
+/** Half leaves drawn from words: the widest point moves up the leaf and the base gets blunter */
+const shapeParam: NodeSketch = {
+  output: 'shape',
+  draw: (p) => {
+    const half = sample(24, (t): SketchPoint => {
+      const widest = lerp(0.3, 0.65, p);
+      const u = t < widest ? 1 - t / widest : (t - widest) / (1 - widest);
+      const round = t < widest ? lerp(1, 2.5, p) : 1.6;
+      return [
+        0.5 + 0.3 * Math.pow(1 - Math.pow(u, round), 1 / Math.min(round, 1.6)),
+        lerp(0.08, 0.92, t)
+      ];
+    });
+    return { input: [], output: [midrib, thick(half, 'accent')] };
+  }
+};
+
 /** The profile a revolve turns around its midrib, a bud */
 const profile = sample(
   20,
@@ -598,6 +615,7 @@ export const PLANTARIUM_SKETCHES: Record<string, NodeSketch> = {
   'max/plantarium/leaf_surface': leafSurface,
   'max/plantarium/mix_shape': mixShape,
   'max/plantarium/serrate': serrateSketch,
+  'max/plantarium/shape_param': shapeParam,
   'max/plantarium/revolve': revolve,
   'max/plantarium/deform': deform
 };

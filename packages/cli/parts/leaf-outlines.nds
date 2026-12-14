@@ -29,6 +29,10 @@ frame "Outlines" green {
     depth: curve([0,0, 0.3,0, 0.45,1, 1,1], max: 2.4),
     round: 0.85,
   )
+  // the same from the words of a flora: `shape_param` takes the length over the width, where the leaf
+  // is widest (0 base, 1 tip) and the shape of the base and the tip (-1 drawn out, 0 acute, 0.75
+  // round, 1 truncate), see Shapes in docs/PLANTARIUM.md for every leaf type
+  let spathulate_param = shape_param(aspect: 2.8, widest: 0.68, base: -0.4, apex: 0.8, points: 28)
   // ovate: 2:1, broadest a third of the way up, a pointed tip (devils-backbone)
   let ovate = shape([50,100, 46.5,98.5, 39,95, 32,88.5, 27.5,80, 25.5,70, 25.3,61, 26.8,51, 29.8,41,
                      33.8,31, 38.2,22, 42.6,14, 46.2,7.5, 48.6,3, 50,0])
