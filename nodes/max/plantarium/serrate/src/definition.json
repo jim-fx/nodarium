@@ -1,0 +1,48 @@
+{
+  "id": "max/plantarium/serrate",
+  "meta": {
+    "description": "Cuts teeth into the margin of a shape: serrate (sharp, pointing to the tip) or crenate (rounded scallops) by one input. The tips of the teeth lie on the outline of the shape, the valleys between them depth units inward. The points stay sorted by y, so leaf takes the result like any shape."
+  },
+  "outputs": [
+    "shape"
+  ],
+  "inputs": {
+    "shape": {
+      "type": "shape",
+      "description": "The shape to cut teeth into. It keeps its points, the teeth are added between them.",
+      "external": true,
+      "value": [47.8, 100, 47.8, 82.8, 30.9, 69.1, 23.2, 40.7, 27.1, 14.5, 42.5, 0]
+    },
+    "teeth": {
+      "type": "integer",
+      "description": "How many teeth each side has from the base to the tip, evenly spaced along the leaf. A leaf of twice the size wants about twice as many. Teeth where depth is 0 are left out.",
+      "min": 1,
+      "max": 40,
+      "value": 8
+    },
+    "depth": {
+      "type": "float",
+      "description": "How far the valleys between the teeth lie inside the outline, in units of the box of 100 (50 is the midrib). 0 leaves the shape as it is. Read along the leaf with alpha from the base (0) to the tip (1): a curve of alpha keeps the teeth off the base, a wave makes them uneven.",
+      "min": 0,
+      "max": 30,
+      "step": 0.1,
+      "value": 4
+    },
+    "skew": {
+      "type": "float",
+      "description": "Which way the teeth lean, read once per tooth. 0 is symmetric, 1 gives saw teeth with a long flank on the base side and a steep one on the tip side, pointing to the tip, -1 points them to the base.",
+      "min": -1,
+      "max": 1,
+      "step": 0.05,
+      "value": 0
+    },
+    "round": {
+      "type": "float",
+      "description": "The profile of a tooth, read once per tooth. 0 makes sharp teeth with straight flanks, 1 rounded scallops with sharp valleys between them, like the crenate margin of a daisy leaf.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "value": 0
+    }
+  }
+}
