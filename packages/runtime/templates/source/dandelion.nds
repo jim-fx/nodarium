@@ -70,6 +70,31 @@ frame "Rosette" green {
     )
     |> noise(scale: 14, strength: 0.03, directional_strength: vec3(1, 0, 0))
 
+  let rosette_leaves = rosette_stems
+    |> branch_from_points(
+      points: rosette_stems |> points_on_path(
+        amount: random_int(8, 14),
+        highest_point: 0.8,
+        rotation: 3.1416rad,
+        offset_single: 0.85,
+      ),
+      length: curve([0,0.45, 0.5,0.8, 1,1], max: 15cm)
+        * random(0.75, 1.2, uniform, per_path)
+        * (random(0.75, 1.2) * curve(rosette_length, min: 1.15, max: 0.6)),
+      thickness: 2.1,
+      angle: random(-0.85rad, -0.5rad, per_path) + random(-0.18rad, 0.18rad),
+    )
+    |> noise(scale: 30, strength: 0.02, directional_strength: vec3(0, 1, 0))
+    |> leaf_surface(
+      scale: 100,
+      smooth: curve(rosette_length, min: 0.012, max: 0.045),
+      margin: wave(shape: tooth, count: 40) * 0.1,
+      relief: 0.004,
+      color: rosette_color,
+      variants: 8,
+    )
+    |> deform(mode: curl, amount: 0.45rad)
+
   let rosette_age = curve(
     [0,0, 0.15,0.3, 0.5,0.85, 0.8,1, 1,1],
     time * 2 - alpha * 0.9 - random(0, 0.4, uniform, per_instance),
@@ -85,30 +110,7 @@ frame "Rosette" green {
     height: 0.8cm,
   )
     |> instance_from_points(
-      geometry: rosette_stems
-        |> branch_from_points(
-          points: rosette_stems |> points_on_path(
-            amount: random_int(8, 14),
-            highest_point: 0.8,
-            rotation: 3.1416rad,
-            offset_single: 0.85,
-          ),
-          length: curve([0,0.45, 0.5,0.8, 1,1], max: 15cm)
-            * random(0.75, 1.2, uniform, per_path)
-            * (random(0.75, 1.2) * curve(rosette_length, min: 1.15, max: 0.6)),
-          thickness: 2.1,
-          angle: random(-0.85rad, -0.5rad, per_path) + random(-0.18rad, 0.18rad),
-        )
-        |> noise(scale: 30, strength: 0.02, directional_strength: vec3(0, 1, 0))
-        |> leaf_surface(
-          scale: 100,
-          smooth: curve(rosette_length, min: 0.012, max: 0.045),
-          margin: wave(shape: tooth, count: 40) * 0.1,
-          relief: 0.004,
-          color: rosette_color,
-          variants: 8,
-        )
-        |> deform(mode: curl, amount: 0.45rad),
+      geometry: rosette_leaves,
       scale: rosette_age2,
       angle: curve(taproot_length, min: 0.14rad, max: 0.65rad)
         + curve([0,0, 0.5,0.15, 1,1], max: 0.35rad)

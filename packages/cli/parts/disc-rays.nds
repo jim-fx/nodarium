@@ -1,6 +1,8 @@
-// disc-rays: a composite head, a domed disc with rays around it and green bracts below, that opens from a bud
+// disc-rays: a composite head, a domed disc with rays around it and green bracts below, that opens from a bud and whose old rays hang
 // from: daisy (disc sectors, two rings of rays at the golden angle, bracts), dandelion (rays by
 // the phase, face path)
+// per head: a deform right after an instance node bends what it placed with the open and spent of
+// the path it sits on, so the bracts curl over the bud into a green ball, lie below the rays when open, and the old rays reflex
 // change: rays, radius, the colours and the ray outline; open and size from organ-age; a ray
 // outline without width at its inner end starts the ray at the edge of the disc
 nodarium 20
@@ -15,6 +17,8 @@ group DiscRays(
   radius: float = 1.2cm in 0..10cm,
   // 0 a closed bud, 1 the rays spread flat
   open: float = 1 in 0..1,
+  // 0 fresh, 1 withered: the rays hang down
+  spent: float = 0 in 0..1,
   // The size of the whole head, for a bud that swells
   size: float = 1 in 0..1,
   ray_color: color = #F6F4EE,
@@ -54,20 +58,22 @@ group DiscRays(
       lowest_instance: 0,
       highest_instance: 0,
       rotation: golden,
-      scale: size * random(0.9, 1.1, uniform, per_instance),
-      angle: lerp(80deg, 3deg, open),
+      scale: size * open * random(0.9, 1.1, uniform, per_instance),
+      angle: lerp(80deg, 3deg, open) - 25deg * spent,
       face: path,
     )
+    |> deform(mode: bend, amount: -1rad * spent)
     |> instance(
       geometry: ray,
       amount: round(rays * 0.4),
       lowest_instance: 0,
       highest_instance: 0,
       rotation: golden,
-      scale: 0.88 * size * random(0.9, 1.1, uniform, per_instance),
-      angle: lerp(85deg, 12deg, open),
+      scale: 0.88 * size * open * random(0.9, 1.1, uniform, per_instance),
+      angle: lerp(85deg, 12deg, open) - 25deg * spent,
       face: path,
     )
+    |> deform(mode: bend, amount: -1rad * spent)
     |> instance(
       geometry: shape([50,100, 38,96, 33,80, 32,50, 36,20, 44,4, 50,0])
         |> leaf(size: radius * 0.5, thickness: 6, x_curve: 0.4rad)
@@ -77,9 +83,10 @@ group DiscRays(
       highest_instance: 0,
       rotation: tau / 13,
       scale: size,
-      angle: lerp(88deg, -10deg, open),
+      angle: lerp(20deg, -30deg, open),
       face: path,
     )
+    |> deform(mode: bend, amount: 2.6rad * (1 - open))
 
   return head
 }
@@ -93,6 +100,7 @@ let stems = stem(amount: 5, length: 10cm, thickness: 0.12cm, taper: 0.1)
 
 let heads = stems |> DiscRays(
   open: curve([0,0, 0.5,0.6, 1,1], path.position),
+  spent: curve([0,0, 0.7,0, 1,1], path.position),
   size: curve([0,0.5, 0.5,0.9, 1,1], path.position),
 )
 

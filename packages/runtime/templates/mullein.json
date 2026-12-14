@@ -2008,7 +2008,7 @@
       },
       "outputs": [
         {
-          "type": "geometry",
+          "type": "path",
           "label": "Leaf"
         }
       ]

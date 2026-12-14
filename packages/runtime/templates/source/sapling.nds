@@ -7,7 +7,7 @@ group BirchLeaf(
   variants: integer = 4 in 1..16,
   color: color = #547432,
   veins: color = #708C46,
-) -> (leaf: geometry) {
+) -> (leaf: path) {
   frame "Veins" green {
     let vein_stems = variants
       |> stem(

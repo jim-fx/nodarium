@@ -16,7 +16,7 @@ group LeafArch(
   curl: float = 0.35 in -1.5..1.5,
   // How far a leaf twists around its midrib, at most
   twist: float = 0.5 in 0..1.5,
-) -> (leaves: geometry) {
+) -> (leaves: path) {
   let leaves = join(leaf, leaf, leaf, leaf)
     |> deform(mode: curl, amount: curl)
     |> deform(mode: twist, amount: twist * random(-1, 1, uniform, per_path))

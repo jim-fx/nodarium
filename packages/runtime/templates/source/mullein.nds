@@ -8,7 +8,7 @@ group MulleinLeaf(
   variants: integer = 5 in 1..16,
   color: color = #94A280,
   veins: color = #B0BA9A,
-) -> (leaf: geometry) {
+) -> (leaf: path) {
   frame "Veins" green {
     let vein_stems = variants
       |> stem(
