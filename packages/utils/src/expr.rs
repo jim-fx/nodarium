@@ -180,6 +180,13 @@ impl Ctx {
         self.epoch = self.epoch.wrapping_add(1);
     }
 
+    /// Reads like a node that works on no path: for a plain geometry among instances, so it does
+    /// not read what the last instance left.
+    pub fn set_plain(&mut self) {
+        self.thickness = 0.0;
+        self.set_path_info(PathInfo::default());
+    }
+
     /// Like `set_path`, for a path that doesn't exist yet, e.g. a stem that is about to be made.
     pub fn set_path_info(&mut self, info: PathInfo) {
         self.path = info;

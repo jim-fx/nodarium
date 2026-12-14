@@ -55,7 +55,7 @@ fn color_geometry(ctx: &mut Ctx, geometry: &[i32], color: &[i32], mode: Mode) ->
 
 /// The instances of `item` each in the color read for the path they sit on and their number on
 /// it, like `instance` reads its inputs. Instances that come out the same share a geometry.
-fn color_instances(ctx: &mut Ctx, item: &[i32], hosts: &InstanceHosts, color: &[i32], mode: Mode) -> Vec<Vec<i32>> {
+fn color_instances(ctx: &mut Ctx, item: &[i32], index: usize, hosts: &InstanceHosts, color: &[i32], mode: Mode) -> Vec<Vec<i32>> {
     let mut geometry = instanced_geometry(item);
     let data = wrap_geometry_data(&mut geometry);
     let places = vertex_places(data.positions);
@@ -76,15 +76,13 @@ fn color_instances(ctx: &mut Ctx, item: &[i32], hosts: &InstanceHosts, color: &[
 
     let mut groups: Vec<(Vec<i32>, Vec<[f32; 16]>, Vec<i32>)> = Vec::new();
     let mut by_colors: HashMap<Vec<u32>, usize> = HashMap::new();
-    let (mut path, mut number) = (None, 0);
+    let mut path = None;
     for (k, &id) in instances.path_ids.iter().enumerate() {
         if path != Some(id) {
             hosts.set_path(ctx, id);
             path = Some(id);
-            number = 0;
         }
-        ctx.set_instance(number);
-        number += 1;
+        ctx.set_instance(hosts.number(index, k));
         hosts.set_spot(ctx, id, &transforms(k));
         let colors = if expr.reads_alpha() {
             let mut read = Vec::with_capacity(places.len());
@@ -175,9 +173,10 @@ pub fn execute(args: &[&[i32]]) -> Output {
                 }
             });
         } else if is_geometry(item) {
+            ctx.set_plain();
             out.extend(color_geometry(&mut ctx, item, args[1], mode));
         } else if hosts.places(i, item) {
-            for colored in color_instances(&mut ctx, item, &hosts, args[1], mode) {
+            for colored in color_instances(&mut ctx, item, i, &hosts, args[1], mode) {
                 out.extend(colored);
             }
         } else {
@@ -202,7 +201,7 @@ mod tests {
         abi::{self, Output},
         concat_args, encode_color, encode_float,
         geometry::{
-            create_multiple_paths, encode_instances, extrude_path, wrap_instance_data, is_path, wrap_geometry_data, wrap_multiple_paths,
+            create_multiple_paths, encode_instances, extrude_path, path_link, set_path_link, wrap_instance_data, PathLink, is_path, wrap_geometry_data, wrap_multiple_paths,
             wrap_path, Mesh, COLORED_PATH, NO_PATH,
         },
         mix_colors, opaque, split_args, wrap_arg, MIX_COLOR, NO_COLOR,
@@ -430,6 +429,87 @@ mod tests {
             assert_ne!(colors(7, per_path), colors(8, per_path));
             assert_eq!(colors(7, per_path), colors(7, per_path));
         }
+    }
+
+    /// One path of five points straight up from 0 to 4 in y, grown by `grown`
+    fn upright(grown: f32) -> (Vec<i32>, i32) {
+        let mut path = create_multiple_paths(1, 5, 1, 1);
+        for data in wrap_multiple_paths(&mut path) {
+            for i in 0..5 {
+                data.points[i * 4..i * 4 + 4].copy_from_slice(&[0.0, i as f32, 0.0, 0.1]);
+            }
+        }
+        let mut item = split_args(&path)[0].to_vec();
+        let link = path_link(&item);
+        set_path_link(&mut item, PathLink { grown, ..link });
+        (item, link.id)
+    }
+
+    fn at(y: f32) -> [f32; 16] {
+        let mut m = [0.0f32; 16];
+        for i in 0..4 {
+            m[i * 5] = 1.0;
+        }
+        m[13] = y;
+        m
+    }
+
+    /// The color of every instance of the output by its height
+    fn by_height(out: &[i32]) -> Vec<(f32, u32)> {
+        let mut found = Vec::new();
+        for item in items(out).iter().filter(|i| i[2] == 2) {
+            let mut item = item.clone();
+            let data = wrap_instance_data(&mut item);
+            for k in 0..data.instance_amount {
+                found.push((data.instances[k * 16 + 13], data.colors[0]));
+            }
+        }
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found
+    }
+
+    fn list(path: &[i32], placed: &[&[i32]]) -> Vec<i32> {
+        let mut all = vec![path];
+        all.extend(placed);
+        concat_args(all)
+    }
+
+    #[test]
+    fn the_age_of_an_instance_is_read_where_it_sits_on_a_path_that_has_not_grown_up() {
+        let (path, id) = upright(0.5);
+        let placed = encode_instances(&leaf(), &[at(1.0), at(3.0)], &[id, id], 9);
+        let by_age = concat_args(vec![&[MIX_COLOR], &encode_color(BROWN), &encode_color(GREEN), &concat_args(vec![&[5], &[7]])]);
+        let colors = by_height(&run(&list(&path, &[&placed]), &by_age));
+        // a quarter and three quarters up the path, which is half of its full length: alpha 0.125 and 0.375
+        assert_eq!(colors.len(), 2);
+        assert_eq!(colors[0].1, opaque(mix_colors(BROWN, GREEN, 0.5 - 0.125)));
+        assert_eq!(colors[1].1, opaque(mix_colors(BROWN, GREEN, 0.5 - 0.375)));
+    }
+
+    #[test]
+    fn the_instances_of_a_joined_geometry_are_numbered_along_the_path_like_one_geometry_is() {
+        let (path, id) = upright(1.0);
+        let other = run(&leaf(), &gradient());
+        let per_instance = concat_args(vec![&[1], &[encode_float(0.0)], &[encode_float(1.0)], &[7], &[1], &[0], &[0], &[0], &[1]]);
+        let tint = concat_args(vec![&[MIX_COLOR], &encode_color(BROWN), &encode_color(GREEN), &per_instance]);
+        let one = encode_instances(&leaf(), &[at(1.0), at(2.0), at(3.0)], &[id; 3], 9);
+        let first = encode_instances(&leaf(), &[at(1.0), at(3.0)], &[id; 2], 9);
+        let second = encode_instances(&other, &[at(2.0)], &[id], 9);
+        let single = by_height(&run(&list(&path, &[&one]), &tint));
+        let joined = by_height(&run(&list(&path, &[&first, &second]), &tint));
+        assert_eq!(single, joined);
+        assert!(single[0].1 != single[1].1 && single[1].1 != single[2].1);
+    }
+
+    #[test]
+    fn a_plain_geometry_after_instances_reads_no_path_and_no_instance() {
+        let (path, id) = upright(0.5);
+        let placed = encode_instances(&leaf(), &[at(1.0)], &[id], 9);
+        let by_age = concat_args(vec![&[MIX_COLOR], &encode_color(BROWN), &encode_color(GREEN), &concat_args(vec![&[5], &[7]])]);
+        let out = items(&run(&list(&path, &[&placed, &leaf()]), &by_age));
+        let mut plain = out.last().unwrap().clone();
+        let mut alone = run(&leaf(), &by_age);
+        assert_eq!(wrap_geometry_data(&mut plain).colors, wrap_geometry_data(&mut alone).colors);
     }
 
     #[test]

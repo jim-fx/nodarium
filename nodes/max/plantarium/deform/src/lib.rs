@@ -312,6 +312,7 @@ fn deform_shared(ctx: &mut Ctx, item: &[i32], mode: Mode, amount: &[i32], waves:
 fn deform_instances(
     ctx: &mut Ctx,
     item: &[i32],
+    index: usize,
     hosts: &InstanceHosts,
     mode: Mode,
     amount: &[i32],
@@ -323,15 +324,13 @@ fn deform_instances(
 
     let mut groups: Vec<(Vec<i32>, Vec<[f32; 16]>, Vec<i32>)> = Vec::new();
     let mut by_geometry: HashMap<Vec<i32>, usize> = HashMap::new();
-    let (mut path, mut number) = (None, 0);
+    let mut path = None;
     for (k, &id) in instances.path_ids.iter().enumerate() {
         if path != Some(id) {
             hosts.set_path(ctx, id);
             path = Some(id);
-            number = 0;
         }
-        ctx.set_instance(number);
-        number += 1;
+        ctx.set_instance(hosts.number(index, k));
         let transform: [f32; 16] = instances.instances[k * 16..k * 16 + 16].try_into().unwrap();
         hosts.set_spot(ctx, id, &transform);
         let deformed = deform(ctx, &geometry, mode, amount, waves);
@@ -370,11 +369,12 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         if unchanged {
             items.push(item.to_vec());
         } else if is_geometry(item) {
+            ctx.set_plain();
             items.push(deform(&mut ctx, item, mode, amount, waves));
         } else if hosts.places(i, item) && constant {
             items.push(deform_shared(&mut ctx, item, mode, amount, waves));
         } else if hosts.places(i, item) {
-            items.extend(deform_instances(&mut ctx, item, &hosts, mode, amount, waves));
+            items.extend(deform_instances(&mut ctx, item, i, &hosts, mode, amount, waves));
         } else {
             items.push(item.to_vec());
         }
