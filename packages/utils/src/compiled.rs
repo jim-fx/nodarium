@@ -228,7 +228,7 @@ impl FNode {
             FOp::Across => ctx.across,
             FOp::Vein => ctx.vein,
             FOp::Thickness => ctx.thickness,
-            FOp::Field(f) => ctx.path.read(*f, ctx.alpha),
+            FOp::Field(f) => ctx.path.read(*f, ctx.spot.unwrap_or(ctx.alpha)),
             FOp::Curve(c) => {
                 let x = c.value.eval(ctx).clamp(0.0, 1.0);
                 let (min, max) = (c.min.eval(ctx), c.max.eval(ctx));

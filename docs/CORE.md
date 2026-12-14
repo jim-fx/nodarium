@@ -32,7 +32,9 @@ A `float` input is either a plain value or an **expression** produced by the `ma
                      curve: min + curve(value) * (max - min), value clamped to 0-1
 [5, field]           path_info (Plantarium): a value of the path the node works on, field is the option of the node:
                      0 position, 1 index, 2 count, 3 depth, 4 parent position, 5 length, 6 grown, 7 age,
-                     8 thickness (of the path where instance or instance_from_points places one)
+                     8 thickness (of the path where instance or instance_from_points places one, and of the instance
+                     that set_color or deform works on after an instance node); age is read at alpha, and for
+                     such an instance at its spot on the path, `Ctx::set_spot`
 [8, value, count, shape]
                      wave: a profile repeated count times from value 0 to 1, 0 on a crest and 1 in a trough,
                      shape 0 sine, 1 tooth, 2 saw, 3 round

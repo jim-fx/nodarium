@@ -3,8 +3,9 @@
 // change: order (path.position for heads on scapes, alpha for flowers along a spike or leaves along
 // a stem, random(0, 1, uniform, per_path) for organs on one level only), stagger and start; the
 // points of the curves move the stages
-// per head: opening and spent read through angle and scale of the instances on a head, and through
-// the amount of a deform right after an instance node, shape each ring by the age of its own head
+// per head: opening and spent read through angle and scale of the instances on a head, through
+// the amount of a deform right after an instance node, shape each ring by the age of its own head,
+// and through the color of a set_color right after it: mix_color(fresh, spent, factor: spent)
 nodarium 20
 meta { title: "Part: organ age", unit: cm }
 settings { time.t: 1 }
@@ -41,7 +42,8 @@ let scapes = stem(amount: 6, length: 12cm * curve([0,0.3, 1,1], head.age + 0.2),
   |> gravity(strength: -0.3)
   |> set_color(#6A8C46)
 
-// A leaf is coloured before it is placed, so a colour by age is a pick from a join
+// A set_color before the instance gives every head the same colour, so the colour by age comes
+// after the instance, read with the path of each head
 let petal = shape([50,100, 40,90, 36,60, 40,25, 46,6, 50,0])
   |> leaf(size: 1.6cm, thickness: 2, x_curve: 0.3rad)
 
@@ -59,15 +61,14 @@ let heads = scapes
     face: path,
   )
   |> instance(
-    geometry: join(petal |> set_color(#F4F2EA), petal |> set_color(#9A7A52)),
+    geometry: petal |> set_color(#F4F2EA),
     amount: 14,
     lowest_instance: 0,
     rotation: golden,
     scale: head.size,
     angle: lerp(85deg, 5deg, head.opening) - 50deg * head.spent,
-    pick: index,
-    index: head.spent,
     face: path,
   )
+  |> set_color(color: mix_color(#F4F2EA, #9A7A52, factor: head.spent))
 
 output(to_geometry(heads))

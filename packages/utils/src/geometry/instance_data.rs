@@ -1,4 +1,8 @@
-use super::{GeometryData, NO_CREATOR, NO_PATH};
+use super::{
+    append_colored_geometry_data, append_geometry_data, is_path, max_path_depth, path_link, wrap_geometry_data, wrap_path, DeepestPaths, GeometryData, NO_CREATOR, NO_PATH,
+};
+use crate::{Ctx, PathInfo};
+use std::collections::{HashMap, HashSet};
 
 pub struct InstanceData<'a> {
     pub instances: &'a mut [f32],
@@ -157,6 +161,141 @@ pub fn encode_instances(geometry: &[i32], transforms: &[[f32; 16]], path_ids: &[
 pub fn has_instance_colors(instances: &[i32]) -> bool {
     let (v, f, n) = (instances[3] as usize, instances[4] as usize, instances[5] as usize);
     v > 0 && instances.len() == instance_data_len(v, f, n) + v
+}
+
+/// Whether a list item is a set of encoded instances, brackets included.
+pub fn is_instances(item: &[i32]) -> bool {
+    item.len() > 8 && item[2] == 2
+}
+
+/// The geometry the instances of `item` share, as an encoded geometry of its own
+pub fn instanced_geometry(item: &[i32]) -> Vec<i32> {
+    let mut item = item.to_vec();
+    let colored = has_instance_colors(&item);
+    let instances = wrap_instance_data(&mut item);
+    let (vertices, faces) = (instances.positions.len() / 3, instances.faces.len() / 3);
+    let mut geometry = Vec::new();
+    if colored {
+        append_colored_geometry_data(&mut geometry, vertices, faces);
+    } else {
+        append_geometry_data(&mut geometry, vertices, faces);
+    }
+    let data = wrap_geometry_data(&mut geometry);
+    data.positions.copy_from_slice(instances.positions);
+    data.normals.copy_from_slice(instances.normals);
+    data.faces.copy_from_slice(instances.faces);
+    if colored {
+        data.colors.copy_from_slice(instances.colors);
+    }
+    geometry
+}
+
+/// The instances of the last instance node of a plant and the paths they sit on, for a node
+/// that reads an input for each instance after `instance`, like `deform` and `set_color`.
+/// Instances of earlier nodes are left alone.
+pub struct InstanceHosts<'a> {
+    last: Option<usize>,
+    last_creator: i32,
+    paths: HashMap<i32, (&'a [i32], usize)>,
+    count: usize,
+    numbers: HashMap<(usize, usize), i32>,
+}
+
+impl<'a> InstanceHosts<'a> {
+    pub fn new(all: &[&'a [i32]]) -> Self {
+        let last = all.iter().rposition(|item| is_instances(item));
+        let last_creator = last.map_or(NO_CREATOR, |i| all[i][6]);
+        let mut hosts = Self { last, last_creator, paths: HashMap::new(), count: 0, numbers: HashMap::new() };
+        let mut ids: HashSet<i32> = HashSet::new();
+        for item in all.iter().enumerate().filter(|(i, item)| hosts.places(*i, item)).map(|(_, item)| item) {
+            let mut copy = item.to_vec();
+            ids.extend(wrap_instance_data(&mut copy).path_ids.iter().copied());
+        }
+        // `instance` ranks the paths of its `depth` deepest levels, which is as deep as the
+        // shallowest path that carries instances of that node
+        let shallowest = all.iter().filter(|item| is_path(item) && ids.contains(&path_link(item).id)).map(|item| item[3]).min();
+        let depth = shallowest.map_or(1, |d| (max_path_depth(all) - d + 1).max(1));
+        let deepest = DeepestPaths::new(all, depth);
+        hosts.count = deepest.count(all);
+        for item in all.iter().filter(|item| deepest.contains(item)) {
+            let rank = hosts.paths.len();
+            hosts.paths.insert(path_link(item).id, (*item, rank));
+        }
+        let mut on_path: HashMap<i32, Vec<(f32, usize, usize)>> = HashMap::new();
+        for (i, item) in all.iter().enumerate().filter(|(i, item)| hosts.places(*i, item)) {
+            let mut copy = item.to_vec();
+            let data = wrap_instance_data(&mut copy);
+            for (k, &id) in data.path_ids.iter().enumerate() {
+                let transform: [f32; 16] = data.instances[k * 16..k * 16 + 16].try_into().unwrap();
+                let spot = hosts.spot_of(id, &transform).map_or(0.0, |s| s.0);
+                on_path.entry(id).or_default().push((spot, i, k));
+            }
+        }
+        for list in on_path.values_mut() {
+            list.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+            for (number, &(_, i, k)) in list.iter().enumerate() {
+                hosts.numbers.insert((i, k), number as i32);
+            }
+        }
+        hosts
+    }
+
+    /// Whether the item `i` was placed by the last instance node
+    pub fn places(&self, i: usize, item: &[i32]) -> bool {
+        is_instances(item) && if self.last_creator == NO_CREATOR { Some(i) == self.last } else { item[6] == self.last_creator }
+    }
+
+    /// Reads like `instance` does for the instances on the path with this id
+    pub fn set_path(&self, ctx: &mut Ctx, id: i32) {
+        match self.paths.get(&id) {
+            Some(&(data, rank)) => ctx.set_path(data, rank, self.count),
+            // an instance of no path, or of one `instance` did not rank, reads like a plain geometry
+            None => ctx.set_path_info(PathInfo::default()),
+        }
+    }
+
+    /// Where an instance with this matrix sits on the path with this id: its alpha when
+    /// `instance` placed it, and the thickness of the path there.
+    fn spot_of(&self, id: i32, transform: &[f32; 16]) -> Option<(f32, f32)> {
+        let &(data, _) = self.paths.get(&id)?;
+        let path = wrap_path(data);
+        let n = path.points.len() / 4;
+        if n < 2 {
+            return None;
+        }
+        let at = [transform[12], transform[13], transform[14]];
+        let point = |i: usize| &path.points[i * 4..i * 4 + 4];
+        let mut best = (f32::MAX, 0.0f32, 0.0f32);
+        for i in 0..n - 1 {
+            let (a, b) = (point(i), point(i + 1));
+            let ab: [f32; 3] = std::array::from_fn(|k| b[k] - a[k]);
+            let ap: [f32; 3] = std::array::from_fn(|k| at[k] - a[k]);
+            let len2: f32 = ab.iter().map(|v| v * v).sum();
+            let t = if len2 > 0.0 { (ab.iter().zip(&ap).map(|(x, y)| x * y).sum::<f32>() / len2).clamp(0.0, 1.0) } else { 0.0 };
+            let distance: f32 = (0..3).map(|k| (ap[k] - ab[k] * t).powi(2)).sum();
+            if distance < best.0 {
+                best = (distance, (i as f32 + t) / (n - 1) as f32, a[3] + (b[3] - a[3]) * t);
+            }
+        }
+        Some((best.1 * path.link.share(), best.2))
+    }
+
+    /// Makes the age and the thickness of the path read where the instance with this matrix sits
+    /// on the path with this id, as they did when `instance` placed it, not where on its geometry
+    /// a vertex is. Call it after `set_path`.
+    pub fn set_spot(&self, ctx: &mut Ctx, id: i32, transform: &[f32; 16]) {
+        if let Some((spot, thickness)) = self.spot_of(id, transform) {
+            ctx.set_spot(spot, thickness);
+        }
+    }
+
+    /// The number `instance` gave the instance `k` of the item `item` on its path, from 0.
+    /// `instance` numbers the instances of a path across all its geometries, along the path, and
+    /// the items of a `join` come apart, so the number is the place of the instance among the
+    /// instances of the path in all the items of the node, by their spot.
+    pub fn number(&self, item: usize, k: usize) -> i32 {
+        self.numbers.get(&(item, k)).copied().unwrap_or(0)
+    }
 }
 
 pub fn wrap_instance_data(instances: &mut [i32]) -> InstanceData<'_> {

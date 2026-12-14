@@ -1,7 +1,7 @@
 {
   "id": "max/plantarium/set_color",
   "meta": {
-    "description": "Gives paths and geometry a color: brown stems, green leaves, white petals. A path gets a color at every point, read with alpha from its base to its tip, so a mix_color with a curve of alpha makes a gradient. A geometry gets one at every vertex, alpha goes from its base to its tip and alpha across from its middle to its edge. A geometry with groups, like the gills of a mushroom, keeps them. Paths and geometry without a color keep the viewer's material."
+    "description": "Gives paths and geometry a color: brown stems, green leaves, white petals. A path gets a color at every point, read with alpha from its base to its tip, so a mix_color with a curve of alpha makes a gradient. A geometry gets one at every vertex, alpha goes from its base to its tip and alpha across from its middle to its edge. A geometry with groups, like the gills of a mushroom, keeps them. Paths and geometry without a color keep the viewer's material. Right after an instance node it colors what that node placed, every instance on its own, with the color read for the path it sits on (path_info, a random per path; its age and thickness are read where the instance sits on the path, so a leaf low on a stem is older; alpha stays the place on the geometry) and for its number on it (a random per instance), so every head of a plant gets its color by its own age and the leaves of a rosette their own tints: mix_color by the age of the head gives the old ones the brown disc. Instances that come out the same share their geometry. Only the instances of the last instance node are colored, a color before instance is the same for every instance."
   },
   "outputs": [
     "path"
@@ -22,7 +22,7 @@
         128,
         58
       ],
-      "description": "The color, set here or from mix_color. It is read for every path, with path_info and random per path, and along it, so a curve of alpha into the factor of mix_color shades a stem from its base to its tip."
+      "description": "The color, set here or from mix_color. It is read for every path, with path_info and random per path, and along it, so a curve of alpha into the factor of mix_color shades a stem from its base to its tip. After instance it is read for every instance: path_info and random per path give the color of the head or the branch it sits on, random per instance a tint for each leaf of it, alpha the place on the leaf."
     },
     "depth": {
       "type": "integer",
@@ -31,6 +31,13 @@
       "value": 1,
       "hidden": true,
       "description": "How many of the deepest levels of paths get the color, 1 colors only the deepest."
+    },
+    "mode": {
+      "type": "select",
+      "options": ["replace", "multiply"],
+      "value": 0,
+      "internal": true,
+      "description": "Replace gives the color to the vertices, whatever they had. Multiply multiplies it with the color they already have, so a tint or a darkening keeps the veins and the gradient of a leaf, and a vertex without a color gets the color as it is."
     }
   }
 }

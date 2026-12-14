@@ -109,6 +109,10 @@ pub struct Ctx {
     /// How thick the path is where the instance sits that `instance` or `instance_from_points` is
     /// placing, 0 for every other node. The `path_info` node with thickness reads it.
     pub thickness: f32,
+    /// Where the instance that `deform` or `set_color` is working on sits on its path, from 0 at
+    /// the base: the `path_info` node with age reads it instead of `alpha`, which is the place on
+    /// the geometry there.
+    pub(crate) spot: Option<f32>,
     pub(crate) calls: i32,
     /// Counts the changes of path and instance, so a compiled expression knows what it remembered is outdated
     pub(crate) epoch: u32,
@@ -168,9 +172,25 @@ impl Ctx {
         self.epoch = self.epoch.wrapping_add(1);
     }
 
+    /// Makes `path_info` age and thickness read the place of an instance on its path, until the
+    /// next path is set. `spot` is its alpha when `instance` placed it.
+    pub fn set_spot(&mut self, spot: f32, thickness: f32) {
+        self.spot = Some(spot);
+        self.thickness = thickness;
+        self.epoch = self.epoch.wrapping_add(1);
+    }
+
+    /// Reads like a node that works on no path: for a plain geometry among instances, so it does
+    /// not read what the last instance left.
+    pub fn set_plain(&mut self) {
+        self.thickness = 0.0;
+        self.set_path_info(PathInfo::default());
+    }
+
     /// Like `set_path`, for a path that doesn't exist yet, e.g. a stem that is about to be made.
     pub fn set_path_info(&mut self, info: PathInfo) {
         self.path = info;
+        self.spot = None;
         self.alpha = info.position();
         self.epoch = self.epoch.wrapping_add(1);
     }
@@ -222,7 +242,7 @@ impl Ctx {
             [[2], ..] => self.alpha,
             [[5], [8]] => self.thickness,
             [[5], [field]] => PathField::from_index(*field)
-                .map(|field| self.path.read(field, self.alpha))
+                .map(|field| self.path.read(field, self.spot.unwrap_or(self.alpha)))
                 .unwrap_or(0.0),
             [[3], value, min, max, points @ ..] => {
                 let x = self.float(value).clamp(0.0, 1.0);

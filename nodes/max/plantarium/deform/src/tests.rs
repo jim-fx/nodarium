@@ -451,3 +451,51 @@ fn two_ripples_with_a_different_count_of_waves_have_their_crests_in_different_pl
     };
     assert_ne!(crest(3.0), crest(5.0));
 }
+
+/// One path of five points straight up from 0 to 4 in y, grown by `grown`
+fn upright(grown: f32) -> (Vec<i32>, i32) {
+    let mut path = create_multiple_paths(1, 5, 1, 1);
+    for data in wrap_multiple_paths(&mut path) {
+        for i in 0..5 {
+            data.points[i * 4..i * 4 + 4].copy_from_slice(&[0.0, i as f32, 0.0, 0.1]);
+        }
+    }
+    let mut item = split_args(&path)[0].to_vec();
+    let link = nodarium_utils::geometry::path_link(&item);
+    nodarium_utils::geometry::set_path_link(&mut item, nodarium_utils::geometry::PathLink { grown, ..link });
+    (item, link.id)
+}
+
+fn at(y: f32) -> [f32; 16] {
+    let mut m = [0.0f32; 16];
+    for i in 0..4 {
+        m[i * 5] = 1.0;
+    }
+    m[13] = y;
+    m
+}
+
+#[test]
+fn the_age_of_an_instance_is_read_where_it_sits_on_a_path_that_has_not_grown_up() {
+    let shape = strip(3, 5, 0.2, 1.0);
+    let (path, id) = upright(0.5);
+    let placed = encode_instances(&shape, &[at(1.0), at(3.0)], &[id, id], 9);
+    let age = concat_args(vec![&[5], &[7]]);
+    let out: Vec<Vec<i32>> = split_args(&run(&concat_args(vec![&path, &placed]), BEND, &age)).iter().map(|i| i.to_vec()).collect();
+    // a quarter and three quarters up a path that is half grown: age 0.5 - 0.125 and 0.5 - 0.375
+    assert_eq!(out.len(), 3);
+    for (item, age) in out[1..].iter().zip([0.375, 0.125]) {
+        let expected = encode_instances(&run(&shape, BEND, &[encode_float(age)]), &[[0.0; 16]], &[0], 9);
+        assert_eq!(instances_of(item).1, instances_of(&expected).1);
+    }
+}
+
+#[test]
+fn a_plain_geometry_after_instances_reads_no_path_and_no_instance() {
+    let shape = strip(3, 5, 0.2, 1.0);
+    let (path, id) = upright(0.5);
+    let placed = encode_instances(&shape, &[at(1.0)], &[id], 9);
+    let age = concat_args(vec![&[5], &[7]]);
+    let out: Vec<Vec<i32>> = split_args(&run(&concat_args(vec![&path, &placed, &shape]), BEND, &age)).iter().map(|i| i.to_vec()).collect();
+    assert_eq!(out.last().unwrap(), &run(&shape, BEND, &age));
+}
