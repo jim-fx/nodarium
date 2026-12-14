@@ -2,43 +2,108 @@ nodarium 20
 meta { title: "Yarrow", unit: cm }
 settings { resolution.circle: 6, resolution.curve: 64, time.t: 1 }
 
-frame "Leaves" green {
-  let leaf_branches = stem(
-    amount: 4,
-    length: random(11cm, 17cm, uniform),
-    thickness: 0.25cm,
-    taper: 0.5,
-  )
-    |> rotate(axis: x, angle: 4.7124rad)
-    |> gravity(strength: random(0.3, 0.7, uniform), elasticity: 0.18)
-    |> branch(
-      length: path.length * curve([0,0.4, 0.3,1, 1,0.18], max: 28cm),
-      thickness: 0.6,
-      lowest_branch: 0.14,
-      highest_branch: 0.98,
-      amount: random_int(20, 27),
-      rotation: 3.1416rad,
-      angle: 1.1345rad,
-      taper: 0.5,
-    )
-    |> branch(
-      length: path.length * curve([0,0.55, 0.45,1, 1,0.3], max: 45cm),
-      lowest_branch: 0.08,
-      highest_branch: 0.95,
-      amount: random_int(6, 9),
-      rotation: 3.1416rad,
-      angle: 0.9599rad,
-      taper: 0.5,
-    )
-    |> set_color(color: mix_color(#2C5626, #8A9E54, factor: random(0, 1, uniform, once)), depth: 3)
+group PinnateLeaf(
+  // The length of the rachis, from the base to the tip
+  length: float = 11cm in 1cm..40cm,
+  // How wide the blade is where it is widest; lanceolate is 5 to 10 times as long as wide
+  width: float = 2.2cm in 0.2cm..10cm,
+  // How many times the blade is divided: 1 puts the segments on the rachis, 2 on lateral axes, 3 on
+  // axes of those
+  order: float = 2 in 1..3,
+  // Pairs of lateral axes (or of segments, at order 1) on the rachis
+  pairs: float = 16 in 4..24,
+  // Pairs on each lateral axis; at order 3 the axes of those get half as many
+  pairs_side: float = 5 in 2..12,
+  // The length of a final segment, the thread of the leaf
+  segment: float = 0.4cm in 0.2cm..1.5cm,
+  // How far the lateral axes point forward from the rachis
+  angle: float = 62deg in 20deg..90deg,
+  // How far the rachis arches down toward its tip
+  droop: float = 0.35 in 0..1.5,
+  // How many different leaves to make; instance picks one for every instance
+  variants: integer = 3 in 1..8,
+) -> (leaves: geometry) {
+  let length2 = clamp(order - 1, 0, 1)
+  let length3 = clamp(order - 2, 0, 1)
 
-  let leaf_to_geometrys = to_geometry(
-    leaf_branches,
-    max_circle_segments: 3,
-    max_points: 5,
-    bake,
-    variants,
+  let instances = variants
+    |> stem(length: length * random(0.88, 1.12, uniform), thickness: length * 0.012, taper: 0.7)
+    |> rotate(axis: x, angle: 270deg)
+    |> gravity(strength: droop * random(0.6, 1.2, uniform), elasticity: 0.2)
+    |> branch(
+      length: width
+        * 0.5
+        * length2
+        * curve([0,0.12, 0.3,1, 0.65,0.78, 1,0.12])
+        * random(0.9, 1.1, uniform),
+      thickness: 0.6,
+      lowest_branch: 0.08,
+      highest_branch: 0.97,
+      amount: round(2 * pairs * length2),
+      rotation: pi,
+      angle: angle,
+      taper: 0.6,
+    )
+    |> branch(
+      length: path.length * length3 * curve([0,0.45, 0.5,1, 1,0.35]) * 70cm,
+      thickness: 0.6,
+      lowest_branch: 0.1,
+      highest_branch: 0.95,
+      amount: round(2 * pairs_side * length3),
+      rotation: pi,
+      angle: angle,
+      taper: 0.6,
+    )
+    |> instance(
+      geometry: shape([50,100, 46,92, 41,60, 41,30, 45,8, 50,0]) |> leaf(size: segment),
+      amount: round(
+        2
+          * (pairs
+            + length2 * (pairs_side - pairs)
+            + length3 * (clamp(round(pairs_side / 2), 2, 12) - pairs_side)),
+      ),
+      lowest_instance: 0.06,
+      rotation: pi,
+      depth: 3,
+      scale: curve([0,0, 0.4,0, 0.5,1, 0.6,0, 1,0], (path.depth - order + 2) / 4)
+        * curve([0,0.8, 0.5,1, 1,0.7])
+        * random(0.85, 1.15, uniform, per_instance),
+      angle: lerp(angle, 25deg, 0.4),
+    )
+
+  return to_geometry(instances, max_circle_segments: 3, max_points: 5, bake, variants)
+}
+
+frame "Stems" brown {
+  let stems = stem(
+    amount: random_int(1, 3),
+    length: random(40cm, 70cm, uniform) * random(0.8, 1.25, uniform, once),
+    thickness: 0.6cm,
+    taper: 0.3,
+    growth: curve([0,0.02, 0.2,0.3, 0.45,0.72, 0.7,0.93, 1,1], time, max: 1.5),
   )
+    |> rotate(axis: x, angle: random(0.03rad, 0.4rad, uniform))
+    |> rotate(axis: y, angle: random(0, 6.28rad, uniform))
+    |> noise(scale: 3, strength: 0.03)
+    |> set_color(color: mix_color(#846C52, #96A870, factor: curve([0,0, 0.2,1, 1,1])))
+}
+
+frame "Leaves" green {
+  let leaf_pinnate_leaf = PinnateLeaf(
+    length: 14cm,
+    width: 2.6cm,
+    order: 3,
+    pairs: 13,
+    pairs_side: 4,
+    segment: 0.3cm,
+  )
+    |> set_color(
+      color: mix_color(
+        mix_color(#2C5626, #4A7234, factor: random(0, 1, uniform, once)),
+        #8A9E54,
+        factor: curve([0,0, 1,0.5]),
+      ),
+    )
 
   let leaf_age = curve([0,1, 0.5,0.55, 1,0.28], max: 105)
     * curve([0,0, 0.12,0.7, 0.35,1, 1,1], path.age)
@@ -47,7 +112,7 @@ frame "Leaves" green {
 
   let leaves = stems
     |> instance(
-      geometry: leaf_to_geometrys,
+      geometry: leaf_pinnate_leaf,
       amount: random_int(6, 9),
       lowest_instance: 0.04,
       highest_instance: 0.5,
@@ -56,7 +121,7 @@ frame "Leaves" green {
       angle: 0.4363rad,
     )
     |> instance(
-      geometry: leaf_to_geometrys,
+      geometry: leaf_pinnate_leaf,
       amount: random_int(11, 17),
       highest_instance: 0.97,
       rotation: 2.4rad,
@@ -72,27 +137,7 @@ frame "Leaves" green {
     * leaf_scale
 
   let leaf_instances = spiral(amount: random_int(8, 13), rotation: 2.4rad)
-    |> instance_from_points(geometry: leaf_to_geometrys, scale: leaf_age5, angle: 0.5236rad)
-}
-
-frame "Habit and time" blue {
-  let leaf_scale = random(0.8, 1.25, uniform, once)
-  let corymb_amount = random(0, 1, uniform, once)
-  let corymb_length = curve(corymb_amount, min: 0.7, max: 1.4)
-}
-
-frame "Stems" brown {
-  let stems = stem(
-    amount: random_int(1, 3),
-    length: random(40cm, 70cm, uniform) * random(0.8, 1.25, uniform, once),
-    thickness: 0.6cm,
-    taper: 0.3,
-    growth: curve([0,0.02, 0.2,0.3, 0.45,0.72, 0.7,0.93, 1,1], time, max: 1.5),
-  )
-    |> rotate(axis: x, angle: random(0.03rad, 0.4rad, uniform))
-    |> rotate(axis: y, angle: random(0, 6.28rad, uniform))
-    |> noise(scale: 3, strength: 0.03)
-    |> set_color(color: mix_color(#846C52, #96A870, factor: curve([0,0, 0.2,1, 1,1])))
+    |> instance_from_points(geometry: leaf_pinnate_leaf, scale: leaf_age5, angle: 0.5236rad)
 }
 
 frame "Flower heads" violet {
@@ -218,6 +263,12 @@ frame "Flower heads" violet {
     pick: index,
     index: curve([0,1, 0.5,1, 0.72,0, 1,0], flower_head_age6),
   )
+}
+
+frame "Habit and time" blue {
+  let leaf_scale = random(0.8, 1.25, uniform, once)
+  let corymb_amount = random(0, 1, uniform, once)
+  let corymb_length = curve(corymb_amount, min: 0.7, max: 1.4)
 }
 
 frame "Corymb" brown {
