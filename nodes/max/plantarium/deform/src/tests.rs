@@ -13,6 +13,7 @@ use std::f32::consts::PI;
 const BEND: i32 = 0;
 const CURL: i32 = 1;
 const TWIST: i32 = 2;
+const RIPPLE: i32 = 3;
 
 /// A flat strip facing +y, `columns` vertices across from -`half` to `half` and `rows` along from
 /// its base at the origin to -`length`
@@ -42,7 +43,7 @@ fn strip(columns: usize, rows: usize, half: f32, length: f32) -> Vec<i32> {
 }
 
 fn run(input: &[i32], mode: i32, amount: &[i32]) -> Vec<i32> {
-    __nodarium_execute_inner(&[input, &[mode], amount])
+    __nodarium_execute_inner(&[input, &[mode], amount, &[encode_float(6.0)]])
 }
 
 fn vertices(geometry: &[i32]) -> (Vec<Vec3>, Vec<Vec3>) {
@@ -77,7 +78,7 @@ fn close(a: Vec3, b: Vec3, tolerance: f32) -> bool {
 #[test]
 fn no_amount_changes_nothing() {
     let input = strip(5, 9, 0.5, 1.0);
-    for mode in [BEND, CURL, TWIST] {
+    for mode in [BEND, CURL, TWIST, RIPPLE] {
         assert_eq!(run(&input, mode, &plain(0.0)), input);
     }
 }
@@ -362,4 +363,91 @@ fn instances_on_a_shallower_path_are_ranked_among_the_levels_instance_ranked() {
     let (_, bent) = instances_of(&out[4]);
     let (_, reference) = instances_of(&encode_instances(&expected, &[identity], &[0], 9));
     assert_eq!(bent, reference);
+}
+
+fn ripple(input: &[i32], amount: &[i32], waves: f32) -> Vec<i32> {
+    __nodarium_execute_inner(&[input, &[RIPPLE], amount, &[encode_float(waves)]])
+}
+
+fn lift(amount: f32) -> Vec<i32> {
+    vec![encode_float(amount)]
+}
+
+#[test]
+fn a_ripple_leaves_the_middle_and_a_curve_of_across_lifts_the_edge_most() {
+    let input = strip(9, 65, 0.5, 1.0);
+    let (before, _) = vertices(&input);
+    let amount = ramp(&alpha(1), 0.0, 1.0, 0.1 / std::f32::consts::TAU);
+    let (after, _) = vertices(&ripple(&input, &amount, 4.0));
+    let height = |column: usize| (0..65).map(|row| after[row * 9 + column].y.abs()).fold(0.0f32, f32::max);
+    assert!(height(4) < 1e-6, "{}", height(4));
+    assert!(height(0) > 0.04 && height(8) > 0.04, "{} {}", height(0), height(8));
+    assert!(height(2) > 0.005 && height(2) < height(0) * 0.6, "{} {}", height(2), height(0));
+    for (a, b) in before.iter().zip(&after) {
+        assert!((a.x - b.x).abs() + (a.z - b.z).abs() < 1e-6, "ripple moves only the height");
+    }
+}
+
+#[test]
+fn a_ripple_changes_its_height_as_many_times_as_it_has_waves() {
+    let input = strip(5, 129, 0.5, 1.0);
+    for waves in [2.0, 4.0, 7.0] {
+        let (after, normals) = vertices(&ripple(&input, &lift(0.3), waves));
+        let edge: Vec<f32> = (0..129).map(|row| after[row * 5 + 4].y).filter(|y| y.abs() > 1e-3).collect();
+        let changes = edge.windows(2).filter(|w| w[0].signum() != w[1].signum()).count();
+        assert_eq!(changes as f32, 2.0 * waves - 1.0, "{} waves", waves);
+        assert!(edge.iter().all(|y| y.abs() < 0.151));
+        assert!(normals.iter().all(|n| (n.length() - 1.0).abs() < 1e-3));
+        // the middle of a ripple with a plain amount is lifted as well, nothing shapes it
+        assert!(after[64 * 5 + 2].y.abs() < 0.151);
+    }
+}
+
+#[test]
+fn a_ripple_of_no_amount_or_no_waves_leaves_the_geometry() {
+    let input = strip(5, 33, 0.5, 1.0);
+    assert_eq!(ripple(&input, &lift(0.0), 5.0), input);
+    let (before, _) = vertices(&input);
+    let (after, _) = vertices(&ripple(&input, &lift(0.3), 0.0));
+    assert_eq!(before, after);
+}
+
+#[test]
+fn waves_that_grow_towards_the_edge_crowd_the_crests_on_the_margin() {
+    let input = strip(9, 129, 0.5, 1.0);
+    let rates = ramp(&alpha(1), 0.0, 1.0, 8.0 / std::f32::consts::TAU);
+    let out = __nodarium_execute_inner(&[&input, &[RIPPLE], &lift(0.2), &rates]);
+    let (after, _) = vertices(&out);
+    let changes = |column: usize| {
+        let line: Vec<f32> = (0..129).map(|row| after[row * 9 + column].y).filter(|y| y.abs() > 1e-3).collect();
+        line.windows(2).filter(|w| w[0].signum() != w[1].signum()).count()
+    };
+    assert!(changes(8) > 2 * changes(4) && changes(8) >= 13, "{} {}", changes(8), changes(4));
+}
+
+#[test]
+fn every_instance_ripples_with_the_waves_of_its_own_path() {
+    let shape = strip(5, 65, 0.2, 1.0);
+    let (input, _, _) = heads(&shape);
+    let position = concat_args(vec![&[5], &[0]]);
+    // 0 waves on the first path, 4 on the second
+    let waves = concat_args(vec![&[0], &[2], &position, &lift(4.0)]);
+    let out = __nodarium_execute_inner(&[&input, &[RIPPLE], &lift(0.2), &waves]);
+    let out: Vec<Vec<i32>> = split_args(&out).iter().map(|i| i.to_vec()).collect();
+    assert_eq!(out.len(), 5);
+    let flat = instanced_geometry(&out[3]);
+    let rippled = instanced_geometry(&out[4]);
+    assert_eq!(flat, shape);
+    assert_eq!(rippled, ripple(&shape, &lift(0.2), 4.0));
+    assert_ne!(rippled, flat);
+}
+
+#[test]
+fn two_ripples_with_a_different_count_of_waves_have_their_crests_in_different_places() {
+    let input = strip(5, 65, 0.5, 1.0);
+    let crest = |waves: f32| {
+        let (after, _) = vertices(&ripple(&input, &lift(0.2), waves));
+        (0..65).max_by(|&a, &b| after[a * 5 + 4].y.total_cmp(&after[b * 5 + 4].y)).unwrap()
+    };
+    assert_ne!(crest(3.0), crest(5.0));
 }

@@ -23,6 +23,7 @@ enum Mode {
     Bend,
     Curl,
     Twist,
+    Ripple,
 }
 
 impl Mode {
@@ -30,6 +31,7 @@ impl Mode {
         match index {
             1 => Mode::Curl,
             2 => Mode::Twist,
+            3 => Mode::Ripple,
             _ => Mode::Bend,
         }
     }
@@ -130,7 +132,7 @@ impl Width {
 
 /// Moves every vertex and returns the rotation of the surface there, which the old normal
 /// follows
-fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], mode: Mode, amount: &[i32]) -> Option<Vec<Rotation>> {
+fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], mode: Mode, amount: &[i32], waves: &[i32]) -> Option<Vec<Rotation>> {
     let length = positions.chunks_exact(3).map(|p| -p[2]).fold(0.0f32, f32::max);
     if length <= 0.0 {
         return None;
@@ -194,6 +196,48 @@ fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], mode: Mode, amount: &[i32
                 turns.push(Rotation::AroundZ(side * a));
             }
         }
+        Mode::Ripple => {
+            let at = || {
+                (0..CURL_ROWS).flat_map(|r| {
+                    let along = r as f32 / (CURL_ROWS - 1) as f32;
+                    (0..CURL_COLUMNS).map(move |c| (along, c as f32 / (CURL_COLUMNS - 1) as f32))
+                })
+            };
+            let lift = ctx.floats_at(amount, at());
+            let rates = ctx.floats_at(waves, at());
+            // the waves of a column add up from the base, so a margin with more waves than the
+            // middle has crests that run along it in arcs, and a place that has no waves stays
+            // where the ones before it left it
+            let step = 1.0 / (CURL_ROWS - 1) as f32;
+            let mut phase = vec![0.0f32; rates.len()];
+            for r in 1..CURL_ROWS {
+                for c in 0..CURL_COLUMNS {
+                    let (a, b) = ((r - 1) * CURL_COLUMNS + c, r * CURL_COLUMNS + c);
+                    phase[b] = phase[a] + 0.5 * (rates[a] + rates[b]) * step;
+                }
+            }
+            let width = Width::new(positions, length);
+            let grid = |values: &[f32], row: usize, f: f32, column: usize, g: f32| {
+                let at = |r: usize, c: usize| values[r * CURL_COLUMNS + c];
+                let (a, b) = (at(row, column) + (at(row, column + 1) - at(row, column)) * g, at(row + 1, column) + (at(row + 1, column + 1) - at(row + 1, column)) * g);
+                a + (b - a) * f
+            };
+            for p in positions.chunks_exact_mut(3) {
+                turns.push(Rotation::AroundZ(0.0));
+                let t = alpha(p[2]);
+                let w = width.at(t);
+                if w <= 0.0 {
+                    continue;
+                }
+                let u = t.clamp(0.0, 1.0) * (CURL_ROWS - 1) as f32;
+                let row = (u as usize).min(CURL_ROWS - 2);
+                let v = (p[0].abs() / w).clamp(0.0, 1.0) * (CURL_COLUMNS - 1) as f32;
+                let column = (v as usize).min(CURL_COLUMNS - 2);
+                let (f, g) = (u - row as f32, v - column as f32);
+                let height = grid(&lift, row, f, column, g) * w;
+                p[1] += height * (std::f32::consts::TAU * grid(&phase, row, f, column, g)).sin();
+            }
+        }
     }
     Some(turns)
 }
@@ -244,10 +288,10 @@ fn set_normals(positions: &[f32], normals: &mut [f32], faces: &[i32], turns: &[R
     }
 }
 
-fn deform(ctx: &mut Ctx, geometry: &[i32], mode: Mode, amount: &[i32]) -> Vec<i32> {
+fn deform(ctx: &mut Ctx, geometry: &[i32], mode: Mode, amount: &[i32], waves: &[i32]) -> Vec<i32> {
     let mut out = geometry.to_vec();
     let data = wrap_geometry_data(&mut out);
-    if let Some(turns) = move_vertices(ctx, data.positions, mode, amount) {
+    if let Some(turns) = move_vertices(ctx, data.positions, mode, amount, waves) {
         set_normals(data.positions, data.normals, data.faces, &turns);
     }
     out
@@ -282,8 +326,8 @@ fn instanced_geometry(item: &[i32]) -> Vec<i32> {
 }
 
 /// Bends the geometry the instances share, once
-fn deform_shared(ctx: &mut Ctx, item: &[i32], mode: Mode, amount: &[i32]) -> Vec<i32> {
-    let mut bent = deform(ctx, &instanced_geometry(item), mode, amount);
+fn deform_shared(ctx: &mut Ctx, item: &[i32], mode: Mode, amount: &[i32], waves: &[i32]) -> Vec<i32> {
+    let mut bent = deform(ctx, &instanced_geometry(item), mode, amount, waves);
     let bent = wrap_geometry_data(&mut bent);
     let mut out = item.to_vec();
     let data = wrap_instance_data(&mut out);
@@ -301,6 +345,7 @@ fn deform_instances(
     path_count: usize,
     mode: Mode,
     amount: &[i32],
+    waves: &[i32],
 ) -> Vec<Vec<i32>> {
     let geometry = instanced_geometry(item);
     let mut copy = item.to_vec();
@@ -321,7 +366,7 @@ fn deform_instances(
         }
         ctx.set_instance(number);
         number += 1;
-        let deformed = deform(ctx, &geometry, mode, amount);
+        let deformed = deform(ctx, &geometry, mode, amount, waves);
         let transform: [f32; 16] = instances.instances[k * 16..k * 16 + 16].try_into().unwrap();
         let group = match by_geometry.get(&deformed) {
             Some(&group) => group,
@@ -345,8 +390,9 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let mut ctx = Ctx::default();
     let mode = Mode::from_index(int(args[1]));
     let amount = args[2];
+    let waves = args[3];
     let unchanged = amount.len() == 1 && ctx.float(amount) == 0.0;
-    let constant = amount.len() == 1;
+    let constant = amount.len() == 1 && (mode != Mode::Ripple || waves.len() == 1);
 
     let all = split_items(args[0]);
     // only what the last instance node placed is bent, the instances of the nodes before it stay
@@ -381,11 +427,11 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         if unchanged {
             items.push(item.to_vec());
         } else if is_geometry(item) {
-            items.push(deform(&mut ctx, item, mode, amount));
+            items.push(deform(&mut ctx, item, mode, amount, waves));
         } else if placed_last(i, item) && constant {
-            items.push(deform_shared(&mut ctx, item, mode, amount));
+            items.push(deform_shared(&mut ctx, item, mode, amount, waves));
         } else if placed_last(i, item) {
-            items.extend(deform_instances(&mut ctx, item, &paths, path_count, mode, amount));
+            items.extend(deform_instances(&mut ctx, item, &paths, path_count, mode, amount, waves));
         } else {
             items.push(item.to_vec());
         }
