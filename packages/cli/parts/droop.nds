@@ -1,8 +1,8 @@
 // droop: stems that arch under their weight by their lean and length, stiff while young
 // from: maidenhair (one random per path is the lean and the gravity: upright fronds arch over,
 // leaning ones less), sapling (a long twig hangs, a short one only droops), fern and lady-fern
-// (one stiffness per seed), daisy and dandelion (a negative strength curves a scape up)
-// change: strength, stiffness and length; a negative strength curves the paths up
+// (one stiffness per seed), dandelion (a negative strength curves a scape up)
+// change: strength, stiffness and length; stems that stand straight above a curve want tropism
 nodarium 20
 meta { title: "Part: droop", unit: cm }
 settings { time.t: 1 }

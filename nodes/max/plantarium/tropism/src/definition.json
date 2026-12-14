@@ -1,0 +1,47 @@
+{
+  "id": "max/plantarium/tropism",
+  "meta": {
+    "description": "Stems that right themselves: a leaning path curves back toward the sky near its base and stands straight above, an upright one stays upright. A heavy tip bows it down again. Every segment keeps its length."
+  },
+  "outputs": [
+    "path"
+  ],
+  "inputs": {
+    "plant": {
+      "type": "path",
+      "description": "The paths to bend. Only the deepest level bends, the others are passed on."
+    },
+    "strength": {
+      "type": "float",
+      "description": "How much a path rights itself: 1 turns a path that leans out all the way to its setpoint, less leaves a lean, more overshoots into an S. 0 leaves the path alone. Read along the path with alpha from the base (0) to the tip (1) and anew for every path, so a curve of alpha lets the base stay as it is and the top right itself, and a path_info of the path gives every stem its own.",
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "value": 1
+    },
+    "settle": {
+      "type": "float",
+      "description": "How much of the path the curve takes. 0.1 turns up in a tight bend right at the base and is straight above, 0.5 is a long gentle sweep, 1 is slow and overshoots. Read once per path.",
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05,
+      "value": 0.3
+    },
+    "setpoint": {
+      "type": "float",
+      "description": "The angle from upright that the path aims at, in radians: 0 grows straight up, 0.3 lets the top lean out by about 17° in the direction it already leans, a negative value pulls it toward the middle. Read along the path with alpha, so a curve of alpha tilts only the top, a head that faces outward.",
+      "min": -1,
+      "max": 3.14,
+      "step": 0.05,
+      "value": 0
+    },
+    "load": {
+      "type": "float",
+      "description": "The weight at the tip: a path that leans out bends down by it, most near the base, where the lever is longest, so a heavy head bows its stalk and nods. 0 is no weight. Read once per path, a path_info or a random per path gives every stem its own head.",
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "value": 0
+    }
+  }
+}
