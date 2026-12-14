@@ -1,0 +1,96 @@
+// pinnate-leaf: one finely divided leaf of order 1 to 3, a rachis with pairs of lateral axes that carry pairs of their own and end in thread-fine segments, baked into a geometry that instance places many times
+// from: yarrow (leaves two or three times pinnately divided, a narrow outline), the fronds of fern, lady fern and maidenhair (the same pattern grown live on the plant, which costs the product of the counts for every frond)
+// change: length and width (a narrow outline is 5 to 10 times as long as wide; the lateral axes are cut by the curve of alpha in `outline`, lanceolate is longest a third up),
+// order and the pairs (order 1 is a ladder of segments, 2 a feathery blade, 3 as fine as yarrow or carrot), segment (3 to 15 mm, the width is a seventh of it, slimmer in the shape),
+// angle (how far forward the lateral axes point) and droop; build it once, then place it with instance
+nodarium 20
+meta { title: "Part: pinnate leaf", unit: cm }
+
+group PinnateLeaf(
+  // The length of the rachis, from the base to the tip
+  length: float = 11cm in 1cm..40cm,
+  // How wide the blade is where it is widest; lanceolate is 5 to 10 times as long as wide
+  width: float = 2.2cm in 0.2cm..10cm,
+  // How many times the blade is divided: 1 puts the segments on the rachis, 2 on lateral axes, 3 on axes of those
+  order: float = 2 in 1..3,
+  // Pairs of lateral axes (or of segments, at order 1) on the rachis
+  pairs: float = 16 in 4..24,
+  // Pairs on each lateral axis; at order 3 the axes of those get half as many
+  pairs_side: float = 5 in 2..12,
+  // The length of a final segment, the thread of the leaf
+  segment: float = 0.4cm in 0.2cm..1.5cm,
+  // How far the lateral axes point forward from the rachis
+  angle: float = 62deg in 20deg..90deg,
+  // How far the rachis arches down toward its tip
+  droop: float = 0.35 in 0..1.5,
+  // How many different leaves to make; instance picks one for every instance
+  variants: integer = 3 in 1..8,
+) -> (leaves: geometry) {
+  let outline = curve([0,0.12, 0.3,1, 0.65,0.78, 1,0.12])
+  let pairs_tip = clamp(round(pairs_side / 2), 2, 12)
+  let at_two = clamp(order - 1, 0, 1)
+  let at_three = clamp(order - 2, 0, 1)
+  let segments = pairs + at_two * (pairs_side - pairs) + at_three * (pairs_tip - pairs_side)
+
+  let rachis = stem(
+    amount: variants,
+    length: length * random(0.88, 1.12, uniform),
+    thickness: length * 0.012,
+    taper: 0.7,
+  )
+    |> rotate(axis: x, angle: 270deg)
+    |> gravity(strength: droop * random(0.6, 1.2, uniform), elasticity: 0.2)
+
+  let axes = rachis
+    |> branch(
+      length: width * 0.5 * at_two * outline * random(0.9, 1.1, uniform),
+      thickness: 0.6,
+      lowest_branch: 0.08,
+      highest_branch: 0.97,
+      amount: round(2 * pairs * at_two),
+      rotation: 180deg,
+      angle: angle,
+      taper: 0.6,
+    )
+    |> branch(
+      length: path.length * at_three * curve([0,0.45, 0.5,1, 1,0.35]) * 0.7,
+      thickness: 0.6,
+      lowest_branch: 0.1,
+      highest_branch: 0.95,
+      amount: round(2 * pairs_side * at_three),
+      rotation: 180deg,
+      angle: angle,
+      taper: 0.6,
+    )
+
+  let blade = shape([50,100, 46,92, 41,60, 41,30, 45,8, 50,0])
+    |> leaf(size: segment, x_resolution: 1)
+
+  // A branch makes at least one stub, so the last axis is not the deepest path: every depth gets
+  // segments and only the one of the order keeps them (the rest are scaled to nothing and dropped)
+  let carries = curve([0,0, 0.4,0, 0.5,1, 0.6,0, 1,0], (path.depth - order + 2) / 4)
+
+  let segmented = axes |> instance(
+    geometry: blade,
+    amount: round(2 * segments),
+    lowest_instance: 0.06,
+    highest_instance: 1,
+    rotation: 180deg,
+    depth: 3,
+    scale: carries * curve([0,0.8, 0.5,1, 1,0.7]) * random(0.85, 1.15, uniform, per_instance),
+    angle: lerp(angle, 25deg, 0.4),
+  )
+
+  return to_geometry(segmented, max_circle_segments: 3, max_points: 5, bake, variants)
+}
+
+let leaf = PinnateLeaf().leaves
+
+let plant = spiral(amount: 7, height: 1cm)
+  |> instance_from_points(
+    geometry: leaf |> set_color(mix_color(#3E6A2A, #7C9A46, factor: curve())),
+    scale: random(0.85, 1.15, uniform, per_instance),
+    angle: 40deg,
+  )
+
+output(to_geometry(plant))
