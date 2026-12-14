@@ -419,6 +419,20 @@ mod tests {
     }
 
     #[test]
+    fn another_seed_of_a_random_gives_other_colors_to_the_instances() {
+        let (input, _) = heads();
+        let colors = |seed: i32, option: i32| {
+            let random = concat_args(vec![&[1], &[encode_float(0.0)], &[encode_float(1.0)], &[seed], &[1], &[option], &[0], &[0], &[option ^ 1]]);
+            let color = concat_args(vec![&[MIX_COLOR], &encode_color(BROWN), &encode_color(GREEN), &random]);
+            items(&run(&input, &color)).iter().skip(3).flat_map(|item| colors_of(item)).collect::<Vec<u32>>()
+        };
+        for per_path in [1, 0] {
+            assert_ne!(colors(7, per_path), colors(8, per_path));
+            assert_eq!(colors(7, per_path), colors(7, per_path));
+        }
+    }
+
+    #[test]
     fn a_plain_color_colors_the_shared_geometry_of_the_last_instance_node_once() {
         let (input, before) = heads();
         let out = items(&run(&input, &encode_color(GREEN)));
