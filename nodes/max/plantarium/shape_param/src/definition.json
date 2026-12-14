@@ -1,0 +1,50 @@
+{
+  "id": "max/plantarium/shape_param",
+  "meta": {
+    "description": "Makes a leaf outline from the terms of a flora: how long it is for its width, where it is widest, and how the base and the tip are shaped, from drawn out (-1) through acute (0 to 0.5) and round (0.75) to truncate (1). Gives a shape for leaf, so serrate and mix_shape take it like a drawn one."
+  },
+  "outputs": [
+    "shape"
+  ],
+  "inputs": {
+    "aspect": {
+      "type": "float",
+      "description": "Length over width of the leaf: 1 is as wide as long, 3 an ovate or elliptic leaf, 6 lanceolate, 12 and more linear. The outline fills the box of 100 by 100 up to the width this gives. Read once.",
+      "min": 1,
+      "max": 20,
+      "step": 0.1,
+      "value": 2.5
+    },
+    "widest": {
+      "type": "float",
+      "description": "Where the leaf is widest, from its base (0) to its tip (1): 0.25 to 0.4 for ovate and lanceolate, 0.5 for elliptic and rhombic, 0.6 to 0.75 for obovate and spathulate. Read once.",
+      "min": 0.1,
+      "max": 0.9,
+      "step": 0.01,
+      "value": 0.4
+    },
+    "base": {
+      "type": "float",
+      "description": "The shape of the base. -1 is cuneate and drawn out into a narrow stalk, -0.4 a spathulate leaf, 0 acute with straight sides, 0.5 acute with convex sides, 0.75 round (an ellipse), 1 truncate or cordate: as wide as the blade right to the end. Read once.",
+      "min": -1,
+      "max": 1,
+      "step": 0.05,
+      "value": 0.5
+    },
+    "apex": {
+      "type": "float",
+      "description": "The shape of the tip, on the same scale as base. -1 is acuminate, drawn out into a long tip, 0 acute with straight sides, 0.5 acute with convex sides, 0.75 obtuse and round, 1 blunt and truncate. Read once.",
+      "min": -1,
+      "max": 1,
+      "step": 0.05,
+      "value": 0.2
+    },
+    "points": {
+      "type": "integer",
+      "description": "How many points the outline has. leaf makes a slice at each point, so a leaf that ripples wants more, and 16 to 24 make a smooth leaf of lower cost.",
+      "min": 6,
+      "max": 100,
+      "value": 24
+    }
+  }
+}

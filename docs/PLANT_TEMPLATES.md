@@ -24,7 +24,7 @@ Proportions are relative. The garden scales every plant to the same height, so o
 - Two `instance` nodes put leaves in opposite pairs: with `rotation 1.57`, the second one starts two steps lower, so its leaf k + 2 sits at the height of leaf k of the first and is turned 3.1416 rad from it. A curve on its `scale` hides the two extra leaves at the bottom.
 - A `branch` with an almost zero `length` is a point on its parent. An `instance` on it puts its instances in a ring around that point, a true whorl.
 - `spiral` gives points around one spot that sit on no path, where `branch_from_points` grows a clump and `instance_from_points` places a rosette. A crown `stem` that nobody sees, only there for a `branch` or `instance` to grow on, isn't needed any more.
-- A `shape` is one half of an outline in a box of 100 by 100: x from the margin (0) to the midrib (50), y from the tip (0) to the base (100), see Shapes in PLANTARIUM.md. `leaf` makes a slice across the leaf at every point, so an outline has to go down from y 100 to 0 without turning back, the shape editor sorts its points by y. Lobes that point back to the base, as on a dandelion, come from the veins of `leaf_surface`: side veins of `branch_from_points` with a negative `angle`. `mix_shape` blends two outlines by a factor, a `random` with `once` into it gives every seed its own. `serrate` cuts scalloped or saw teeth into a shape.
+- A `shape` is one half of an outline in a box of 100 by 100: x from the margin (0) to the midrib (50), y from the tip (0) to the base (100), see Shapes in PLANTARIUM.md. `leaf` makes a slice across the leaf at every point, so an outline has to go down from y 100 to 0 without turning back, the shape editor sorts its points by y. Lobes that point back to the base, as on a dandelion, come from the veins of `leaf_surface`: side veins of `branch_from_points` with a negative `angle`. `mix_shape` blends two outlines by a factor, a `random` with `once` into it gives every seed its own. `serrate` cuts scalloped or saw teeth into a shape, `shape_param` makes an outline from the botanical terms.
 - `revolve` turns a shape around its midrib into a closed body: a bud, a berry, a capsule, a receptacle. It is placed like a leaf (`instance` with `angle 1.5708` and `lowest_instance` and `highest_instance` 1 puts one on the tip of a path, along it), colored by `set_color` and bent by `deform`.
 - `instance` turns its leaves up to the sky (`face` up). With `face` path a ring of bracts or petals faces the axis of its path, wherever the path points, so `y_curve` bends all of them alike around a head that nods. On an upright path both are the same.
 - `cut` ends paths at a height in meters: grow the branches of a corymb longer than they need to be and cut them, all tips end on one flat top.
@@ -65,6 +65,13 @@ This section is for anyone, person or LLM, who builds a new template. It collect
 
   ```
   let leaf_outline = shape([50,100, 47.5,97, 46.5,85, 45.5,72, 43,62, 38,52, 34,42, 32,32, 32.5,22, 35,12, 40,5, 45,2, 50,0])
+    |> serrate(teeth: 13, depth: curve([0,0, 0.3,0, 0.45,1, 1,1], max: 2.4), round: 0.85)
+    |> leaf(size: 6cm, thickness: 2, x_resolution: 4)
+  ```
+- **A leaf outline from the flora's words:** a flora gives a leaf as a length over a width, where it is widest and how its ends are shaped (lanceolate, ovate, obovate, spathulate), so copy those into `shape_param` (`aspect`, `widest`, `base`, `apex`, the table of terms to numbers is in Shapes in PLANTARIUM.md) instead of placing points. `serrate` and `leaf` follow it like any shape, and a `random` with `once` on `aspect` or `widest` gives every plant its own leaf. The daisy rosette leaf, a spathulate leaf of 2.8 times as long as wide with a narrow base and 8 scallops:
+
+  ```
+  let leaf_outline = shape_param(aspect: 2.8, widest: 0.68, base: -0.4, apex: 0.8, points: 28)
     |> serrate(teeth: 13, depth: curve([0,0, 0.3,0, 0.45,1, 1,1], max: 2.4), round: 0.85)
     |> leaf(size: 6cm, thickness: 2, x_resolution: 4)
   ```

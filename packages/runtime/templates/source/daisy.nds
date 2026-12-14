@@ -141,8 +141,7 @@ frame "Flower heads" violet {
 }
 
 frame "Rosette" green {
-  let rosette_leaves = shape([50,100, 47.5,97, 46.5,85, 45.5,72, 43,62, 38,52, 34,42, 32,32,
-                              32.5,22, 35,12, 40,5, 45,2, 50,0])
+  let rosette_leaves = shape_param(aspect: 2.8, widest: 0.68, base: -0.4, apex: 0.8, points: 28)
     |> serrate(teeth: 13, depth: curve([0,0, 0.3,0, 0.45,1, 1,1], max: 2.4), round: 0.85)
     |> leaf(
       size: 10000cm,
