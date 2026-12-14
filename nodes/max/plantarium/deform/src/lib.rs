@@ -4,9 +4,9 @@ use nodarium_utils::{
     concat_arg_vecs,
     geometry::{
         append_colored_geometry_data, append_geometry_data, encode_instances, NO_CREATOR, has_instance_colors, is_geometry,
-        path_link, split_items, wrap_geometry_data, wrap_instance_data, DeepestPaths,
+        is_path, max_path_depth, path_link, split_items, wrap_geometry_data, wrap_instance_data, DeepestPaths,
     },
-    int, Ctx,
+    int, Ctx, PathInfo,
 };
 use std::collections::HashMap;
 
@@ -310,15 +310,17 @@ fn deform_instances(
     let mut by_geometry: HashMap<Vec<i32>, usize> = HashMap::new();
     let (mut path, mut number) = (None, 0);
     for (k, &id) in instances.path_ids.iter().enumerate() {
-        if let Some(&(data, rank)) = paths.get(&id) {
-            if path != Some(id) {
-                ctx.set_path(data, rank, path_count);
-                path = Some(id);
-                number = 0;
+        if path != Some(id) {
+            match paths.get(&id) {
+                Some(&(data, rank)) => ctx.set_path(data, rank, path_count),
+                // an instance of no path, or of one `instance` did not rank, reads like a plain geometry
+                None => ctx.set_path_info(PathInfo::default()),
             }
-            ctx.set_instance(number);
-            number += 1;
+            path = Some(id);
+            number = 0;
         }
+        ctx.set_instance(number);
+        number += 1;
         let deformed = deform(ctx, &geometry, mode, amount);
         let transform: [f32; 16] = instances.instances[k * 16..k * 16 + 16].try_into().unwrap();
         let group = match by_geometry.get(&deformed) {
@@ -347,19 +349,32 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let constant = amount.len() == 1;
 
     let all = split_items(args[0]);
-    let deepest = DeepestPaths::new(&all, 1);
-    let path_count = deepest.count(&all);
-    let mut paths: HashMap<i32, (&[i32], usize)> = HashMap::new();
-    for item in all.iter().filter(|item| deepest.contains(item)) {
-        paths.insert(path_link(item).id, (*item, paths.len()));
-    }
-
     // only what the last instance node placed is bent, the instances of the nodes before it stay
     let last = all.iter().rposition(|item| is_instances(item));
     let last_creator = last.map_or(NO_CREATOR, |i| all[i][6]);
     let placed_last = |i: usize, item: &[i32]| {
         is_instances(item) && if last_creator == NO_CREATOR { Some(i) == last } else { item[6] == last_creator }
     };
+
+    // `instance` ranks the paths of its `depth` deepest levels, which is as deep as the
+    // shallowest path that carries instances of that node
+    let mut hosts: std::collections::HashSet<i32> = std::collections::HashSet::new();
+    for item in all.iter().enumerate().filter(|(i, item)| placed_last(*i, item)).map(|(_, item)| item) {
+        let mut copy = item.to_vec();
+        hosts.extend(wrap_instance_data(&mut copy).path_ids.iter().copied());
+    }
+    let shallowest = all
+        .iter()
+        .filter(|item| is_path(item) && hosts.contains(&path_link(item).id))
+        .map(|item| item[3])
+        .min();
+    let depth = shallowest.map_or(1, |d| (max_path_depth(&all) - d + 1).max(1));
+    let deepest = DeepestPaths::new(&all, depth);
+    let path_count = deepest.count(&all);
+    let mut paths: HashMap<i32, (&[i32], usize)> = HashMap::new();
+    for item in all.iter().filter(|item| deepest.contains(item)) {
+        paths.insert(path_link(item).id, (*item, paths.len()));
+    }
 
     let mut items: Vec<Vec<i32>> = Vec::new();
     for (i, item) in all.iter().enumerate() {

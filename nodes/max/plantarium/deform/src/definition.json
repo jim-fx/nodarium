@@ -1,7 +1,7 @@
 {
   "id": "max/plantarium/deform",
   "meta": {
-    "description": "Bends, curls or twists a geometry along the axis it grows on, -z from its base, the way leaf, leaf_surface and instance place a leaf. The amount is read along the geometry with alpha from its base to its tip and, for curl, with alpha across from its middle to its edge, so a curve of alpha says where it bends. Curl and twist before bend, they work on the straight geometry. Right after an instance node it bends what that node placed, every instance on its own, with the amount read for the path it sits on (path_info, a random per path, alpha as the path's position among the paths) and for its number on it, so a bud and an old head of one plant curl differently."
+    "description": "Bends, curls or twists a geometry along the axis it grows on, -z from its base, the way leaf, leaf_surface and instance place a leaf. The amount is read along the geometry with alpha from its base to its tip and, for curl, with alpha across from its middle to its edge, so a curve of alpha says where it bends. Curl and twist before bend, they work on the straight geometry. Right after an instance node it bends what that node placed, every instance on its own, with the amount read for the path it sits on (path_info, a random per path; alpha stays the place along the geometry) and for its number on it, so a bud and an old head of one plant curl differently."
   },
   "outputs": [
     "path"

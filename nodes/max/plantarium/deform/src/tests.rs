@@ -339,3 +339,27 @@ fn a_plain_amount_bends_the_shared_geometry_of_the_last_instance_node_once() {
     assert_eq!(path_ids, instances_of(&placed).0);
     assert_ne!(positions, instances_of(&placed).1);
 }
+
+#[test]
+fn instances_on_a_shallower_path_are_ranked_among_the_levels_instance_ranked() {
+    let shape = strip(3, 5, 0.2, 1.0);
+    let mut shallow = create_multiple_paths(2, 3, 1, 1);
+    let ids: Vec<i32> = wrap_multiple_paths(&mut shallow).iter().map(|p| p.link.id).collect();
+    let deep = create_multiple_paths(1, 3, 2, 2);
+    let each = [split_args(&shallow)[0].to_vec(), split_args(&shallow)[1].to_vec(), split_args(&deep)[0].to_vec()];
+    let mut identity = [0.0f32; 16];
+    for i in 0..4 {
+        identity[i * 5] = 1.0;
+    }
+    let placed = encode_instances(&shape, &[identity; 2], &[ids[0], ids[1]], 9);
+    let input = concat_args(vec![&each[0], &each[1], &each[2], &placed]);
+    let position = concat_args(vec![&[5], &[0]]);
+    let amount = concat_args(vec![&[0], &[2], &position, &plain(0.25)]);
+    let out: Vec<Vec<i32>> = split_args(&run(&input, BEND, &amount)).iter().map(|i| i.to_vec()).collect();
+    // the three paths rank 0, 0.5 and 1, the instance of the second path reads 0.5
+    assert_eq!(out.len(), 5);
+    let expected = run(&shape, BEND, &plain(0.125));
+    let (_, bent) = instances_of(&out[4]);
+    let (_, reference) = instances_of(&encode_instances(&expected, &[identity], &[0], 9));
+    assert_eq!(bent, reference);
+}
