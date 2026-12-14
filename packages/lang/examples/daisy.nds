@@ -62,7 +62,7 @@ frame "Scapes" brown {
     |> rotate(axis: x, angle: random(0.1, random(0.3, 0.9, uniform, once)))
     |> rotate(axis: y, angle: 6.28rad, spread)
     |> noise(scale: 30, strength: 0.0036 * scape_growth)
-    |> gravity(strength: -0.35, elasticity: 0.35)
+    |> tropism(strength: 1, settle: 0.3, setpoint: curve([0,0.05, 0.6,0.1, 1,0.5]))
     |> set_color(mix_color(#964A46, #6A8C46, factor: curve([0,0, 0.08,0.7, 0.2,1, 1,1])))
     |> avoid(
       radius: curve([0,0.1, 0.4,0.3, 0.7,1, 1,1], time, max: 2.8cm),

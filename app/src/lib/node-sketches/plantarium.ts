@@ -80,6 +80,11 @@ function reshape(
 
 const gravity = reshape((p) => [walk(BASE, STEM_LENGTH, (t) => 0.1 + p * 1.9 * t * t)]);
 
+/** A leaning path that turns up near its base and stands straight above */
+const tropism = reshape((
+  p
+) => [walk(BASE, STEM_LENGTH, (t) => 0.8 * (1 - p * Math.min(1, t * 2.4) ** 0.8))]);
+
 const noise = reshape((p) => [offset(upright(), (t) => p * 0.1 * t * Math.sin(t * 11 + 0.6))]);
 
 const rotate = reshape(
@@ -588,6 +593,7 @@ const deform: NodeSketch = {
 export const PLANTARIUM_SKETCHES: Record<string, NodeSketch> = {
   'max/plantarium/branch': branch,
   'max/plantarium/gravity': gravity,
+  'max/plantarium/tropism': tropism,
   'max/plantarium/noise': noise,
   'max/plantarium/rotate': rotate,
   'max/plantarium/twist': twist,
