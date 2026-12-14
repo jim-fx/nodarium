@@ -2,21 +2,109 @@ use nodarium_macros::{nodarium_definition_file, nodarium_execute};
 use nodarium_utils::{
     abi::{self, Output},
     geometry::{
-        is_geometry, split_items, vertex_places, with_geometry_colors, with_path_colors, wrap_path,
-        DeepestPaths, MeshWords, push_path_with_colors,
+        encode_instances, instanced_geometry, is_geometry, push_path_with_colors, split_items, vertex_places, with_geometry_colors, wrap_geometry_data,
+        wrap_instance_data, wrap_path, DeepestPaths, InstanceHosts, MeshWords,
     },
     decode_float, opaque, reads_place, ColorExpr, Ctx,
 };
+use std::collections::HashMap;
 
 nodarium_definition_file!("src/definition.json");
 
-fn color_geometry(ctx: &mut Ctx, geometry: &[i32], color: &[i32]) -> Vec<i32> {
-    let positions: Vec<f32> = match MeshWords::read(geometry) {
-        Some(words) => words.positions().iter().map(|&w| decode_float(w)).collect(),
-        None => return geometry.to_vec(),
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mode {
+    Replace,
+    Multiply,
+}
+
+impl Mode {
+    fn from_index(index: i32) -> Self {
+        if index == 1 {
+            Mode::Multiply
+        } else {
+            Mode::Replace
+        }
+    }
+
+    /// The color a vertex or point gets where it had `old`: a color without alpha is the
+    /// viewer's material, which multiplying leaves to the new color.
+    fn combine(self, old: Option<u32>, new: [u8; 3]) -> u32 {
+        match (self, old) {
+            (Mode::Multiply, Some(old)) if old >> 24 != 0 => {
+                let channel = |i: usize| ((old >> (8 * i)) & 0xff) * new[i] as u32 / 255;
+                channel(0) | channel(1) << 8 | channel(2) << 16 | 0xff00_0000
+            }
+            _ => opaque(new),
+        }
+    }
+}
+
+fn combined(mode: Mode, old: &[u32], new: impl Iterator<Item = [u8; 3]>) -> Vec<u32> {
+    new.enumerate().map(|(i, c)| mode.combine(old.get(i).copied(), c)).collect()
+}
+
+fn color_geometry(ctx: &mut Ctx, geometry: &[i32], color: &[i32], mode: Mode) -> Vec<i32> {
+    let Some(words) = MeshWords::read(geometry) else {
+        return geometry.to_vec();
     };
-    let colors: Vec<u32> = ctx.colors_at(color, vertex_places(&positions)).into_iter().map(opaque).collect();
-    with_geometry_colors(geometry, &colors)
+    let positions: Vec<f32> = words.positions().iter().map(|&w| decode_float(w)).collect();
+    let colors = ctx.colors_at(color, vertex_places(&positions));
+    let old: Vec<u32> = words.colors().map_or_else(Vec::new, |c| c.iter().map(|&c| c as u32).collect());
+    with_geometry_colors(geometry, &combined(mode, &old, colors.into_iter()))
+}
+
+/// The instances of `item` each in the color read for the path they sit on and their number on
+/// it, like `instance` reads its inputs. Instances that come out the same share a geometry.
+fn color_instances(ctx: &mut Ctx, item: &[i32], hosts: &InstanceHosts, color: &[i32], mode: Mode) -> Vec<Vec<i32>> {
+    let mut geometry = instanced_geometry(item);
+    let data = wrap_geometry_data(&mut geometry);
+    let places = vertex_places(data.positions);
+    let old = data.colors.to_vec();
+    let expr = ColorExpr::new(color);
+    let vein = ctx.vein;
+    let mut copy = item.to_vec();
+    let instances = wrap_instance_data(&mut copy);
+    let transforms = |k: usize| -> [f32; 16] { instances.instances[k * 16..k * 16 + 16].try_into().unwrap() };
+    let painted = |colors: &[u32]| with_geometry_colors(&geometry, colors);
+
+    // a color that is the same for every instance colors the shared geometry once
+    if let Some(plain) = expr.as_plain() {
+        let colors = combined(mode, &old, std::iter::repeat_n(plain, places.len()));
+        let all: Vec<[f32; 16]> = (0..instances.path_ids.len()).map(transforms).collect();
+        return vec![encode_instances(&painted(&colors), &all, instances.path_ids, item[6])];
+    }
+
+    let mut groups: Vec<(Vec<i32>, Vec<[f32; 16]>, Vec<i32>)> = Vec::new();
+    let mut by_colors: HashMap<Vec<u32>, usize> = HashMap::new();
+    let (mut path, mut number) = (None, 0);
+    for (k, &id) in instances.path_ids.iter().enumerate() {
+        if path != Some(id) {
+            hosts.set_path(ctx, id);
+            path = Some(id);
+            number = 0;
+        }
+        ctx.set_instance(number);
+        number += 1;
+        hosts.set_spot(ctx, id, &transforms(k));
+        let colors = if expr.reads_alpha() {
+            let mut read = Vec::with_capacity(places.len());
+            ctx.colors_each(&expr, places.iter().map(|&(a, c)| (a, c, vein)), |c| read.push(c));
+            combined(mode, &old, read.into_iter())
+        } else {
+            combined(mode, &old, std::iter::repeat_n(expr.eval(ctx), places.len()))
+        };
+        let group = match by_colors.get(&colors) {
+            Some(&group) => group,
+            None => {
+                groups.push((painted(&colors), Vec::new(), Vec::new()));
+                by_colors.insert(colors, groups.len() - 1);
+                groups.len() - 1
+            }
+        };
+        groups[group].1.push(transforms(k));
+        groups[group].2.push(id);
+    }
+    groups.iter().map(|(geometry, transforms, ids)| encode_instances(geometry, transforms, ids, item[6])).collect()
 }
 
 /// A geometry in one color, its groups and everything else as they are. In place when it is an
@@ -41,15 +129,17 @@ fn paint(input: &[i32], geometry: MeshWords, color: u32) -> Output {
 #[nodarium_execute(arena)]
 pub fn execute(args: &[&[i32]]) -> Output {
     let mut ctx = Ctx::default();
+    let mode = args.get(3).map_or(Mode::Replace, |mode| Mode::from_index(ctx.int(mode)));
     // a single geometry stays one, it is no list
     if let Some(geometry) = MeshWords::read(args[0]) {
-        if !reads_place(args[1]) {
+        if mode == Mode::Replace && !reads_place(args[1]) {
             return paint(args[0], geometry, opaque(ctx.color(args[1])));
         }
-        return color_geometry(&mut ctx, args[0], args[1]).into();
+        return color_geometry(&mut ctx, args[0], args[1], mode).into();
     }
 
     let items = split_items(args[0]);
+    let hosts = InstanceHosts::new(&items);
     let depth = ctx.int(args[2]);
     let selected = DeepestPaths::new(&items, depth);
     let count = selected.count(&items);
@@ -61,26 +151,35 @@ pub fn execute(args: &[&[i32]]) -> Output {
     let mut out: Vec<i32> = Vec::with_capacity(args[0].len() + args[0].len() / 4 + 4);
     out.extend_from_slice(&[0, 1]);
     let mut last_closing_bracket = 1;
-    for item in &items {
+    for (i, item) in items.iter().enumerate() {
         let mark = out.len();
         if selected.contains(item) {
             let expr = expr.get_or_insert_with(|| ColorExpr::new(args[1]));
             ctx.set_path(item, rank, count);
             rank += 1;
-            let points = wrap_path(item).length;
+            let (points, old) = (wrap_path(item).length, wrap_path(item).colors);
             push_path_with_colors(&mut out, item, |out| {
+                let mut k = 0;
+                let mut push = |c: [u8; 3]| {
+                    out.push(mode.combine(old.get(k).copied(), c) as i32);
+                    k += 1;
+                };
                 if expr.reads_alpha() {
                     let vein = ctx.vein;
                     let alphas = (0..points).map(|i| (i as f32 / (points - 1).max(1) as f32, 0.0, vein));
-                    ctx.colors_each(expr, alphas, |c| out.push(opaque(c) as i32));
+                    ctx.colors_each(expr, alphas, push);
                 } else {
                     // the strands of a mushroom are many
-                    let color = opaque(expr.eval(&mut ctx));
-                    out.extend(std::iter::repeat_n(color as i32, points));
+                    let color = expr.eval(&mut ctx);
+                    (0..points).for_each(|_| push(color));
                 }
             });
         } else if is_geometry(item) {
-            out.extend(color_geometry(&mut ctx, item, args[1]));
+            out.extend(color_geometry(&mut ctx, item, args[1], mode));
+        } else if hosts.places(i, item) {
+            for colored in color_instances(&mut ctx, item, &hosts, args[1], mode) {
+                out.extend(colored);
+            }
         } else {
             out.extend_from_slice(item);
         }
@@ -103,7 +202,7 @@ mod tests {
         abi::{self, Output},
         concat_args, encode_color, encode_float,
         geometry::{
-            create_multiple_paths, extrude_path, is_path, wrap_geometry_data, wrap_multiple_paths,
+            create_multiple_paths, encode_instances, extrude_path, wrap_instance_data, is_path, wrap_geometry_data, wrap_multiple_paths,
             wrap_path, Mesh, COLORED_PATH, NO_PATH,
         },
         mix_colors, opaque, split_args, wrap_arg, MIX_COLOR, NO_COLOR,
@@ -140,8 +239,12 @@ mod tests {
     }
 
     fn run(input: &[i32], color: &[i32]) -> Vec<i32> {
+        run_mode(input, color, 0)
+    }
+
+    fn run_mode(input: &[i32], color: &[i32], mode: i32) -> Vec<i32> {
         let _turn = STATE.lock().unwrap_or_else(|e| e.into_inner());
-        unsafe { __nodarium_execute_inner(&[input, color, &[1]]).words() }.to_vec()
+        unsafe { __nodarium_execute_inner(&[input, color, &[1], &[mode]]).words() }.to_vec()
     }
 
     #[test]
@@ -256,6 +359,95 @@ mod tests {
         assert_eq!(wrap_geometry_data(&mut out).colors, &[opaque(GREEN); 4]);
     }
 
+    /// Two paths and, on each, two leaves placed by the node 9, after a leaf of node 3
+    fn heads() -> (Vec<i32>, Vec<i32>) {
+        let mut paths = create_multiple_paths(2, 3, 1, 1);
+        let ids: Vec<i32> = wrap_multiple_paths(&mut paths).iter().map(|p| p.link.id).collect();
+        let mut identity = [0.0f32; 16];
+        for i in 0..4 {
+            identity[i * 5] = 1.0;
+        }
+        let leaf = leaf();
+        let placed = encode_instances(&leaf, &[identity; 4], &[ids[0], ids[0], ids[1], ids[1]], 9);
+        let before = encode_instances(&leaf, &[identity; 1], &[ids[0]], 3);
+        let each = split_args(&paths);
+        (concat_args(vec![&before, each[0], each[1], &placed]), before)
+    }
+
+    fn colors_of(item: &[i32]) -> Vec<u32> {
+        let mut item = item.to_vec();
+        wrap_instance_data(&mut item).colors.to_vec()
+    }
+
+    fn items(out: &[i32]) -> Vec<Vec<i32>> {
+        split_args(out).iter().map(|i| i.to_vec()).collect()
+    }
+
+    #[test]
+    fn an_instance_gets_the_color_of_the_path_it_sits_on() {
+        let (input, before) = heads();
+        let by_position = concat_args(vec![&[MIX_COLOR], &encode_color(BROWN), &encode_color(GREEN), &concat_args(vec![&[5], &[0]])]);
+        let out = items(&run(&input, &by_position));
+        // the instances of the earlier node pass, the last node's instances split in two
+        assert_eq!(out.len(), 5);
+        assert_eq!(out[0], before);
+        assert_eq!(wrap_path(&out[1]).points, wrap_path(split_args(&input)[1]).points);
+        let (first, second) = (&out[3], &out[4]);
+        assert_eq!(colors_of(first), vec![opaque(BROWN); 4]);
+        assert_eq!(colors_of(second), vec![opaque(GREEN); 4]);
+        assert_eq!(first[5], 2);
+        assert_eq!(second[5], 2);
+        assert_eq!(first[6], 9);
+    }
+
+    #[test]
+    fn an_instance_color_that_reads_alpha_shades_every_leaf_and_a_random_per_instance_tints_each() {
+        let (input, _) = heads();
+        let out = items(&run(&input, &gradient()));
+        // the same gradient on every leaf, so they all share one geometry
+        assert_eq!(out.len(), 4);
+        assert_eq!(colors_of(&out[3]), vec![opaque(BROWN), opaque(mix_colors(BROWN, GREEN, 0.5)), opaque(mix_colors(BROWN, GREEN, 0.5)), opaque(GREEN)]);
+        assert_eq!(out[3][5], 4);
+
+        let per_instance = concat_args(vec![&[1], &[encode_float(0.0)], &[encode_float(1.0)], &[7], &[1], &[0], &[0], &[0], &[1]]);
+        let tint = concat_args(vec![&[MIX_COLOR], &encode_color(BROWN), &encode_color(GREEN), &per_instance]);
+        let out = items(&run(&input, &tint));
+        let colors: Vec<u32> = out[3..].iter().map(|item| colors_of(item)[0]).collect();
+        let leaves: usize = out[3..].iter().map(|item| item[5] as usize).sum();
+        assert_eq!(leaves, 4);
+        assert!(out.len() > 4 && colors.windows(2).all(|w| w[0] != w[1]));
+    }
+
+    #[test]
+    fn a_plain_color_colors_the_shared_geometry_of_the_last_instance_node_once() {
+        let (input, before) = heads();
+        let out = items(&run(&input, &encode_color(GREEN)));
+        assert_eq!(out.len(), 4);
+        assert_eq!(out[0], before);
+        assert_eq!(colors_of(&out[3]), vec![opaque(GREEN); 4]);
+        assert_eq!(out[3][5], 4);
+        let mut path_ids = out[3].clone();
+        assert_eq!(wrap_instance_data(&mut path_ids).path_ids.len(), 4);
+    }
+
+    #[test]
+    fn multiply_keeps_the_color_there_was() {
+        let colored = run(&leaf(), &gradient());
+        let tint = encode_color([128, 255, 128]);
+        let mut out = run_mode(&colored, &tint, 1);
+        let half = |c: [u8; 3]| [c[0] / 2, c[1], c[2] / 2];
+        let expected: Vec<u32> = [BROWN, mix_colors(BROWN, GREEN, 0.5), mix_colors(BROWN, GREEN, 0.5), GREEN].iter().map(|&c| opaque(half(c))).collect();
+        let got = wrap_geometry_data(&mut out).colors.to_vec();
+        for (g, e) in got.iter().zip(&expected) {
+            for shift in [0, 8, 16] {
+                assert!(((g >> shift & 0xff) as i32 - (e >> shift & 0xff) as i32).abs() <= 1);
+            }
+        }
+        // no color there gives the color as it is
+        let mut out = run_mode(&leaf(), &tint, 1);
+        assert_eq!(wrap_geometry_data(&mut out).colors, &[opaque([128, 255, 128]); 4]);
+    }
+
     /// A geometry larger than a page, so the host's buffer of it is in the arena
     fn large(colors: bool) -> Mesh {
         let v = 3000;
@@ -289,7 +481,7 @@ mod tests {
             let mesh = large(colors).encode();
             let input = host_input(&mesh);
             let color = host_input(&encode_color(white));
-            let painted = __nodarium_execute_inner(&[input, color, &[1]]);
+            let painted = __nodarium_execute_inner(&[input, color, &[1], &[0]]);
             assert!(matches!(painted, Output::InPlace(_)));
             let words = unsafe { painted.words() };
             assert_eq!(words.as_ptr(), input.as_ptr());
@@ -305,13 +497,13 @@ mod tests {
         abi::use_arena();
         abi::reset();
         let input = host_input(&large(false).encode());
-        let Output::InPlace(first) = __nodarium_execute_inner(&[input, &encode_color([1, 2, 3]), &[1]]) else {
+        let Output::InPlace(first) = __nodarium_execute_inner(&[input, &encode_color([1, 2, 3]), &[1], &[0]]) else {
             panic!("the input wasn't painted in place");
         };
         abi::store_result(Output::from(first));
         let before = unsafe { first.words() }.to_vec();
         // other nodes may still read the first result
-        let second = __nodarium_execute_inner(&[unsafe { first.words() }, &encode_color([4, 5, 6]), &[1]]);
+        let second = __nodarium_execute_inner(&[unsafe { first.words() }, &encode_color([4, 5, 6]), &[1], &[0]]);
         assert_ne!(unsafe { second.words() }.as_ptr(), unsafe { first.words() }.as_ptr());
         assert_eq!(unsafe { first.words() }, before);
         assert_eq!(Mesh::decode(unsafe { second.words() }).colors, vec![opaque([4, 5, 6]); 3000]);
