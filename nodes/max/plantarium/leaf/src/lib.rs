@@ -15,6 +15,9 @@ nodarium_definition_file!("src/definition.json");
 
 /// The outline is 100 long, the leaf `size` long
 const OUTLINE_LENGTH: f32 = 100.0;
+/// The bulge of a slice follows the width of the outline this far (of 100) to either side
+const BULGE_WINDOW: f32 = 8.0;
+const BULGE_SAMPLES: usize = 8;
 
 fn calculate_y(x: f32) -> f32 {
     let term1 = (x * PI * 2.0).sin().abs();
@@ -46,6 +49,36 @@ fn grid_normals(positions: &[[f32; 3]], slice_count: usize, width_resolution: us
     }
 
     normals.into_iter().map(|n| n.normalize_or_zero().to_array()).collect()
+}
+
+/// How far the outline reaches around a y: the half width, linear between the points
+fn half_width_at(rows: &[(f32, f32)], y: f32) -> f32 {
+    let i = rows.partition_point(|r| r.0 < y).clamp(1, rows.len() - 1);
+    let (a, b) = (rows[i - 1], rows[i]);
+    let t = if b.0 > a.0 { ((y - a.0) / (b.0 - a.0)).clamp(0.0, 1.0) } else { 0.0 };
+    a.1 + (b.1 - a.1) * t
+}
+
+/// Where the bulge of each slice is read across: the half width of the slice over the half width
+/// around it. The bulge is a function of where a point lies across the blade, so a slice that is
+/// narrow because of a tooth would show the bulge squeezed into it and the surface would ripple
+/// with the teeth. Read across the width around it, the bulge keeps its place and the tooth only
+/// cuts into it. A smooth outline gets 1 everywhere.
+fn reach_of(half_widths: &[f32], ys: &[f32]) -> Vec<f32> {
+    let mut rows: Vec<(f32, f32)> = ys.iter().copied().zip(half_widths.iter().copied()).collect();
+    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    half_widths
+        .iter()
+        .zip(ys)
+        .map(|(&hw, &y)| {
+            let n = BULGE_SAMPLES as i32;
+            let mean = (-n..=n)
+                .map(|k| half_width_at(&rows, y + BULGE_WINDOW * k as f32 / n as f32))
+                .sum::<f32>()
+                / (2 * n + 1) as f32;
+            if mean > 1e-3 { (hw / mean).clamp(0.2, 1.0) } else { 1.0 }
+        })
+        .collect()
 }
 
 #[nodarium_execute]
@@ -181,6 +214,10 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         }
     }
 
+    let half_widths: Vec<f32> = (0..slice_count).map(|i| width - decode_float(input_path[2 + i * 2])).collect();
+    let ys: Vec<f32> = (0..slice_count).map(|i| decode_float(input_path[2 + i * 2 + 1])).collect();
+    let reach = reach_of(&half_widths, &ys);
+
     for i in 0..slice_count {
         let ax = i as f32 / segs;
         let px = decode_float(input_path[2 + i * 2 + 0]);
@@ -194,7 +231,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             let alpha = j as f32 / (width_resolution - 1) as f32;
             // Signed cross-section parameter, -1 (left edge) → +1 (right edge)
             let t = 2.0 * alpha - 1.0;
-            let py_local = calculate_y(alpha - 0.5) * 5.0 * (ax * PI).sin();
+            let py_local = calculate_y((0.5 + (alpha - 0.5) * reach[i]).clamp(0.0, 1.0) - 0.5) * 5.0 * (ax * PI).sin();
 
             // X-curl: each cross-section traces a circular arc with curvature
             // x_curve / hw. Because theta = x_curve * t is signed around the
@@ -279,3 +316,32 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     wrap_arg(&out)
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_smooth_outline_reads_the_bulge_across_its_own_width() {
+        let ys: Vec<f32> = (0..=20).map(|i| 100.0 - i as f32 * 5.0).collect();
+        let widths: Vec<f32> = ys.iter().map(|y| 10.0 + 0.1 * y).collect();
+        let reach = reach_of(&widths, &ys);
+        // a straight taper is its own average everywhere but at the ends
+        assert!(reach[5..16].iter().all(|r| (r - 1.0).abs() < 0.01), "{reach:?}");
+    }
+
+    #[test]
+    fn a_tooth_valley_reads_the_bulge_across_the_width_around_it() {
+        let ys: Vec<f32> = (0..=100).map(|i| 100.0 - i as f32).collect();
+        // teeth every 10 units: valleys 4 narrower than tips
+        let widths: Vec<f32> = ys.iter().map(|y| if (y % 10.0).abs() < 0.5 { 14.0 } else { 18.0 }).collect();
+        let reach = reach_of(&widths, &ys);
+        let valley = reach[50];
+        let tip = reach[55];
+        assert!(valley < 0.9, "{valley}");
+        assert!(tip > valley);
+        // the bulge height at a fixed x does not jump from slice to slice by more than a few percent
+        // of what it would without the correction
+        assert!(reach.iter().all(|r| *r > 0.7 && *r <= 1.0));
+    }
+}

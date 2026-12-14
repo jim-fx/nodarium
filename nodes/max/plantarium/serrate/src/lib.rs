@@ -55,22 +55,35 @@ impl Outline {
     }
 }
 
+/// A rounded flank is the arc of a circle that starts this far up from the valley (radians from
+/// the vertical flank), so the margin never runs parallel to the midrib and `leaf` has no wall
+const FLANK_START: f32 = 0.45;
+
+/// The share of the way from the valley and the share of the height at angle `phi` of the arc
+fn arc(phi: f32) -> (f32, f32) {
+    let (c0, s0) = (FLANK_START.cos(), FLANK_START.sin());
+    ((c0 - phi.cos()) / c0, (phi.sin() - s0) / (1.0 - s0))
+}
+
 /// How far up a tooth is at `u` (0 at the valley before it, 1 at the next) from 0 to 1: it rises to
-/// the peak at `peak` and falls again. A straight flank is a ramp, a rounded one a quarter circle
-/// that stands steep at the valley and flat at the peak.
+/// the peak at `peak` and falls again. A straight flank is a ramp, a rounded one is `arc`, which
+/// stands steep at the valley and flat at the peak.
 fn profile(u: f32, peak: f32, round: f32) -> f32 {
     let t = if u < peak { u / peak } else { (1.0 - u) / (1.0 - peak) };
-    // t = 1 - cos(phi) is the share of the way from the valley, sin(phi) the height of the circle
-    let phi = (1.0 - t.clamp(0.0, 1.0)).acos();
-    let circle = phi.sin();
-    t.clamp(0.0, 1.0) * (1.0 - round) + circle * round
+    let t = t.clamp(0.0, 1.0);
+    let phi = (FLANK_START.cos() * (1.0 - t)).acos();
+    t * (1.0 - round) + arc(phi).1 * round
 }
 
 /// The valleys and flank points of a tooth as shares of its width, from the valley before it
 /// to just before the next. A straight flank needs only its ends, a rounded one points along its arc.
 fn flank_points(peak: f32, round: f32) -> Vec<f32> {
     let steps = if round > 0.0 { ROUND_STEPS } else { 1 };
-    let along = |k: usize| 1.0 - (FRAC_PI_2 * k as f32 / steps as f32).cos();
+    let along = |k: usize| match k {
+        0 => 0.0,
+        k if k == steps => 1.0,
+        k => arc(FLANK_START + (FRAC_PI_2 - FLANK_START) * k as f32 / steps as f32).0,
+    };
     let rise = (0..=steps).map(|k| peak * along(k));
     let fall = (0..steps).rev().map(|k| 1.0 - (1.0 - peak) * along(k));
     rise.chain(fall).collect()
