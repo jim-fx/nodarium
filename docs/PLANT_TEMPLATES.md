@@ -69,6 +69,16 @@ This section is for anyone, person or LLM, who builds a new template. It collect
 - **Flower heads:** a `branch` of length 0.002 at the tip (`lowest_branch 1`, `angle 1.5708`, `taper 0`) is a point, and instances on it are rings. Stack several instance nodes on the same point for the parts of a flower: a disc, rays, bracts, a calyx, petals. A part that starts outside the centre gets a shape with no width for its inner part, like the daisy rays that start at the edge of the disc. Use `rotation 2.3998` (the golden angle) for many parts that should spread evenly, `2π / n` for an exact ring of n.
 - **Domes and cups:** sectors of a circle (a wedge shape that ends wide) in a ring meet in the middle. A positive `angle` and `y_curve` bend them into a dome, `x_curve` rolls each one into a tube or bell.
 - **Bent, rolled and twisted leaves:** a `deform` after the leaf bends it (also back above the middle, with a `curve` of `alpha` that changes sign), curls it into a channel or rolls its margin under (a `curve` of `alpha` across) or twists it. Chain curl and twist before bend, see Deform in PLANTARIUM.md.
+- **Wavy margins and crinkled petals:** a `deform` with `mode: ripple` lifts the margin of a leaf or petal out of its plane, which `wave` of `leaf_surface` (teeth in the plane) and `x_curve` (a cup) don't. Put it right after the `instance` node so a `random` with `per_instance` gives every leaf its own number and phase of waves. Taper the lift with curves of `alpha.across` (0 on the midrib) and of `alpha` (0 at the base). The shape needs a point for every third of a wave along, about 40 points for a petal:
+  ```
+  petals |> instance(geometry: petal, amount: 4, angle: 1rad)
+    |> deform(
+      mode: ripple,
+      amount: curve([0,0, 0.35,0.05, 1,1], alpha.across) * curve([0,0, 0.4,0, 1,1]) * 0.3,
+      waves: random(2, 3.5, uniform, per_instance),
+    )
+  ```
+  Poppy petals want a lift of 0.2 to 0.3 of the half width and 2 to 4 waves, wavy leaves of a plantain or a daisy 0.05 to 0.12 and 5 to 9 waves, a lettuce or hosta about 0.2 and 8 or more.
 - **Opposite and whorled leaves:** see the two `instance` nodes and the near-zero `branch` above.
 - **Mixed organs on one spot:** `join` the geometries into the `geometry` of `instance` or `instance_from_points`, every instance picks one at random. `instance` can also favour the earlier or later ones (`bias`) or pick by `index`, for example `alpha` to change the leaves from the base to the tip. `leaf_surface` with `variants` gives several leaves of one vein graph as such a list (see Leaf variants in PLANTARIUM.md).
 - **Vein leaves as a node group:** a leaf of `leaf_surface` takes a dozen nodes (midrib, side veins, margin, vein colour, deform), so put them into a group, as in the sapling ("Birch leaf"). The group has few inputs: `size`, `variants`, the blade colour and the vein colour, and puts out the list of leaves for `instance`. Inside it:
