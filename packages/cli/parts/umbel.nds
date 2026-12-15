@@ -1,6 +1,6 @@
 // umbel: a compound umbel, rays that carry umbellets of florets, that opens from a tight bud to a flat top
 // from: wild-carrot (the open umbel and the bud: umbel with depth 2, three petals at every pedicel
-// tip), yarrow (umbel with layers on a corymb)
+// tip); for a flat-topped corymb of many small heads, like yarrow, use the `packed_head` node
 // change: rays, length, top (0 a flat top, 1 a dome, below 0 a cup) and the florets; open and
 // size from organ-age; depth 1 for a simple umbel
 nodarium 20
