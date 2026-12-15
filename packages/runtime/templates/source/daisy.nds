@@ -7,53 +7,56 @@ group Disc(
   open_front: float = 0.55 in -2..2,
   spent_front: float = 0.55 in -2..2,
   radius: float = 1.2cm in 0..10cm,
+  base_color: color = #7C9A3C,
   bud_floret: geometry,
   open_floret: geometry,
   dry_floret: geometry,
 ) -> (disc: geometry) {
   let points = spiral(
-    vec3(y: radius * 0.06),
-    amount: 80,
-    height: -radius * 0.06,
+    vec3(y: radius * 0.22),
+    amount: 56,
+    height: -radius * 0.17,
     radius: radius * 0.33 * random(0.96, 1.04, uniform, per_instance),
   )
 
-  let scale = curve([0,0, 0.47,0, 0.53,1, 1,1], alpha - open_front)
-  let angle = curve([0,1.5708, 1,1.1])
-  let scale2 = curve([0,0, 0.47,0, 0.53,1, 1,1], alpha - spent_front)
+  let scale = random(-0.2, 0.2, uniform, per_instance)
+  let scale2 = curve([0,0, 0.3,0, 0.7,1, 1,1], alpha - open_front + scale)
+  let angle = curve([0,1.5708, 1,0.9])
+  let scale3 = curve([0,0, 0.3,0, 0.7,1, 1,1], alpha - spent_front + scale)
 
-  let instances = points
-    |> instance_from_points(geometry: bud_floret, scale: 1 - scale, angle: angle)
+  let instances = stem(vec3(y: radius * 0.03), length: radius * 0.2, thickness: radius * 0.24)
+    |> set_color(color: base_color)
+    |> instance_from_points(points: points, geometry: bud_floret, scale: 1 - scale2, angle: angle)
     |> instance_from_points(
       points: points,
       geometry: open_floret,
-      scale: scale * (1 - scale2) * 1.3,
+      scale: scale2 * (1 - scale3) * 1.3,
       angle: angle,
     )
-    |> instance_from_points(points: points, geometry: dry_floret, scale: scale2 * 0.8, angle: angle)
+    |> instance_from_points(points: points, geometry: dry_floret, scale: scale3 * 1.2, angle: angle)
 
-  return to_geometry(instances, bake)
+  return to_geometry(instances, max_circle_segments: 8, max_points: 3, bake)
 }
 
 frame "Flower heads" violet {
   let flower_head_stems = stem(length: 18cm, thickness: 22.5cm, taper: 0.3) |> rotate(axis: x)
 
   let flower_head_to_geometrys = to_geometry(
-    flower_head_stems |> set_color(color: #7C9A3C),
-    max_circle_segments: 4,
-    max_points: 2,
-    bake,
-  )
-
-  let flower_head_to_geometrys2 = to_geometry(
     flower_head_stems |> set_color(color: #F0AC18),
     max_circle_segments: 4,
     max_points: 2,
     bake,
   )
 
-  let flower_head_to_geometrys3 = to_geometry(
+  let flower_head_to_geometrys2 = to_geometry(
     flower_head_stems |> set_color(color: #8A5A24),
+    max_circle_segments: 4,
+    max_points: 2,
+    bake,
+  )
+
+  let flower_head_to_geometrys3 = to_geometry(
+    flower_head_stems |> set_color(color: #B4AC32),
     max_circle_segments: 4,
     max_points: 2,
     bake,
@@ -105,33 +108,35 @@ frame "Flower heads" violet {
     |> instance(
       geometry: join(
         Disc(
+          open_front: 1,
+          spent_front: 1,
           radius: 450cm,
-          bud_floret: flower_head_to_geometrys,
-          open_floret: flower_head_to_geometrys2,
-          dry_floret: flower_head_to_geometrys3,
+          base_color: #6E8E3A,
+          bud_floret: to_geometry(
+            flower_head_stems |> set_color(color: #7C9A3C),
+            max_circle_segments: 4,
+            max_points: 2,
+            bake,
+          ),
+          open_floret: flower_head_to_geometrys,
+          dry_floret: flower_head_to_geometrys2,
         ),
         Disc(
-          open_front: -0.15,
+          open_front: -0.39,
           radius: 450cm,
-          bud_floret: flower_head_to_geometrys,
-          open_floret: flower_head_to_geometrys2,
-          dry_floret: flower_head_to_geometrys3,
-        ),
-        Disc(
-          open_front: -0.455,
-          spent_front: 0.145,
-          radius: 450cm,
-          bud_floret: flower_head_to_geometrys,
-          open_floret: flower_head_to_geometrys2,
-          dry_floret: flower_head_to_geometrys3,
+          base_color: #B8A82C,
+          bud_floret: flower_head_to_geometrys3,
+          open_floret: flower_head_to_geometrys,
+          dry_floret: flower_head_to_geometrys2,
         ),
         Disc(
           open_front: -0.95,
-          spent_front: -0.35,
+          spent_front: 0.1,
           radius: 450cm,
-          bud_floret: flower_head_to_geometrys,
-          open_floret: flower_head_to_geometrys2,
-          dry_floret: flower_head_to_geometrys3,
+          base_color: #8C6428,
+          bud_floret: flower_head_to_geometrys3,
+          open_floret: flower_head_to_geometrys,
+          dry_floret: flower_head_to_geometrys2,
         ),
       ),
       amount: 1,
@@ -140,7 +145,7 @@ frame "Flower heads" violet {
       rotation: 0.5236rad,
       scale: flower_head_scale3,
       pick: index,
-      index: flower_head_index * 0.33 + flower_head_index2 * 0.67,
+      index: flower_head_index * 0.5 + flower_head_index2 * 0.5,
       face: path,
     )
     |> instance(
