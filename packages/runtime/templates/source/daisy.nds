@@ -24,7 +24,7 @@ group Disc(
   let angle = curve([0,1.5708, 1,0.9])
   let scale3 = curve([0,0, 0.3,0, 0.7,1, 1,1], alpha - spent_front + scale)
 
-  let instances = stem(vec3(y: radius * 0.03), length: radius * 0.2, thickness: radius * 0.24)
+  let instances = stem(vec3(y: radius * -0.01), length: radius * 0.24, thickness: radius * 0.24)
     |> set_color(color: base_color)
     |> instance_from_points(points: points, geometry: bud_floret, scale: 1 - scale2, angle: angle)
     |> instance_from_points(
@@ -145,7 +145,7 @@ frame "Flower heads" violet {
       rotation: 0.5236rad,
       scale: flower_head_scale3,
       pick: index,
-      index: flower_head_index * 0.5 + flower_head_index2 * 0.5,
+      index: flower_head_index * 0.5 + flower_head_index2 * 0.34,
       face: path,
     )
     |> instance(

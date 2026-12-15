@@ -225,7 +225,7 @@
           "type": "max/core/math",
           "props": {
             "op_type": 2,
-            "b": 0.03
+            "b": -0.01
           },
           "position": [-240, 70]
         },
@@ -234,7 +234,7 @@
           "type": "max/core/math",
           "props": {
             "op_type": 2,
-            "b": 0.2
+            "b": 0.24
           },
           "position": [-210, 245]
         },
@@ -2786,7 +2786,7 @@
       "type": "max/core/math",
       "props": {
         "op_type": 2,
-        "b": 0.5
+        "b": 0.34
       },
       "position": [-1400, 545]
     },

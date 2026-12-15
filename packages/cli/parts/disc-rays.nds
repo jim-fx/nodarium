@@ -1,8 +1,6 @@
 // disc-rays: a composite head, a dome of florets with rays around it and green bracts below, that opens from a bud and whose old rays hang
-// from: daisy (a disc of florets on a Vogel spiral, two rings of rays at the golden angle, bracts), dandelion (rays by
+// from: daisy (florets on a spiral, two rings of rays at the golden angle, bracts), dandelion (rays by
 // the phase, face path)
-// the disc: spiral with a radius and a negative height is the dome, an instance_from_points puts a floret on every point, three kinds by two fronts
-// that move in from the rim; a Disc is baked once per age and the head picks one by its age (pick index)
 // per head: a deform right after an instance node bends what it placed with the open and spent of
 // the path it sits on, so the bracts curl over the bud into a green ball, lie below the rays when open, and the old rays reflex
 // change: rays, radius, the colours and the ray outline; open and size from organ-age; a ray
@@ -39,8 +37,8 @@ group Disc(
 
   // the dome is the path the florets sit on, so no gap shows what lies below
   let dome = stem(
-    origin: vec3(0, radius * 0.03, 0),
-    length: radius * 0.2,
+    origin: vec3(0, -radius * 0.01, 0),
+    length: radius * 0.24,
     thickness: radius * 0.24,
     taper: 1,
   )

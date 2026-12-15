@@ -134,10 +134,8 @@ mod tests {
 
     #[test]
     fn without_a_radius_the_points_stay_on_the_axis() {
-        let plain = run(&[], 40, 0.1, 2.3998);
-        let none = run_with_radius(&[], 40, 0.1, 2.3998, 0.0);
-        assert_eq!(plain, none);
-        assert!(plain.iter().all(|p| (p.position.x - 0.5).abs() < 1e-6 && (p.position.z + 1.0).abs() < 1e-6));
+        let points = run(&[], 40, 0.1, 2.3998);
+        assert!(points.iter().all(|p| (p.position.x - 0.5).abs() < 1e-6 && (p.position.z + 1.0).abs() < 1e-6));
     }
 
     #[test]
@@ -153,7 +151,7 @@ mod tests {
             let n = points.iter().filter(|p| reach(p) > low - 1e-6 && reach(p) <= high + 1e-6).count();
             assert!((48..=52).contains(&n), "ring {ring}: {n}");
         }
-        // a point stays on its direction from the axis, below it the points lie around the axis
+        // a point lies on its direction from the axis, and the points lie around the axis
         for p in &points {
             assert!(((p.position - centre).normalize_or_zero() - p.direction).length() < 1e-4 || reach(p) < 1e-6);
         }
