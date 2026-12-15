@@ -147,19 +147,18 @@ frame "Habit and time" blue {
 }
 
 frame "Corymb" brown {
-  let corymb_age = curve([0,0, 0.35,0.12, 0.75,0.9, 1,1], time * 1.35 - path.parent_position * 0.35)
+  let corymb_age = curve([0,0, 0.35,0.12, 0.75,0.9, 1,1], time * 1.35)
 
-  let corymb_instances = leaves
-    |> set_color(color: #80965C)
-    |> packed_head(
-      amount: round(165 * corymb_amount * corymb_amount),
-      radius: corymb_amount * corymb_age * 5.4cm,
-      height: corymb_amount * corymb_age * 4.5cm,
-      dome: 0.22,
-      thickness: 0.03cm,
-    )
+  let corymb_instances = leaves |> packed_head(
+    amount: round(165 * corymb_amount * corymb_amount),
+    radius: corymb_amount * corymb_age * 5.4cm,
+    height: corymb_amount * corymb_age * 4.5cm,
+    dome: 0.22,
+    rays: 6,
+    thickness: 0.03cm,
+  )
 
-  let corymb = corymb_instances |> set_color(color: #80965C, depth: 4)
+  let corymb = corymb_instances |> set_color(color: #80965C, depth: 3)
 }
 
 frame "Flower heads" violet {
