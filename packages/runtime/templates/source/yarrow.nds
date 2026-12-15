@@ -143,37 +143,23 @@ frame "Leaves" green {
 
 frame "Habit and time" blue {
   let leaf_scale = random(0.8, 1.25, uniform, once)
-  let corymb_amount = random(0, 1, uniform, once)
-  let corymb_amount2 = curve(corymb_amount, min: 0.7, max: 1.4)
+  let corymb_amount = curve(random(0, 1, uniform, once), min: 0.7, max: 1.4)
 }
 
 frame "Corymb" brown {
   let corymb_age = curve([0,0, 0.35,0.12, 0.75,0.9, 1,1], time * 1.35 - path.parent_position * 0.35)
 
-  let corymb_branches = leaves
-    |> branch(
-      length: curve([0,1, 1,0], max: 115cm) * random(0.8, 1.2, uniform) * path.length,
-      lowest_branch: 0.8,
-      highest_branch: 0.96,
-      amount: round(curve([0,1, 0.6,0.4, 1,0], corymb_amount, max: 4.5) + random(0, 1.2, uniform)),
-      angle: random(0.75rad, 1.1rad, uniform),
-      taper: 0.3,
-      growth: curve([0,0, 0.2,0.3, 0.6,0.9, 1,1], path.age, max: 1.3),
-    )
-    |> gravity(strength: -0.35)
-    |> tropism(strength: curve([0,0, 0.4,0.6, 1,1.5]), settle: 0.2, setpoint: 0.05)
-    |> noise(scale: 6, strength: 0.012)
+  let corymb_instances = leaves
     |> set_color(color: #80965C)
     |> packed_head(
-      amount: round(100 * corymb_amount2 * corymb_amount2),
-      radius: corymb_amount2 * corymb_age * 4.2cm,
-      height: corymb_amount2 * corymb_age * 4.5cm,
+      amount: round(165 * corymb_amount * corymb_amount),
+      radius: corymb_amount * corymb_age * 5.4cm,
+      height: corymb_amount * corymb_age * 4.5cm,
       dome: 0.22,
       thickness: 0.03cm,
-      layers: 2,
     )
 
-  let corymb = corymb_branches |> set_color(color: #80965C, depth: 4)
+  let corymb = corymb_instances |> set_color(color: #80965C, depth: 4)
 }
 
 frame "Flower heads" violet {
@@ -215,13 +201,13 @@ frame "Flower heads" violet {
 
   let flower_heads = corymb
     |> instance_from_points(
-      points: corymb_branches.points,
+      points: corymb_instances.points,
       geometry: to_geometry(flower_head_instances, max_circle_segments: 3, max_points: 4, bake),
       scale: path.thickness * 1.7 * curve([0,0, 0.55,0, 0.75,0.6, 0.92,1, 1,1], flower_head_age),
       angle: 1.5708rad,
     )
     |> instance_from_points(
-      points: corymb_branches.points,
+      points: corymb_instances.points,
       geometry: to_geometry(
         flower_head_stems |> instance(
           geometry: flower_head_leaves3,

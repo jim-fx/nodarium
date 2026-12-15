@@ -44,8 +44,8 @@ struct Growth {
     next_index: i32,
 }
 
-/// The heads on a Vogel spiral, so that they fill the disc evenly and touch their neighbours
-/// without overlapping. The table is `height` above the tip at the rim and `dome * radius`
+/// The heads on a Vogel spiral, so that they fill the disc evenly and sit about one head apart,
+/// a little closer where the spiral bends. The table is `height` above the tip at the rim and `dome * radius`
 /// higher in the middle.
 fn lay_out(amount: i32, radius: f32, height: f32, dome: f32, seed: i32, tip: Vec3, axis: Vec3) -> Vec<Head> {
     let side = orthogonal_to(axis);
@@ -198,8 +198,9 @@ pub fn execute(args: &[&[i32]]) -> (Vec<i32>, Vec<i32>) {
             let path = wrap_path(item);
             let n = path.length;
             let tip = Vec3::from_slice(&path.points[(n - 1) * 4..(n - 1) * 4 + 3]);
-            let before = Vec3::from_slice(&path.points[(n - 2) * 4..(n - 2) * 4 + 3]);
-            let axis = (tip - before).try_normalize().unwrap_or(Vec3::Y);
+            // The table faces the sky whichever way the tip leans: the last segment of a side branch
+            // is tilted by its angle and its noise, and the corymb of a plant doesn't tilt with it.
+            let axis = Vec3::Y;
 
             let amount = ctx.int(args[1]).max(0);
             let radius = ctx.float(args[2]).max(0.0);
@@ -334,7 +335,7 @@ mod tests {
     }
 
     #[test]
-    fn the_heads_touch_without_overlapping() {
+    fn the_heads_are_about_one_spacing_apart() {
         let (_, points) = run(&stem(), 100, 0.0, 1);
         let spacing = points[0].scale;
         let mut nearest = Vec::new();
@@ -352,6 +353,23 @@ mod tests {
         }
         let mean = nearest.iter().sum::<f32>() / nearest.len() as f32;
         assert!((mean / spacing - 1.0).abs() < 0.2, "{mean} {spacing}");
+    }
+
+    #[test]
+    fn the_table_is_level_on_a_leaning_path() {
+        let mut stems = create_multiple_paths(1, 3, 1, 3);
+        for stem in wrap_multiple_paths(&mut stems).iter_mut() {
+            for i in 0..3 {
+                let t = i as f32 / 2.0;
+                stem.points[i * 4..i * 4 + 4].copy_from_slice(&[t * 0.8, t * 0.6, 0.0, 0.1]);
+            }
+        }
+        let tip = Vec3::new(0.8, 0.6, 0.0);
+        let (_, points) = run(&stems, 100, 0.0, 1);
+        for p in &points {
+            assert!((p.position.y - (tip.y + 0.2)).abs() < 1e-4, "{:?}", p.position);
+            assert!((p.tangent - Vec3::Y).length() < 1e-5);
+        }
     }
 
     #[test]
