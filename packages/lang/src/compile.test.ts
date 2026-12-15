@@ -23,6 +23,11 @@ function template(id: string): Graph {
   );
 }
 
+/** A graph the text of an example was written from, frozen so that a change of the template doesn't touch it */
+function frozen(id: string): Graph {
+  return JSON.parse(readFileSync(new URL(`../fixtures/${id}.json`, import.meta.url), 'utf8'));
+}
+
 function compile(text: string) {
   const compiled = compileGraph(text, definitions);
   return { ...compiled, messages: compiled.diagnostics.map((d) => formatDiagnostic('t', text, d)) };
@@ -58,14 +63,14 @@ describe('compileGraph', () => {
     }
   );
 
-  it.each([['fern.nds', 'fern'], ['daisy.nds', 'daisy']])(
-    'builds what the template builds from %s',
-    (file, id) => {
+  it.each([['fern.nds', template('fern')], ['daisy.nds', frozen('daisy')]])(
+    'builds what the graph builds from %s',
+    (file, graph) => {
       const text = example(file);
       const compiled = compileGraph(text, definitions);
       expect(compiled.diagnostics.map((d) => formatDiagnostic(file, text, d))).toEqual([]);
       const differences = compareFingerprints(
-        fingerprint(template(id), definitions),
+        fingerprint(graph, definitions),
         fingerprint(compiled.graph, definitions)
       );
       expect(differences).toEqual([]);

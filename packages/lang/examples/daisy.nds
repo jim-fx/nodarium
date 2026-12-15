@@ -1,7 +1,8 @@
 // Daisy (template "daisy"), phase 0: drafted by a prototype printer, names, units and
 // comments by hand. Units go through expressions: `random(5.5cm, 11.5cm)` is a length.
-// Builds the same nodes and links as the JSON. The angles stay in radians because the
-// template holds rounded values (1.3963, not 80deg = 1.3962634).
+// Builds the same nodes and links as the JSON, a frozen copy in fixtures/daisy.json (the daisy
+// template has moved on). The angles stay in radians because the template holds rounded values
+// (1.3963, not 80deg = 1.3962634).
 nodarium 19
 meta { title: "Daisy", unit: cm }
 settings { resolution.circle: 10, resolution.curve: 24, time.t: 1 }
