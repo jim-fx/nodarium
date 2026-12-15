@@ -569,6 +569,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "plantarium_packed_head"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "nodarium_macros",
+ "nodarium_utils",
+]
+
+[[package]]
 name = "plantarium_path_info"
 version = "0.1.0"
 dependencies = [

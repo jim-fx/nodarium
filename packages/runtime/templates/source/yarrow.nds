@@ -85,7 +85,7 @@ frame "Stems" brown {
     |> rotate(axis: x, angle: random(0.03rad, 0.4rad, uniform))
     |> rotate(axis: y, angle: random(0, 6.28rad, uniform))
     |> noise(scale: 3, strength: 0.03)
-    |> tropism(strength: 1.4, settle: 0.35, load: 0.6)
+    |> tropism(strength: 1.4, settle: 0.35, load: 0.25)
     |> set_color(color: mix_color(#846C52, #96A870, factor: curve([0,0, 0.2,1, 1,1])))
 }
 
@@ -141,170 +141,86 @@ frame "Leaves" green {
     |> instance_from_points(geometry: leaf_pinnate_leaf, scale: leaf_age5, angle: 0.5236rad)
 }
 
+frame "Habit and time" blue {
+  let leaf_scale = random(0.8, 1.25, uniform, once)
+  let corymb_amount = curve(random(0, 1, uniform, once), min: 0.7, max: 1.4)
+}
+
+frame "Corymb" brown {
+  let corymb_age = curve([0,0, 0.35,0.12, 0.75,0.9, 1,1], time * 1.35)
+
+  let corymb_instances = leaves |> packed_head(
+    amount: round(165 * corymb_amount * corymb_amount),
+    radius: corymb_amount * corymb_age * 5.4cm,
+    height: corymb_amount * corymb_age * 4.5cm,
+    dome: 0.22,
+    rays: 6,
+    thickness: 0.03cm,
+  )
+
+  let corymb = corymb_instances |> set_color(color: #80965C, depth: 3)
+}
+
 frame "Flower heads" violet {
-  let flower_head_stems = stem(length: 1.2cm, thickness: 0.15cm, taper: 0.3)
+  let flower_head_stems = stem(length: 4cm, thickness: 12cm, taper: 0)
     |> rotate(axis: x)
     |> set_color(color: #708654)
 
-  let flower_head_leaves = shape([50,100, 38,97, 22,86, 10,66, 8,44, 22,20, 50,0])
-    |> leaf(size: 100cm, x_curve: 0.05rad)
-
-  let flower_head_age = curve([0,0, 0.55,0.1, 0.75,0.6, 0.92,1, 1,1], time)
-  let flower_head_age2 = 0.95 * flower_head_age
+  let flower_head_leaves = shape([50,100, 36,92, 22,70, 22,40, 50,0])
+    |> leaf(size: 34cm)
+    |> set_color(color: mix_color(#FFFFFA, #F0C8D8, factor: random(0, 0.3, uniform, once)))
 
   let flower_head_leaves2 = shape([50,100, 30,70, 22,40, 34,12, 50,0])
-    |> leaf(size: 100cm)
+    |> leaf(size: 17cm)
     |> set_color(color: #E2C462)
 
-  let flower_head_age4 = 0.36 * flower_head_age
-
   let flower_head_instances = flower_head_stems
-    |> umbel(
-      amount: random_int(5, 7),
-      length: 4.5cm,
-      opening: 42 * curve([0,0.25, 0.55,0.3, 0.75,0.65, 0.92,0.97, 1,1], time) * 1deg,
-      thickness: 0.07cm,
-      depth: 2,
-      umbellet_scale: 0.5,
-    )
-    |> set_color(color: mix_color(#768A56, #B0B882, factor: curve()), depth: 2)
-    |> branch(
-      length: 0.2cm,
-      thickness: 1,
-      lowest_branch: 1,
-      amount: 1,
-      rotation: 0,
-      angle: 1.5708rad,
-      taper: 0,
-    )
     |> instance(
-      geometry: flower_head_leaves |> set_color(
-        color: mix_color(#FFFFFA, #F0C8D8, factor: random(0, 0.3, uniform, once)),
-      ),
-      amount: 6,
+      geometry: flower_head_leaves,
+      amount: 5,
       lowest_instance: 1,
-      rotation: 1.0472rad,
-      scale: flower_head_age3,
-      angle: 0.1745rad,
+      rotation: 1.2566rad,
+      angle: 0.2rad,
     )
     |> instance(
       geometry: flower_head_leaves2,
       amount: 4,
       lowest_instance: 1,
       rotation: 1.5708rad,
-      scale: flower_head_age5,
       angle: 1.0472rad,
     )
 
-  let flower_head_leaves3 = flower_head_leaves |> set_color(color: #96B06E)
+  let flower_head_age = time * 1.5 - (1 - alpha) * 0.5 - random(0, 0.15, uniform, per_instance)
 
-  let flower_head_instances2 = flower_head_stems
-    |> umbel(
-      amount: random_int(3, 5),
-      length: 4.5cm,
-      length_variation: 0.3,
-      opening: 0.9075712rad,
-      thickness: 0.08cm,
-      depth: 2,
+  let flower_head_leaves3 = shape([50,100, 30,70, 22,40, 34,12, 50,0])
+    |> leaf(size: 30cm)
+    |> set_color(color: #96B06E)
+
+  let flower_heads = corymb
+    |> instance_from_points(
+      points: corymb_instances.points,
+      geometry: to_geometry(flower_head_instances, max_circle_segments: 3, max_points: 4, bake),
+      scale: path.thickness * 2.2 * curve([0,0, 0.55,0, 0.75,0.6, 0.92,1, 1,1], flower_head_age),
     )
-    |> set_color(color: #6C8450, depth: 2)
-    |> instance(
-      geometry: flower_head_leaves3,
-      amount: 5,
-      lowest_instance: 1,
-      rotation: 1.2566rad,
-      scale: flower_head_scale,
-      angle: 1.0472rad,
-    )
-
-  let flower_head_instances3 = stem(length: 2cm, thickness: 0.15cm, taper: 0)
-    |> rotate(axis: x)
-    |> set_color(color: #708654)
-    |> umbel(
-      amount: 7,
-      length: 2.4cm,
-      opening: 0.3839724rad,
-      shape: 1,
-      thickness: 0.06cm,
-      depth: 2,
-      umbellet_scale: 0.4,
-    )
-    |> set_color(color: #788C58, depth: 2)
-    |> instance(
-      geometry: flower_head_leaves3,
-      amount: 5,
-      lowest_instance: 1,
-      rotation: 1.2566rad,
-      scale: flower_head_scale2,
-      angle: 1.0472rad,
-    )
-
-  let flower_head_age6 = time * 1.5 - random(0, 0.6, uniform, per_instance)
-
-  let flower_head_age7 = 120
-    * ((1.3 - path.depth * 0.15)
-      * curve([0,0.3, 0.25,0.4, 0.55,0.62, 0.85,1, 1,1], flower_head_age6)
-      * corymb_length)
-
-  let flower_heads = corymb |> instance(
-    geometry: join(
-      to_geometry(
-        join(flower_head_instances, flower_head_instances2),
-        max_circle_segments: 4,
-        max_points: 6,
+    |> instance_from_points(
+      points: corymb_instances.points,
+      geometry: to_geometry(
+        flower_head_stems |> instance(
+          geometry: flower_head_leaves3,
+          amount: 5,
+          lowest_instance: 1,
+          rotation: 1.2566rad,
+          angle: 1.0472rad,
+        ),
+        max_circle_segments: 3,
+        max_points: 4,
         bake,
       ),
-      to_geometry(flower_head_instances3, max_circle_segments: 3, max_points: 4, bake),
-    ),
-    amount: 1,
-    lowest_instance: 1,
-    rotation: 0,
-    depth: 2,
-    scale: flower_head_age8,
-    pick: index,
-    index: curve([0,1, 0.5,1, 0.72,0, 1,0], flower_head_age6),
-  )
-}
-
-frame "Habit and time" blue {
-  let leaf_scale = random(0.8, 1.25, uniform, once)
-  let corymb_amount = random(0, 1, uniform, once)
-  let corymb_length = curve(corymb_amount, min: 0.7, max: 1.4)
-}
-
-frame "Corymb" brown {
-  let corymb = leaves
-    |> branch(
-      length: curve([0,1, 1,0], max: 115cm) * random(0.8, 1.2, uniform) * path.length,
-      lowest_branch: 0.8,
-      highest_branch: 0.96,
-      amount: round(curve([0,1, 0.6,0.4, 1,0], corymb_amount, max: 4.5) + random(0, 1.2, uniform)),
-      angle: random(0.75rad, 1.1rad, uniform),
-      taper: 0.3,
-      growth: curve([0,0, 0.2,0.3, 0.6,0.9, 1,1], path.age, max: 1.3),
+      scale: path.thickness * 1.3 * curve([0,0.55, 0.45,1, 0.62,0.8, 0.75,0, 1,0], flower_head_age),
     )
-    |> gravity(strength: -0.35)
-    |> noise(scale: 6, strength: 0.012)
-    |> set_color(color: #80965C)
-    |> umbel(
-      amount: random_int(4, 6),
-      length: corymb_length
-        * curve([0,0, 0.35,0.12, 0.75,0.9, 1,1], time * 1.35 - path.parent_position * 0.35)
-        * 6cm,
-      length_variation: 0.08,
-      opening: 1.012291rad,
-      thickness: 0.16cm,
-      layers: 2,
-    )
-    |> set_color(color: #80965C, depth: 2)
 }
 
 let leaf_age2 = (path.thickness + 0.01) * leaf_age
 let leaf_age3 = (path.thickness + 0.01) * leaf_age
-let flower_head_age3 = (path.thickness + 0.01) * flower_head_age2
-let flower_head_age5 = (path.thickness + 0.01) * flower_head_age4
-let flower_head_scale = (path.thickness + 0.01) * 0.6
-let flower_head_scale2 = (path.thickness + 0.01) * 0.17
-let flower_head_age8 = (path.thickness + 0.01) * flower_head_age7
 let leaf_age5 = (path.thickness + 0.01) * leaf_age4
 output(to_geometry(join(flower_heads, leaf_instances)))

@@ -415,6 +415,26 @@ const umbel: NodeSketch = {
   }
 };
 
+const packedHead: NodeSketch = {
+  input: 'path',
+  output: 'path, points',
+  draw: (p) => {
+    const path = upright(0.5, 0.08, 0.5);
+    const tip = path.at(-1)!;
+    const heads = range(9).map((i): SketchPoint => {
+      const x = lerp(0.18, 0.82, i / 8);
+      return [x, 0.12 - 0.08 * p * (1 - Math.pow((x - 0.5) / 0.32, 2))];
+    });
+    return {
+      input: [thick(path)],
+      output: [
+        thick(path),
+        ...heads.flatMap((head) => [line([tip, head], 'accent'), dot(head, 'accent', 2)])
+      ]
+    };
+  }
+};
+
 const FORCE: SketchPoint = [0.8, 0.7];
 
 const force: NodeSketch = {
@@ -615,6 +635,7 @@ export const PLANTARIUM_SKETCHES: Record<string, NodeSketch> = {
   'max/plantarium/fill_gaps': fillGaps,
   'max/plantarium/spiral': spiral,
   'max/plantarium/umbel': umbel,
+  'max/plantarium/packed_head': packedHead,
   'max/plantarium/force': force,
   'max/plantarium/apply_force': applyForce,
   'max/plantarium/leaf': leafNode,

@@ -1,0 +1,89 @@
+{
+  "id": "max/plantarium/packed_head",
+  "meta": {
+    "description": "Grows a flat-topped corymb at the tip of every path, heads first: it packs the heads on a flat to slightly domed table so they touch, then grows a few primary rays from the tip that split until every head has its stalk, all stalks reaching the same surface, like yarrow, elder or tansy. Gives the stalks and the head positions as points for instance_from_points, whose alpha is how far a head is from the middle (0) toward the rim (1), not its place on the stalk."
+  },
+  "outputs": [
+    "path",
+    "points"
+  ],
+  "inputs": {
+    "plant": {
+      "type": "path",
+      "description": "The paths to put the corymbs on, at their tips.",
+      "external": true
+    },
+    "amount": {
+      "type": "integer",
+      "description": "How many heads the table has. They fill the disc evenly, so the more of them the smaller each head is.",
+      "min": 1,
+      "max": 400,
+      "value": 100
+    },
+    "radius": {
+      "type": "float",
+      "description": "The radius of the table.",
+      "min": 0,
+      "max": 0.5,
+      "step": 0.005,
+      "value": 0.05,
+      "unit": "m"
+    },
+    "height": {
+      "type": "float",
+      "description": "How far the rim of the table is above the tip of the path, the length of the stalks.",
+      "min": 0,
+      "max": 0.5,
+      "step": 0.005,
+      "value": 0.06,
+      "unit": "m"
+    },
+    "dome": {
+      "type": "float",
+      "hidden": true,
+      "description": "How much higher the centre of the table is than its rim, a share of the radius. 0 = flat, 0.3 = slightly domed, negative = a dish.",
+      "min": -1,
+      "max": 1,
+      "step": 0.05,
+      "value": 0.2
+    },
+    "rays": {
+      "type": "integer",
+      "hidden": true,
+      "description": "How many primary rays leave the tip, and into how many stalks every ray and every group with more than twice that many heads splits.",
+      "min": 2,
+      "max": 12,
+      "value": 5
+    },
+    "thickness": {
+      "type": "float",
+      "description": "The thickness of the stalk of one head. The rays that carry more heads are thicker, with the square root of their number, but never thicker than the path.",
+      "min": 0,
+      "max": 0.02,
+      "step": 0.0005,
+      "value": 0.001,
+      "unit": "m"
+    },
+    "seed": {
+      "type": "seed"
+    },
+    "layers": {
+      "type": "integer",
+      "hidden": true,
+      "min": 1,
+      "value": 1,
+      "description": "On how many of the deepest layers of paths to put corymbs."
+    },
+    "resolution_curve": {
+      "type": "integer",
+      "description": "The resolution of a ray as long as the longest path, shorter rays get fewer points.",
+      "value": 32,
+      "min": 3,
+      "max": 64,
+      "setting": "resolution.curve"
+    },
+    "creator": {
+      "type": "creator"
+    }
+  }
+}
