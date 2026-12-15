@@ -1,12 +1,51 @@
-// disc-rays: a composite head, a domed disc with rays around it and green bracts below, that opens from a bud and whose old rays hang
-// from: daisy (disc sectors, two rings of rays at the golden angle, bracts), dandelion (rays by
+// disc-rays: a composite head, a dome of florets with rays around it and green bracts below, that opens from a bud and whose old rays hang
+// from: daisy (a disc of florets on a Vogel spiral, two rings of rays at the golden angle, bracts), dandelion (rays by
 // the phase, face path)
+// the disc: spiral with a radius and a negative height is the dome, an instance_from_points puts a floret on every point, three kinds by two fronts
+// that move in from the rim; a Disc is baked once per age and the head picks one by its age (pick index)
 // per head: a deform right after an instance node bends what it placed with the open and spent of
 // the path it sits on, so the bracts curl over the bud into a green ball, lie below the rays when open, and the old rays reflex
 // change: rays, radius, the colours and the ray outline; open and size from organ-age; a ray
 // outline without width at its inner end starts the ray at the edge of the disc
 nodarium 20
 meta { title: "Part: disc and rays", unit: cm }
+
+// The disc of a head at one stage of its age, baked: florets on a Vogel spiral on a dome, each one
+// standing along the surface. They open from the rim in: green buds inside the first front, open
+// florets between the fronts, spent brown ones outside the second. A head picks the stage of its age.
+group Disc(
+  // Where the open and the spent front lie on the disc, 0 in the middle and 1 at the rim, less 0.5
+  open_front: float = 0.55 in -2..2,
+  spent_front: float = 0.55 in -2..2,
+  radius: float = 1.2cm in 0..10cm,
+  bud_floret: geometry,
+  open_floret: geometry,
+  dry_floret: geometry,
+) -> (disc: geometry) {
+  let field = spiral(
+    amount: 80,
+    radius: radius * 0.33 * random(0.96, 1.04, uniform, per_instance),
+    origin: vec3(0, radius * 0.06, 0),
+    height: -radius * 0.06,
+  )
+  // a curve of alpha is 0 inside a front and 1 outside it
+  let opened = curve([0,0, 0.47,0, 0.53,1, 1,1], alpha - open_front)
+  let gone = curve([0,0, 0.47,0, 0.53,1, 1,1], alpha - spent_front)
+  let bud_scale = 1 - opened
+  let open_scale = opened * (1 - gone)
+  let lean = curve([0,1.5708, 1,1.1])
+
+  let florets = field
+    |> instance_from_points(geometry: bud_floret, scale: bud_scale, angle: lean)
+    |> instance_from_points(
+      points: field,
+      geometry: open_floret,
+      scale: open_scale * 1.3,
+      angle: lean,
+    )
+    |> instance_from_points(points: field, geometry: dry_floret, scale: gone * 0.8, angle: lean)
+  return to_geometry(florets, bake)
+}
 
 group DiscRays(
   // The paths the heads sit on, one head at the tip of each
@@ -24,7 +63,29 @@ group DiscRays(
   ray_color: color = #F6F4EE,
   disc_color: color = #F0AC18,
   bract_color: color = #60823C,
+  bud_color: color = #7C9A3C,
+  spent_color: color = #8A5A24,
 ) -> (head: path) {
+  let floret = stem(length: radius * 0.04, thickness: radius * 0.05, taper: 0.3) |> rotate(axis: x)
+  let bud_floret = to_geometry(
+    floret |> set_color(bud_color),
+    max_circle_segments: 4,
+    max_points: 2,
+    bake,
+  )
+  let open_floret = to_geometry(
+    floret |> set_color(disc_color),
+    max_circle_segments: 4,
+    max_points: 2,
+    bake,
+  )
+  let dry_floret = to_geometry(
+    floret |> set_color(spent_color),
+    max_circle_segments: 4,
+    max_points: 2,
+    bake,
+  )
+
   let point = plant |> branch(
     length: 0.02cm,
     thickness: 0.01,
@@ -41,15 +102,46 @@ group DiscRays(
 
   let head = point
     |> instance(
-      geometry: shape([50,100, 43,97, 38,88, 36,70, 36,40, 38,15, 43,4, 50,0])
-        |> leaf(size: radius * 0.38, thickness: 5, y_curve: 1rad, x_curve: 0.3rad)
-        |> set_color(mix_color(disc_color, #FCD632, factor: curve([0,0, 0.5,0.6, 1,1]))),
-      amount: 12,
+      geometry: join(
+        Disc(
+          open_front: 0.55,
+          spent_front: 0.55,
+          radius: radius,
+          bud_floret: bud_floret,
+          open_floret: open_floret,
+          dry_floret: dry_floret,
+        ),
+        Disc(
+          open_front: -0.15,
+          spent_front: 0.55,
+          radius: radius,
+          bud_floret: bud_floret,
+          open_floret: open_floret,
+          dry_floret: dry_floret,
+        ),
+        Disc(
+          open_front: -0.455,
+          spent_front: 0.145,
+          radius: radius,
+          bud_floret: bud_floret,
+          open_floret: open_floret,
+          dry_floret: dry_floret,
+        ),
+        Disc(
+          open_front: -0.95,
+          spent_front: -0.35,
+          radius: radius,
+          bud_floret: bud_floret,
+          open_floret: open_floret,
+          dry_floret: dry_floret,
+        ),
+      ),
+      amount: 1,
       lowest_instance: 0,
       highest_instance: 0,
-      rotation: 30deg,
       scale: size,
-      angle: 50deg,
+      pick: index,
+      index: open * 0.33 + spent * 0.67,
       face: path,
     )
     |> instance(

@@ -2,6 +2,190 @@ nodarium 20
 meta { title: "Daisy", unit: cm }
 settings { resolution.circle: 10, resolution.curve: 24, time.t: 1 }
 
+group Disc(
+  // Where the open and the spent front lie on the disc, 0 in the middle and 1 at the rim, less 0.5
+  open_front: float = 0.55 in -2..2,
+  spent_front: float = 0.55 in -2..2,
+  radius: float = 1.2cm in 0..10cm,
+  bud_floret: geometry,
+  open_floret: geometry,
+  dry_floret: geometry,
+) -> (disc: geometry) {
+  let points = spiral(
+    vec3(y: radius * 0.06),
+    amount: 80,
+    height: -radius * 0.06,
+    radius: radius * 0.33 * random(0.96, 1.04, uniform, per_instance),
+  )
+
+  let scale = curve([0,0, 0.47,0, 0.53,1, 1,1], alpha - open_front)
+  let angle = curve([0,1.5708, 1,1.1])
+  let scale2 = curve([0,0, 0.47,0, 0.53,1, 1,1], alpha - spent_front)
+
+  let instances = points
+    |> instance_from_points(geometry: bud_floret, scale: 1 - scale, angle: angle)
+    |> instance_from_points(
+      points: points,
+      geometry: open_floret,
+      scale: scale * (1 - scale2) * 1.3,
+      angle: angle,
+    )
+    |> instance_from_points(points: points, geometry: dry_floret, scale: scale2 * 0.8, angle: angle)
+
+  return to_geometry(instances, bake)
+}
+
+frame "Flower heads" violet {
+  let flower_head_stems = stem(length: 18cm, thickness: 22.5cm, taper: 0.3) |> rotate(axis: x)
+
+  let flower_head_to_geometrys = to_geometry(
+    flower_head_stems |> set_color(color: #7C9A3C),
+    max_circle_segments: 4,
+    max_points: 2,
+    bake,
+  )
+
+  let flower_head_to_geometrys2 = to_geometry(
+    flower_head_stems |> set_color(color: #F0AC18),
+    max_circle_segments: 4,
+    max_points: 2,
+    bake,
+  )
+
+  let flower_head_to_geometrys3 = to_geometry(
+    flower_head_stems |> set_color(color: #8A5A24),
+    max_circle_segments: 4,
+    max_points: 2,
+    bake,
+  )
+
+  let flower_head_scale = path.length * 8400 * 1.25 - random(0, 0.25, uniform, per_instance)
+  let flower_head_scale2 = curve([0,0.05, 0.4,0.4, 0.95,1, 1,1], flower_head_scale, max: 0.31)
+  let flower_head_index = curve([0,0, 0.3,0, 0.7,0.6, 0.95,1, 1,1], flower_head_scale)
+
+  let flower_head_index2 = curve(
+    [0,0, 0.85,0, 1.15,1, 1.4,1],
+    flower_head_scale + random(-0.35, 0.35, uniform, per_path),
+  )
+
+  let flower_head_leaves = shape([50,100, 44,98, 40,92, 38,80, 38,60, 39,40, 42,20, 46,6, 50,0])
+    |> leaf(size: 10000cm, y_curve: -0.12rad, x_curve: 0.3rad)
+    |> set_color(
+      color: mix_color(
+        #F6F4EE,
+        #D6708C,
+        factor: curve([0,0, 0.75,0, 1,1]) * random(0, 0.8, uniform, once),
+      ),
+    )
+
+  let flower_head_scale4 = random(0.0105, 0.013)
+    * curve([0,1, 0.2,1, 0.25,0.3, 0.3,1, 0.7,1, 0.75,0.6, 0.8,1, 1,1], path.position)
+    * flower_head_index
+
+  let flower_head_scale6 = random(0.0115, 0.0115)
+    * curve([0,1, 0.2,1, 0.25,0.3, 0.3,1, 0.7,1, 0.75,0.6, 0.8,1, 1,1], path.position)
+    * flower_head_index
+
+  let flower_head_leaves2 = shape([50,100, 38,96, 33,80, 32,50, 36,20, 44,4, 50,0])
+    |> leaf(size: 400cm, thickness: 12, x_curve: 0.4rad)
+    |> set_color(color: #60823C)
+
+  let flower_head_scale8 = curve([0,0.6, 0.3,0.85, 0.6,1, 1,1], flower_head_scale, max: 0.118)
+
+  let flower_heads = scapes
+    |> branch(
+      length: curve([0,0.05, 0.45,0.05, 0.92,1, 1,1], scape_age) * 0.012cm,
+      thickness: 1,
+      lowest_branch: 1,
+      amount: 1,
+      rotation: 0,
+      angle: 1.5708rad,
+      taper: 0,
+    )
+    |> instance(
+      geometry: join(
+        Disc(
+          radius: 450cm,
+          bud_floret: flower_head_to_geometrys,
+          open_floret: flower_head_to_geometrys2,
+          dry_floret: flower_head_to_geometrys3,
+        ),
+        Disc(
+          open_front: -0.15,
+          radius: 450cm,
+          bud_floret: flower_head_to_geometrys,
+          open_floret: flower_head_to_geometrys2,
+          dry_floret: flower_head_to_geometrys3,
+        ),
+        Disc(
+          open_front: -0.455,
+          spent_front: 0.145,
+          radius: 450cm,
+          bud_floret: flower_head_to_geometrys,
+          open_floret: flower_head_to_geometrys2,
+          dry_floret: flower_head_to_geometrys3,
+        ),
+        Disc(
+          open_front: -0.95,
+          spent_front: -0.35,
+          radius: 450cm,
+          bud_floret: flower_head_to_geometrys,
+          open_floret: flower_head_to_geometrys2,
+          dry_floret: flower_head_to_geometrys3,
+        ),
+      ),
+      amount: 1,
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: 0.5236rad,
+      scale: flower_head_scale3,
+      pick: index,
+      index: flower_head_index * 0.33 + flower_head_index2 * 0.67,
+      face: path,
+    )
+    |> instance(
+      geometry: flower_head_leaves,
+      amount: random_int(20, 30),
+      lowest_instance: 0,
+      rotation: 2.4rad,
+      scale: flower_head_scale5,
+      angle: curve([0,1, 0.5,1, 0.95,0, 1,0], flower_head_scale, min: 0.0523599rad, max: 1.3963rad),
+    )
+    |> set_color(
+      color: mix_color(
+        #FFFFFF,
+        #C4B6A0,
+        factor: flower_head_index2 * random(0.6, 1, uniform, per_instance),
+      ),
+      mode: multiply,
+    )
+    |> instance(
+      geometry: flower_head_leaves,
+      amount: random_int(12, 20),
+      lowest_instance: 0,
+      rotation: 2.4rad,
+      scale: flower_head_scale7,
+      angle: curve([0,1, 0.5,1, 0.95,0, 1,0], flower_head_scale, min: 0.2094rad, max: 1.3963rad),
+    )
+    |> set_color(
+      color: mix_color(
+        #FFFFFF,
+        #C4B6A0,
+        factor: flower_head_index2 * random(0.6, 1, uniform, per_instance),
+      ),
+      mode: multiply,
+    )
+    |> instance(
+      geometry: flower_head_leaves2,
+      amount: 24,
+      lowest_instance: 0,
+      rotation: 0.4833rad,
+      scale: flower_head_scale9,
+      angle: curve([0,1, 0.3,1, 0.65,0, 1,0], flower_head_scale, min: -0.5236rad, max: 0.35rad),
+    )
+    |> deform(amount: curve([0,1, 0.3,1, 0.65,0, 1,0], flower_head_scale, max: 2.6rad))
+}
+
 frame "Growth and time" blue {
   let scape_age = time * random(1, 1.5, uniform, per_path)
 
@@ -37,107 +221,6 @@ frame "Scapes" brown {
       strength: 0.8,
       smoothing: 4.9,
     )
-}
-
-frame "Flower heads" violet {
-  let flower_head_leaves = shape([50,100, 43,97, 38,88, 36,70, 36,40, 38,15, 43,4, 50,0])
-    |> leaf(size: 100cm, thickness: 5, y_curve: 1rad, x_curve: 0.3rad)
-    |> set_color(color: mix_color(#F0AC18, #FCD632, factor: curve([0,0, 0.5,0.6, 1,1])))
-
-  let flower_head_scale = path.length * 8400 * 1.25 - random(0, 0.25, uniform, per_instance)
-  let flower_head_scale2 = curve([0,0.05, 0.4,0.4, 0.95,1, 1,1], flower_head_scale, max: 0.31)
-
-  let flower_head_color = curve(
-    [0,0, 0.85,0, 1.15,1, 1.4,1],
-    flower_head_scale + random(-0.35, 0.35, uniform, per_path),
-  )
-
-  let flower_head_leaves2 = shape([50,100, 44,98, 40,92, 38,80, 38,60, 39,40, 42,20, 46,6, 50,0])
-    |> leaf(size: 10000cm, y_curve: -0.12rad, x_curve: 0.3rad)
-    |> set_color(
-      color: mix_color(
-        #F6F4EE,
-        #D6708C,
-        factor: curve([0,0, 0.75,0, 1,1]) * random(0, 0.8, uniform, once),
-      ),
-    )
-
-  let flower_head_scale4 = curve([0,0, 0.3,0, 0.7,0.6, 0.95,1, 1,1], flower_head_scale)
-
-  let flower_head_scale5 = random(0.0105, 0.013)
-    * curve([0,1, 0.2,1, 0.25,0.3, 0.3,1, 0.7,1, 0.75,0.6, 0.8,1, 1,1], path.position)
-    * flower_head_scale4
-
-  let flower_head_scale7 = random(0.0115, 0.0115)
-    * curve([0,1, 0.2,1, 0.25,0.3, 0.3,1, 0.7,1, 0.75,0.6, 0.8,1, 1,1], path.position)
-    * flower_head_scale4
-
-  let flower_head_leaves3 = shape([50,100, 38,96, 33,80, 32,50, 36,20, 44,4, 50,0])
-    |> leaf(size: 400cm, thickness: 12, x_curve: 0.4rad)
-    |> set_color(color: #60823C)
-
-  let flower_head_scale9 = curve([0,0.6, 0.3,0.85, 0.6,1, 1,1], flower_head_scale, max: 0.118)
-
-  let flower_heads = scapes
-    |> branch(
-      length: curve([0,0.05, 0.45,0.05, 0.92,1, 1,1], scape_age) * 0.012cm,
-      thickness: 1,
-      lowest_branch: 1,
-      amount: 1,
-      rotation: 0,
-      angle: 1.5708rad,
-      taper: 0,
-    )
-    |> instance(
-      geometry: flower_head_leaves,
-      amount: 12,
-      lowest_instance: 0,
-      rotation: 0.5236rad,
-      scale: flower_head_scale3,
-      angle: 0.8901179rad,
-    )
-    |> set_color(color: mix_color(#FFFFFF, #C08850, factor: flower_head_color), mode: multiply)
-    |> instance(
-      geometry: flower_head_leaves2,
-      amount: random_int(20, 30),
-      lowest_instance: 0,
-      rotation: 2.4rad,
-      scale: flower_head_scale6,
-      angle: curve([0,1, 0.5,1, 0.95,0, 1,0], flower_head_scale, min: 0.0523599rad, max: 1.3963rad),
-    )
-    |> set_color(
-      color: mix_color(
-        #FFFFFF,
-        #C4B6A0,
-        factor: flower_head_color * random(0.6, 1, uniform, per_instance),
-      ),
-      mode: multiply,
-    )
-    |> instance(
-      geometry: flower_head_leaves2,
-      amount: random_int(12, 20),
-      lowest_instance: 0,
-      rotation: 2.4rad,
-      scale: flower_head_scale8,
-      angle: curve([0,1, 0.5,1, 0.95,0, 1,0], flower_head_scale, min: 0.2094rad, max: 1.3963rad),
-    )
-    |> set_color(
-      color: mix_color(
-        #FFFFFF,
-        #C4B6A0,
-        factor: flower_head_color * random(0.6, 1, uniform, per_instance),
-      ),
-      mode: multiply,
-    )
-    |> instance(
-      geometry: flower_head_leaves3,
-      amount: 24,
-      lowest_instance: 0,
-      rotation: 0.4833rad,
-      scale: flower_head_scale10,
-      angle: curve([0,1, 0.3,1, 0.65,0, 1,0], flower_head_scale, min: -0.5236rad, max: 0.35rad),
-    )
-    |> deform(amount: curve([0,1, 0.3,1, 0.65,0, 1,0], flower_head_scale, max: 2.6rad))
 }
 
 frame "Rosette" green {
@@ -202,8 +285,8 @@ frame "Roots" brown {
 }
 
 let flower_head_scale3 = (path.thickness + 0.01) * flower_head_scale2
-let flower_head_scale6 = (path.thickness + 0.01) * flower_head_scale5
-let flower_head_scale8 = (path.thickness + 0.01) * flower_head_scale7
-let flower_head_scale10 = (path.thickness + 0.01) * flower_head_scale9
+let flower_head_scale5 = (path.thickness + 0.01) * flower_head_scale4
+let flower_head_scale7 = (path.thickness + 0.01) * flower_head_scale6
+let flower_head_scale9 = (path.thickness + 0.01) * flower_head_scale8
 let rosette_age3 = (path.thickness + 0.01) * rosette_age2
 output(to_geometry(join(flower_heads, roots, rosette)))
