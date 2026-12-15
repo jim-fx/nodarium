@@ -32,11 +32,15 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         for i in 0..amount {
             let alpha = i as f32 / (amount - 1).max(1) as f32;
             ctx.alpha = alpha;
+            ctx.set_instance(points.len() as i32);
             let origin = Vec3::from_array(ctx.vec3(args[0]));
             let height = ctx.float(args[3]);
+            let radius = ctx.float(args[5]);
+            let direction = Quat::from_axis_angle(centre.up, turn) * start;
             points.push(Point {
-                position: centre.position.unwrap_or(origin) + centre.up * height * alpha,
-                direction: Quat::from_axis_angle(centre.up, turn) * start,
+                // alpha is the share of the disc inside the point, so the points fill it evenly
+                position: centre.position.unwrap_or(origin) + centre.up * height * alpha + direction * radius * alpha.sqrt(),
+                direction,
                 tangent: centre.up,
                 scale: 1.0,
                 parent_id: NO_PARENT,
@@ -63,6 +67,10 @@ mod tests {
     }
 
     fn run(centres: &[Point], amount: i32, height: f32, rotation: f32) -> Vec<Point> {
+        run_with_radius(centres, amount, height, rotation, 0.0)
+    }
+
+    fn run_with_radius(centres: &[Point], amount: i32, height: f32, rotation: f32, radius: f32) -> Vec<Point> {
         let origin = vec3(Vec3::new(0.5, 0.25, -1.0));
         let centres = if centres.is_empty() { Vec::new() } else { encode_points(centres) };
         decode_points(&__nodarium_execute_inner(&[
@@ -71,6 +79,7 @@ mod tests {
             &[amount],
             &[encode_float(height)],
             &[encode_float(rotation)],
+            &[encode_float(radius)],
         ]))
     }
 
@@ -121,6 +130,56 @@ mod tests {
                 assert!(point.direction.dot(up).abs() < 1e-6);
             }
         }
+    }
+
+    #[test]
+    fn without_a_radius_the_points_stay_on_the_axis() {
+        let plain = run(&[], 40, 0.1, 2.3998);
+        let none = run_with_radius(&[], 40, 0.1, 2.3998, 0.0);
+        assert_eq!(plain, none);
+        assert!(plain.iter().all(|p| (p.position.x - 0.5).abs() < 1e-6 && (p.position.z + 1.0).abs() < 1e-6));
+    }
+
+    #[test]
+    fn the_points_lie_within_the_radius_and_fill_the_disc_evenly() {
+        let points = run_with_radius(&[], 200, 0.0, 2.3998, 0.5);
+        let centre = Vec3::new(0.5, 0.25, -1.0);
+        let reach = |p: &Point| (p.position - centre).length();
+        assert!(points.iter().all(|p| reach(p) <= 0.5 + 1e-5));
+        assert!((reach(&points[199]) - 0.5).abs() < 1e-5);
+        // as many points in each of four rings of equal area
+        for ring in 0..4 {
+            let (low, high) = (0.5 * (ring as f32 / 4.0).sqrt(), 0.5 * ((ring + 1) as f32 / 4.0).sqrt());
+            let n = points.iter().filter(|p| reach(p) > low - 1e-6 && reach(p) <= high + 1e-6).count();
+            assert!((48..=52).contains(&n), "ring {ring}: {n}");
+        }
+        // a point stays on its direction from the axis, below it the points lie around the axis
+        for p in &points {
+            assert!(((p.position - centre).normalize_or_zero() - p.direction).length() < 1e-4 || reach(p) < 1e-6);
+        }
+        let mean = points.iter().map(|p| p.position - centre).sum::<Vec3>() / 200.0;
+        assert!(mean.length() < 0.02, "{mean:?}");
+    }
+
+    #[test]
+    fn a_negative_height_lowers_the_rim_below_the_middle_in_a_dome() {
+        let points = run_with_radius(&[], 5, -0.2, 2.3998, 0.5);
+        for (point, y) in points.iter().zip([0.25, 0.2, 0.15, 0.1, 0.05]) {
+            assert!((point.position.y - y).abs() < 1e-6, "{:?}", point.position);
+        }
+    }
+
+    #[test]
+    fn a_centre_with_another_direction_gets_its_disc_in_its_own_plane() {
+        let up = Vec3::new(1.0, 1.0, 0.0).normalize();
+        let points = run_with_radius(&[centre(Vec3::new(1.0, 2.0, 3.0), up)], 60, 0.0, 2.3998, 0.4);
+        let mut widest: f32 = 0.0;
+        for p in &points {
+            let offset = p.position - Vec3::new(1.0, 2.0, 3.0);
+            assert!(offset.dot(up).abs() < 1e-5);
+            widest = widest.max(offset.length());
+        }
+        assert!((widest - 0.4).abs() < 1e-5);
     }
 
     #[test]

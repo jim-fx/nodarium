@@ -389,7 +389,7 @@ const spiral: NodeSketch = {
       ...range(9)
         .filter((i) => shown(i, 9, p))
         .flatMap((i) => {
-          const end = rayPoint(i * 2.3998, 0.14 + i * 0.03);
+          const end = rayPoint(i * 2.3998, 0.1 + 0.34 * Math.sqrt(i / 8));
           return [line([CENTER, end], 'faint'), dot(end, 'accent', 2.5)];
         })
     ]

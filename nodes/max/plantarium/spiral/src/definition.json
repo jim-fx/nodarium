@@ -1,7 +1,7 @@
 {
   "id": "max/plantarium/spiral",
   "meta": {
-    "description": "Makes points around one spot, each turned from the one before by the golden angle, where branch_from_points grows a clump of stems or instance_from_points places a rosette of leaves. The points sit on no path."
+    "description": "Makes points around one spot, each turned from the one before by the golden angle, where branch_from_points grows a clump of stems or instance_from_points places a rosette of leaves, or, with a radius, a disc of florets. The points sit on no path."
   },
   "outputs": [
     "points"
@@ -28,8 +28,8 @@
     },
     "height": {
       "type": "float",
-      "description": "How far the last point sits above the first, the points in between rise evenly. 0 puts all of them on one spot. Read for every point.",
-      "min": 0,
+      "description": "How far the last point sits above the first, the points in between rise evenly (alpha times height). 0 puts all of them on one spot, a negative height lowers the last: with a radius the points lie on a paraboloid, height * (r / radius)^2, a dome that is highest in the middle and lowest at the rim. Read for every point.",
+      "min": -1,
       "max": 1,
       "step": 0.001,
       "value": 0,
@@ -44,6 +44,15 @@
       "value": 2.3998,
       "hidden": true,
       "unit": "rad"
+    },
+    "radius": {
+      "type": "float",
+      "description": "How far the last point sits from the axis. Point i sits radius * sqrt(alpha) out along its direction, so with the golden angle the points fill a disc evenly, like the florets of a daisy or sunflower head (Vogel). 0 keeps all of them on the axis. A random per instance jitters the points. Read for every point.",
+      "min": 0,
+      "max": 1,
+      "step": 0.001,
+      "value": 0,
+      "unit": "m"
     }
   }
 }
