@@ -647,7 +647,7 @@
     },
     {
       "id": 1930674709,
-      "type": "max/plantarium/path_info",
+      "type": "max/core/alpha",
       "props": {},
       "position": [-330, 245]
     },
@@ -709,7 +709,7 @@
       "type": "max/core/math",
       "props": {
         "op_type": 2,
-        "b": 1.7
+        "b": 2.2
       },
       "position": [-180, 140]
     },
@@ -918,9 +918,7 @@
     {
       "id": 1138406078,
       "type": "max/plantarium/instance_from_points",
-      "props": {
-        "angle": 1.5708
-      },
+      "props": {},
       "position": [-120, 105]
     },
     {
@@ -936,9 +934,7 @@
     {
       "id": 1102070454,
       "type": "max/plantarium/instance_from_points",
-      "props": {
-        "angle": 1.5708
-      },
+      "props": {},
       "position": [-90, 35]
     },
     {

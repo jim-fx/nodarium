@@ -1,7 +1,7 @@
 {
   "id": "max/plantarium/packed_head",
   "meta": {
-    "description": "Grows a flat-topped corymb at the tip of every path, heads first: it packs the heads on a flat to slightly domed table so they touch, then grows a few primary rays from the tip that split until every head has its stalk, all stalks reaching the same surface, like yarrow, elder or tansy. Gives the stalks and the head positions as points, where instance_from_points places the heads."
+    "description": "Grows a flat-topped corymb at the tip of every path, heads first: it packs the heads on a flat to slightly domed table so they touch, then grows a few primary rays from the tip that split until every head has its stalk, all stalks reaching the same surface, like yarrow, elder or tansy. Gives the stalks and the head positions as points for instance_from_points, whose alpha is how far a head is from the middle (0) toward the rim (1), not its place on the stalk."
   },
   "outputs": [
     "path",
