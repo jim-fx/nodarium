@@ -44,12 +44,12 @@ struct Growth {
     next_index: i32,
 }
 
-/// The heads on a Vogel spiral, so that they fill the disc evenly and sit about one head apart,
-/// a little closer where the spiral bends. The table is `height` above the tip at the rim and `dome * radius`
-/// higher in the middle.
-fn lay_out(amount: i32, radius: f32, height: f32, dome: f32, seed: i32, tip: Vec3, axis: Vec3) -> Vec<Head> {
-    let side = orthogonal_to(axis);
-    let around = axis.cross(side);
+/// The heads on a Vogel spiral, so that they fill the disc evenly and sit about one head apart.
+/// The table is `height` above the tip at the rim and `dome * radius` higher in the middle. It
+/// faces the sky whichever way the tip leans, so the corymb of a leaning branch doesn't tip over.
+fn lay_out(amount: i32, radius: f32, height: f32, dome: f32, seed: i32, tip: Vec3) -> Vec<Head> {
+    let side = orthogonal_to(Vec3::Y);
+    let around = Vec3::Y.cross(side);
     (0..amount)
         .map(|i| {
             let reach = ((i as f32 + 0.5) / amount as f32).sqrt();
@@ -61,8 +61,8 @@ fn lay_out(amount: i32, radius: f32, height: f32, dome: f32, seed: i32, tip: Vec
             let slope = 2.0 * dome * reach;
             Head {
                 flat: Vec2::new(turn.cos(), turn.sin()) * reach * radius,
-                position: tip + out * reach * radius + axis * lift,
-                normal: (out * slope + axis).normalize(),
+                position: tip + out * reach * radius + Vec3::Y * lift,
+                normal: (out * slope + Vec3::Y).normalize(),
                 out,
                 reach,
             }
@@ -90,7 +90,6 @@ fn split(heads: &[Head], mut group: Vec<usize>, k: usize, sectors: bool) -> Vec<
             key(a).total_cmp(&key(b))
         });
     }
-    let k = k.min(group.len()).max(1);
     (0..k)
         .map(|c| group[c * group.len() / k..(c + 1) * group.len() / k].to_vec())
         .collect()
@@ -165,8 +164,9 @@ fn grow(
         let middle = sub.iter().map(|&i| heads[i].position).sum::<Vec3>() / sub.len() as f32;
         let wobble = (path_random(corymb.seed, growth.next_index, 3) - 0.5) * 0.2;
         let joint = from.lerp(middle, JOINT + wobble);
-        let link = ray(corymb, growth, from, joint, parent, depth, (thick, size(sub.len())));
-        grow(corymb, heads, growth, sub.clone(), joint, &link, depth + 1, level + 1, size(sub.len()));
+        let end = size(sub.len());
+        let link = ray(corymb, growth, from, joint, parent, depth, (thick, end));
+        grow(corymb, heads, growth, sub, joint, &link, depth + 1, level + 1, end);
     }
 }
 
@@ -198,9 +198,6 @@ pub fn execute(args: &[&[i32]]) -> (Vec<i32>, Vec<i32>) {
             let path = wrap_path(item);
             let n = path.length;
             let tip = Vec3::from_slice(&path.points[(n - 1) * 4..(n - 1) * 4 + 3]);
-            // The table faces the sky whichever way the tip leans: the last segment of a side branch
-            // is tilted by its angle and its noise, and the corymb of a plant doesn't tilt with it.
-            let axis = Vec3::Y;
 
             let amount = ctx.int(args[1]).max(0);
             let radius = ctx.float(args[2]).max(0.0);
@@ -218,13 +215,10 @@ pub fn execute(args: &[&[i32]]) -> (Vec<i32>, Vec<i32>) {
                 // area one head has
                 spacing: 1.075 * radius * (PI / amount.max(1) as f32).sqrt(),
             };
-            let heads = lay_out(amount, radius, height, dome, corymb.seed, tip, axis);
+            let heads = lay_out(amount, radius, height, dome, corymb.seed, tip);
             let mut growth = Growth { paths: Vec::new(), points: Vec::new(), next_index: 0 };
-            let parent = path.link;
-            if !heads.is_empty() {
-                let thick = corymb.cap;
-                grow(&corymb, &heads, &mut growth, (0..heads.len()).collect(), tip, &parent, path.depth + 1, 0, thick);
-            }
+            let all = (0..heads.len()).collect();
+            grow(&corymb, &heads, &mut growth, all, tip, &path.link, path.depth + 1, 0, corymb.cap);
             output.append(&mut growth.paths);
             points.append(&mut growth.points);
         }
@@ -246,11 +240,18 @@ mod tests {
 
     const NODE: i32 = 12;
 
+    const TIP: Vec3 = Vec3::new(0.0, 1.0, 0.0);
+
     fn stem() -> Vec<i32> {
+        stem_to(TIP)
+    }
+
+    fn stem_to(tip: Vec3) -> Vec<i32> {
         let mut stems = create_multiple_paths(1, 3, 1, 3);
         for stem in wrap_multiple_paths(&mut stems).iter_mut() {
             for i in 0..3 {
-                stem.points[i * 4..i * 4 + 4].copy_from_slice(&[0.0, i as f32 / 2.0, 0.0, 0.1]);
+                let p = tip * (i as f32 / 2.0);
+                stem.points[i * 4..i * 4 + 4].copy_from_slice(&[p.x, p.y, p.z, 0.1]);
             }
         }
         stems
@@ -272,8 +273,6 @@ mod tests {
         ]);
         (paths, decode_points(&points))
     }
-
-    const TIP: Vec3 = Vec3::new(0.0, 1.0, 0.0);
 
     #[test]
     fn there_is_a_head_for_every_amount() {
@@ -357,15 +356,8 @@ mod tests {
 
     #[test]
     fn the_table_is_level_on_a_leaning_path() {
-        let mut stems = create_multiple_paths(1, 3, 1, 3);
-        for stem in wrap_multiple_paths(&mut stems).iter_mut() {
-            for i in 0..3 {
-                let t = i as f32 / 2.0;
-                stem.points[i * 4..i * 4 + 4].copy_from_slice(&[t * 0.8, t * 0.6, 0.0, 0.1]);
-            }
-        }
         let tip = Vec3::new(0.8, 0.6, 0.0);
-        let (_, points) = run(&stems, 100, 0.0, 1);
+        let (_, points) = run(&stem_to(tip), 100, 0.0, 1);
         for p in &points {
             assert!((p.position.y - (tip.y + 0.2)).abs() < 1e-4, "{:?}", p.position);
             assert!((p.tangent - Vec3::Y).length() < 1e-5);
