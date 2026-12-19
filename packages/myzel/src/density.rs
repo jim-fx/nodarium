@@ -620,8 +620,12 @@ impl ClosedSearch<'_> {
             }
             // `starts[r]` is now where self.ring `r` ends
             let mut tile = Tile::default();
+            let mut reach = [f32::INFINITY; TILE];
             for local in 0..TILE {
                 let x = [t[0] + local % 2, t[1] + local / 2 % 2, t[2] + local / 4];
+                if (0..3).any(|a| x[a] >= grid.samples[a]) {
+                    reach[local] = 0.0;
+                }
                 let p = grid.position(Vec3::new(x[0] as f32, x[1] as f32, x[2] as f32));
                 (tile.x[local], tile.y[local], tile.z[local]) = (p.x, p.y, p.z);
             }
@@ -630,18 +634,8 @@ impl ClosedSearch<'_> {
             let mut tube_by: [Option<(u32, f32)>; TILE] = [None; TILE];
             let mut owner = [0.0f32; TILE];
             let mut owner_by: [Option<u32>; TILE] = [None; TILE];
-            let mut reach = [f32::INFINITY; TILE];
-            let mut active: [bool; TILE] = std::array::from_fn(|local| {
-                let x = [t[0] + local % 2, t[1] + local / 2 % 2, t[2] + local / 4];
-                (0..3).all(|a| x[a] < grid.samples[a])
-            });
-            // every sample goes through the candidates of a ring in turn and leaves at the first ring too far to
-            // change it, as it would on its own; the candidates are measured for all samples at once
             for r in 0..rings {
-                for local in 0..TILE {
-                    active[local] &= (r as f32 * self.ring) < reach[local];
-                }
-                if !active.contains(&true) {
+                if !enter_ring(&mut reach, r as f32 * self.ring) {
                     break;
                 }
                 let from = if r == 0 { 0 } else { starts[r - 1] };
@@ -649,14 +643,11 @@ impl ClosedSearch<'_> {
                     let s = &self.splats[k as usize];
                     let mut measured = TileMeasures::default();
                     s.measure(&tile, &mut measured);
-                    for local in 0..TILE {
-                        if !active[local] || d >= reach[local] {
-                            continue;
-                        }
+                    let mut candidates = measured.candidates(d, s.reach_sq, &reach, &tube, &owner);
+                    while candidates != 0 {
+                        let local = candidates.trailing_zeros() as usize;
+                        candidates &= candidates - 1;
                         let d_sq = measured.d_sq[local];
-                        if d_sq >= s.reach_sq {
-                            continue;
-                        }
                         // a sample within reach lies in the box splatting goes through, only rounding can put
                         // one just inside the reach outside it
                         let inner = s.reach - 1e-3 * grid.cell;
@@ -707,6 +698,20 @@ impl ClosedSearch<'_> {
 /// The 2³ samples [`ClosedSearch::block`] looks up the segments for at once
 const TILE: usize = 8;
 
+/// A distance divided by the ring width can round up to the next ring. Retire a sample at
+/// the ring boundary even if a candidate in that ring lies just below the boundary.
+fn enter_ring(reach: &mut [f32; TILE], start: f32) -> bool {
+    let mut active = false;
+    for limit in reach {
+        if start < *limit {
+            active = true;
+        } else {
+            *limit = 0.0;
+        }
+    }
+    active
+}
+
 /// The positions of the samples of a tile, a coordinate at a time
 #[derive(Default)]
 struct Tile {
@@ -721,6 +726,35 @@ struct TileMeasures {
     d_sq: [f32; TILE],
     nearer: [f32; TILE],
     claim: [f32; TILE],
+}
+
+impl TileMeasures {
+    /// Most candidates change no sample. Keep ties for the scalar check of segment order.
+    #[cfg_attr(target_arch = "wasm32", target_feature(enable = "simd128"))]
+    fn candidates(&self, d: f32, radius_sq: f32, reach: &[f32; TILE], tube: &[f32; TILE], owner: &[f32; TILE]) -> u32 {
+        #[cfg(target_arch = "wasm32")]
+        {
+            use std::arch::wasm32::*;
+            let four = |start: usize| {
+                // SAFETY: four f32 samples starting at 0 or 4 fit in the tile. v128_load allows unaligned reads.
+                let load = |a: &[f32; TILE]| unsafe { v128_load(a[start..start + 4].as_ptr().cast()) };
+                let within = v128_and(f32x4_lt(f32x4_splat(d), load(reach)), f32x4_lt(load(&self.d_sq), f32x4_splat(radius_sq)));
+                let wins = v128_or(f32x4_le(load(&self.nearer), load(tube)), f32x4_ge(load(&self.claim), load(owner)));
+                i32x4_bitmask(v128_and(within, wins)) as u32
+            };
+            four(0) | (four(4) << 4)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let mut mask = 0;
+            for k in 0..TILE {
+                if d < reach[k] && self.d_sq[k] < radius_sq && (self.nearer[k] <= tube[k] || self.claim[k] >= owner[k]) {
+                    mask |= 1 << k;
+                }
+            }
+            mask
+        }
+    }
 }
 
 /// How far [`SparseGrid::splat`] reaches around a segment
@@ -2231,6 +2265,30 @@ mod tests {
             .chunks_exact(3)
             .map(|f| vertex(mesh, f[0]).dot(vertex(mesh, f[1]).cross(vertex(mesh, f[2]))) / 6.0)
             .sum()
+    }
+
+    #[test]
+    fn rounded_up_distance_cannot_reactivate_a_sample() {
+        let width = 0.0007_f32;
+        let start = 11.0 * width;
+        let distance = start.next_down();
+        assert_eq!((distance / width) as usize, 11);
+        let mut reach = [start; TILE];
+        reach[1] = start.next_up();
+        assert!(enter_ring(&mut reach, start));
+        let measured = TileMeasures::default();
+        assert_eq!(measured.candidates(distance, 1., &reach, &[1.; TILE], &[0.; TILE]), 0b10);
+    }
+
+    #[test]
+    fn tile_candidates_keep_ties_and_exclude_samples_at_either_limit() {
+        let measured = TileMeasures {
+            d_sq: [1., 1., 1., 1., 1., 1., 4., 1.],
+            nearer: [0., 1., 2., 2., 2., 0., 0., 2.],
+            claim: [0., 0., 0., 1., 2., 2., 2., 2.],
+        };
+        let reach = [2., 2., 2., 2., 2., 1., 2., 2.];
+        assert_eq!(measured.candidates(1., 4., &reach, &[1.; TILE], &[1.; TILE]), 0b1001_1011);
     }
 
     #[test]
