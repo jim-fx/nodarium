@@ -89,8 +89,8 @@
     valuesOnly: true
   };
 
-  function fail(error: unknown) {
-    viewer?.update(new Int32Array());
+  function fail(error: unknown, camera: 'frame' | 'hold' = 'frame') {
+    viewer?.update(new Int32Array(), { hold: camera === 'hold' });
     toast(error instanceof Error ? error.message : String(error), 'error', 6000);
   }
 
@@ -135,7 +135,7 @@
       try {
         viewer.update(await runtime.execute(graph, settings), { hold: camera === 'hold' });
       } catch (error) {
-        fail(error);
+        fail(error, camera);
       } finally {
         perf.stopRun();
       }
