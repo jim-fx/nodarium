@@ -5,7 +5,7 @@ use glam::Vec3;
 use nodarium_macros::nodarium_definition_file;
 use nodarium_macros::nodarium_execute;
 use nodarium_utils::encode_float;
-use nodarium_utils::geometry::NO_PATH;
+use nodarium_utils::geometry::{geometry_flags, NO_PATH};
 use nodarium_utils::Ctx;
 use nodarium_utils::log;
 use nodarium_utils::wrap_arg;
@@ -51,6 +51,71 @@ fn grid_normals(positions: &[[f32; 3]], slice_count: usize, width_resolution: us
     normals.into_iter().map(|n| n.normalize_or_zero().to_array()).collect()
 }
 
+/// The points of a shape as (x, y) from the base to the tip, none for an unconnected input
+fn points(arg: &[i32]) -> Vec<(f32, f32)> {
+    // A connected shape node wraps the path in another bracket, the default value does not
+    let path = match split_args(arg).first() {
+        Some(path) if path.len() > 1 => *path,
+        _ => arg,
+    };
+    let count = path.len().saturating_sub(4) / 2;
+    (0..count)
+        .map(|i| (decode_float(path[2 + i * 2]), decode_float(path[3 + i * 2])))
+        .collect()
+}
+
+/// A slice of the leaf: where it is along the outline's y, the x of the outline on the left and
+/// on the right of the midrib, and how far along the leaf it is from the base (0) to the tip (1)
+struct Slice {
+    y: f32,
+    x: [f32; 2],
+    alpha: f32,
+}
+
+/// One slice for every point of an outline that is mirrored
+fn mirrored(shape: &[(f32, f32)]) -> Vec<Slice> {
+    let segs = (shape.len() - 1) as f32;
+    shape
+        .iter()
+        .enumerate()
+        .map(|(i, &(x, y))| Slice { y, x: [x, x], alpha: i as f32 / segs })
+        .collect()
+}
+
+/// (y, value) with y rising, from the points of an outline from the base to the tip. A point
+/// that turns back toward the base counts where the outline was before.
+fn by_y(shape: &[(f32, f32)], value: impl Fn(usize) -> f32) -> Vec<(f32, f32)> {
+    let mut lowest = f32::MAX;
+    let mut rows: Vec<(f32, f32)> = shape
+        .iter()
+        .enumerate()
+        .map(|(i, &(_, y))| {
+            lowest = lowest.min(y);
+            (lowest, value(i))
+        })
+        .collect();
+    rows.reverse();
+    rows
+}
+
+/// A slice wherever either of two outlines has a point. The leaf goes along as far as `left`
+/// does, so settings read along it don't move with the points of the other half.
+fn two_sided(left: &[(f32, f32)], right: &[(f32, f32)]) -> Vec<Slice> {
+    let segs = (left.len() - 1) as f32;
+    let (l, r) = (by_y(left, |i| left[i].0), by_y(right, |i| right[i].0));
+    let alpha = by_y(left, |i| i as f32 / segs);
+    let mut ys: Vec<f32> = l.iter().chain(&r).map(|p| p.0).collect();
+    ys.sort_by(|a, b| b.total_cmp(a));
+    ys.dedup_by(|a, b| (*a - *b).abs() < 1e-2);
+    ys.into_iter()
+        .map(|y| Slice {
+            y,
+            x: [half_width_at(&l, y), half_width_at(&r, y)],
+            alpha: half_width_at(&alpha, y),
+        })
+        .collect()
+}
+
 /// How far the outline reaches around a y: the half width, linear between the points
 fn half_width_at(rows: &[(f32, f32)], y: f32) -> f32 {
     let i = rows.partition_point(|r| r.0 < y).clamp(1, rows.len() - 1);
@@ -84,20 +149,29 @@ fn reach_of(half_widths: &[f32], ys: &[f32]) -> Vec<f32> {
 #[nodarium_execute]
 pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let mut ctx = Ctx::default();
-    // A connected shape node wraps the path in another bracket, the default value does not
-    let input_path = match split_args(args[0]).first() {
-        Some(path) if path.len() > 1 => *path,
-        _ => args[0],
+    let shape = points(args[0]);
+    assert!(shape.len() >= 2, "leaf shape needs at least two points, got {}", shape.len());
+    let other = args.get(7).map(|a| points(a)).filter(|o| o.len() >= 2);
+    let mut width_resolution = ctx.int(args[3]).max(3) as usize;
+    let slices = match &other {
+        Some(other) => {
+            // the midrib needs a column of vertices, or it would lie off the middle
+            width_resolution |= 1;
+            two_sided(&shape, other)
+        }
+        None => mirrored(&shape),
     };
-    let width_resolution = ctx.int(args[3]).max(3) as usize;
-    let path_length = input_path.len().saturating_sub(4) / 2;
-    assert!(path_length >= 2, "leaf shape needs at least two points, got {}", path_length);
 
-    let slice_count = path_length;
+    let slice_count = slices.len();
     let segs = (slice_count - 1).max(1) as f32;
+    // how much of the whole a step from a slice to the next is, as one over it
+    let steps: Vec<f32> = match &other {
+        Some(_) => slices.windows(2).map(|w| 1.0 / (w[1].alpha - w[0].alpha).max(0.0)).collect(),
+        None => vec![segs; slice_count - 1],
+    };
 
     // alpha goes along the leaf, so every setting can change from base to tip
-    let slice_alphas = || (0..slice_count).map(|i| i as f32 / segs);
+    let slice_alphas = || slices.iter().map(|s| s.alpha);
     let size = ctx.float_along(args[1], slice_alphas());
     let thickness = ctx.float_along(args[2], slice_alphas());
     let y_curve = ctx.float_along(args[4], slice_alphas());
@@ -130,7 +204,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     // not made from a path
     out[3] = NO_PATH;
     // no colors, no groups
-    out[4] = 0;
+    out[4] = if other.is_some() { geometry_flags::SIDES } else { 0 };
     let mut offset = 5;
 
     let mut idx = 0;
@@ -180,7 +254,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let mut normal = Vec3::new(0.0, 1.0, 0.0);
     let mut binormal = Vec3::new(1.0, 0.0, 0.0);
 
-    let pz_first = decode_float(input_path[2 + 1]);
+    let pz_first = slices[0].y;
     let mut center = Vec3::new(0.0, 0.0, pz_first - leaf_length);
 
     for i in 0..slice_count {
@@ -189,11 +263,9 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         frame_b.push(binormal);
 
         if i + 1 < slice_count {
-            let bend_per_step = y_curve[i] / segs;
-            let twist_per_step = y_twist[i] / segs;
-            let pz_curr = decode_float(input_path[2 + i * 2 + 1]);
-            let pz_next = decode_float(input_path[2 + (i + 1) * 2 + 1]);
-            let seg_len = pz_next - pz_curr;
+            let bend_per_step = y_curve[i] / steps[i];
+            let twist_per_step = y_twist[i] / steps[i];
+            let seg_len = slices[i + 1].y - slices[i].y;
 
             center = center + tangent * seg_len;
 
@@ -214,14 +286,12 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
         }
     }
 
-    let half_widths: Vec<f32> = (0..slice_count).map(|i| width - decode_float(input_path[2 + i * 2])).collect();
-    let ys: Vec<f32> = (0..slice_count).map(|i| decode_float(input_path[2 + i * 2 + 1])).collect();
-    let reach = reach_of(&half_widths, &ys);
+    let ys: Vec<f32> = slices.iter().map(|s| s.y).collect();
+    let half_widths = [0, 1].map(|side| slices.iter().map(|s| width - s.x[side]).collect::<Vec<f32>>());
+    let reach = [reach_of(&half_widths[0], &ys), reach_of(&half_widths[1], &ys)];
 
     for i in 0..slice_count {
-        let ax = i as f32 / segs;
-        let px = decode_float(input_path[2 + i * 2 + 0]);
-        let hw = width - px; // half-width at this slice
+        let ax = slices[i].alpha;
 
         let c = centers[i];
         let n = frame_n[i];
@@ -231,7 +301,9 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             let alpha = j as f32 / (width_resolution - 1) as f32;
             // Signed cross-section parameter, -1 (left edge) → +1 (right edge)
             let t = 2.0 * alpha - 1.0;
-            let py_local = calculate_y((0.5 + (alpha - 0.5) * reach[i]).clamp(0.0, 1.0) - 0.5) * 5.0 * (ax * PI).sin();
+            let side = usize::from(t > 0.0);
+            let hw = half_widths[side][i];
+            let py_local = calculate_y((0.5 + (alpha - 0.5) * reach[side][i]).clamp(0.0, 1.0) - 0.5) * 5.0 * (ax * PI).sin();
 
             // X-curl: each cross-section traces a circular arc with curvature
             // x_curve / hw. Because theta = x_curve * t is signed around the
@@ -276,7 +348,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             (0..position_amount)
                 .map(|k| {
                     let i = k / width_resolution;
-                    let ax = i as f32 / segs;
+                    let ax = slices[i].alpha;
                     let t = sections[k];
                     let profile = (1.0 - t * t).max(0.0).sqrt() * (ax * PI).sin().max(0.0).sqrt();
                     let h = thickness[i].max(0.0) * 0.5 * profile * side;
@@ -343,5 +415,76 @@ mod tests {
         // the bulge height at a fixed x does not jump from slice to slice by more than a few percent
         // of what it would without the correction
         assert!(reach.iter().all(|r| *r > 0.7 && *r <= 1.0));
+    }
+}
+
+#[cfg(test)]
+mod shapes {
+    use super::*;
+    use nodarium_utils::geometry::{has_geometry_sides, vertex_places, wrap_geometry_data};
+
+    fn shape(points: &[(f32, f32)]) -> Vec<i32> {
+        let words: Vec<i32> = points.iter().flat_map(|&(x, y)| [encode_float(x), encode_float(y)]).collect();
+        nodarium_utils::concat_args(vec![&wrap_arg(&words)])
+    }
+
+    const HALF: [(f32, f32); 5] = [(48.0, 100.0), (35.0, 80.0), (30.0, 50.0), (38.0, 20.0), (50.0, 0.0)];
+    /// narrower, its base higher up, with an ear above it
+    const EAR: [(f32, f32); 7] =
+        [(50.0, 92.0), (20.0, 88.0), (42.0, 84.0), (40.0, 70.0), (38.0, 50.0), (43.0, 20.0), (50.0, 0.0)];
+
+    fn run(other: Option<&[i32]>, x_resolution: i32) -> Vec<i32> {
+        let float = |v: f32| [encode_float(v)];
+        let (half, resolution) = (shape(&HALF), [x_resolution]);
+        let (size, zero, bend) = (float(1.0), float(0.0), float(0.6));
+        let mut args: Vec<&[i32]> = vec![&half, &size, &zero, &resolution, &bend, &zero, &zero];
+        args.extend(other);
+        __nodarium_execute_inner(&args)
+    }
+
+    fn positions(geometry: &[i32]) -> Vec<Vec3> {
+        let mut geometry = geometry.to_vec();
+        wrap_geometry_data(&mut geometry).positions.chunks(3).map(Vec3::from_slice).collect()
+    }
+
+    #[test]
+    fn an_unconnected_other_shape_changes_nothing() {
+        let without = run(None, 4);
+        assert_eq!(run(Some(&[0, 1, 1, 1]), 4), without);
+        assert!(!has_geometry_sides(&without));
+    }
+
+    #[test]
+    fn the_same_shape_on_both_sides_is_the_mirrored_leaf() {
+        let (mirrored, both) = (positions(&run(None, 5)), positions(&run(Some(&shape(&HALF)), 5)));
+        assert_eq!(mirrored.len(), both.len());
+        assert!(mirrored.iter().zip(&both).all(|(a, b)| a.distance(*b) < 1e-5));
+    }
+
+    #[test]
+    fn uneven_halves_keep_the_midrib_and_the_length() {
+        let symmetric = run(None, 5);
+        let uneven = run(Some(&shape(&EAR)), 4);
+        assert!(has_geometry_sides(&uneven));
+        let (s, u) = (positions(&symmetric), positions(&uneven));
+        let midrib = |p: &[Vec3], columns: usize| p.chunks(columns).map(|row| row[columns / 2]).collect::<Vec<_>>();
+        // an even x_resolution gets a column on the midrib
+        let (a, b) = (midrib(&s, 5), midrib(&u, 5));
+        assert!(b.iter().all(|p| p.x == 0.0));
+        let length = |p: &[Vec3]| p.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>();
+        assert!((length(&a) - length(&b)).abs() < 5e-3 && a[0] == b[0], "{} {}", length(&a), length(&b));
+        let widest = |p: &[Vec3], side: f32| p.iter().fold(0.0_f32, |m, p| m.max(p.x * side));
+        assert!((widest(&u, -1.0) - widest(&s, -1.0)).abs() < 1e-5, "shape is the left half");
+        assert!((widest(&u, 1.0) - 0.30).abs() < 1e-5, "the ear is on the right: {}", widest(&u, 1.0));
+    }
+
+    #[test]
+    fn across_reaches_1_at_the_edge_of_both_halves() {
+        let flat: Vec<f32> = positions(&run(Some(&shape(&EAR)), 3)).iter().flat_map(|p| p.to_array()).collect();
+        let places = vertex_places(&flat, true);
+        let widest = |side: f32| {
+            flat.chunks(3).zip(&places).filter(|(p, _)| p[0] * side > 0.0).map(|(_, a)| a.1).fold(0.0, f32::max)
+        };
+        assert_eq!((widest(-1.0), widest(1.0)), (1.0, 1.0));
     }
 }

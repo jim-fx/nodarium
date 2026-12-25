@@ -499,3 +499,24 @@ fn a_plain_geometry_after_instances_reads_no_path_and_no_instance() {
     let out: Vec<Vec<i32>> = split_args(&run(&concat_args(vec![&path, &placed, &shape]), BEND, &age)).iter().map(|i| i.to_vec()).collect();
     assert_eq!(out.last().unwrap(), &run(&shape, BEND, &age));
 }
+
+#[test]
+fn a_geometry_with_uneven_sides_curls_each_edge_alike() {
+    // 0.5 wide left of the middle, 0.25 right of it
+    let mut input = strip(5, 9, 0.5, 1.0);
+    for p in wrap_geometry_data(&mut input).positions.chunks_exact_mut(3) {
+        if p[0] > 0.0 {
+            p[0] *= 0.5;
+        }
+    }
+    let edges = |geometry: &[i32]| {
+        let (positions, _) = vertices(geometry);
+        (positions[20].y / 0.5, positions[24].y / 0.25)
+    };
+    let (left, right) = edges(&run(&input, CURL, &plain(0.25)));
+    assert!(right < left * 0.9, "the narrow edge curls less when both are measured together");
+
+    input[6] |= nodarium_utils::geometry::geometry_flags::SIDES;
+    let (left, right) = edges(&run(&input, CURL, &plain(0.25)));
+    assert!((left - right).abs() < 1e-4, "{left} {right}");
+}

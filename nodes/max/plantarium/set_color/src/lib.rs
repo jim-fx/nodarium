@@ -2,7 +2,7 @@ use nodarium_macros::{nodarium_definition_file, nodarium_execute};
 use nodarium_utils::{
     abi::{self, Output},
     geometry::{
-        encode_instances, instanced_geometry, is_geometry, push_path_with_colors, split_items, vertex_places, with_geometry_colors, wrap_geometry_data,
+        encode_instances, instanced_geometry, is_geometry, push_path_with_colors, split_items, has_geometry_sides, vertex_places, with_geometry_colors, wrap_geometry_data,
         wrap_instance_data, wrap_path, DeepestPaths, InstanceHosts, MeshWords,
     },
     decode_float, opaque, reads_place, ColorExpr, Ctx,
@@ -48,7 +48,7 @@ fn color_geometry(ctx: &mut Ctx, geometry: &[i32], color: &[i32], mode: Mode) ->
         return geometry.to_vec();
     };
     let positions: Vec<f32> = words.positions().iter().map(|&w| decode_float(w)).collect();
-    let colors = ctx.colors_at(color, vertex_places(&positions));
+    let colors = ctx.colors_at(color, vertex_places(&positions, has_geometry_sides(geometry)));
     let old: Vec<u32> = words.colors().map_or_else(Vec::new, |c| c.iter().map(|&c| c as u32).collect());
     with_geometry_colors(geometry, &combined(mode, &old, colors.into_iter()))
 }
@@ -58,7 +58,8 @@ fn color_geometry(ctx: &mut Ctx, geometry: &[i32], color: &[i32], mode: Mode) ->
 fn color_instances(ctx: &mut Ctx, item: &[i32], index: usize, hosts: &InstanceHosts, color: &[i32], mode: Mode) -> Vec<Vec<i32>> {
     let mut geometry = instanced_geometry(item);
     let data = wrap_geometry_data(&mut geometry);
-    let places = vertex_places(data.positions);
+    // instances keep no flags, so their sides are measured together
+    let places = vertex_places(data.positions, false);
     let old = data.colors.to_vec();
     let expr = ColorExpr::new(color);
     let vein = ctx.vein;

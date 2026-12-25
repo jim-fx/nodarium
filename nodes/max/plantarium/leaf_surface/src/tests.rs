@@ -619,3 +619,56 @@ fn every_leaf_reads_its_inputs_with_its_place_among_the_leaves() {
         assert!((length / lengths[0] - share).abs() < 1e-3, "{lengths:?}");
     }
 }
+
+fn run_bulge(veins: &[i32], bulge: f32, resolution: i32) -> Vec<i32> {
+    __nodarium_execute_inner(&[
+        veins,
+        &[encode_float(100.0)],
+        &[encode_float(0.1)],
+        &plain(0.0),
+        &[encode_float(0.0)],
+        &[resolution],
+        &[0, 1, 1, 1],
+        &[1],
+        &plain(bulge),
+    ])
+}
+
+#[test]
+fn a_bulge_of_0_is_the_leaf_without_one() {
+    for resolution in [40, 96, 240] {
+        assert_eq!(run_bulge(&beech(), 0.0, resolution), run_at(&beech(), 0.1, &plain(0.0), 0.0, resolution));
+    }
+}
+
+#[test]
+fn a_bulge_raises_the_blade_between_the_veins_and_not_the_veins_or_the_margin() {
+    for resolution in [40, 96, 240] {
+        let flat = read(&run_bulge(&beech(), 0.0, resolution));
+        let leaf = read(&run_bulge(&beech(), 0.2, resolution));
+        leaf.assert_disc();
+        assert!(leaf.faces.len() >= flat.faces.len(), "{resolution}");
+        let (min, max) = leaf.bounds();
+        assert!(min.y > -1e-4 && max.y > 0.5, "{resolution}: {min} {max}");
+        for (_, i) in leaf.on_line(&[placed(Vec3::ZERO), placed(Vec3::Z * 0.8)]) {
+            assert!(leaf.positions[i].y < 1e-2, "the midrib at {}", leaf.positions[i]);
+        }
+        for (a, _) in leaf.boundary() {
+            assert!(leaf.positions[a].y < 1e-2, "the margin at {}", leaf.positions[a]);
+        }
+    }
+}
+
+#[test]
+fn the_normals_follow_the_bulge() {
+    let leaf = read(&run_bulge(&beech(), 0.2, 96));
+    for &[a, b, c] in &leaf.faces {
+        let face = (leaf.positions[b] - leaf.positions[a]).cross(leaf.positions[c] - leaf.positions[a]).normalize();
+        assert!(face.y > 0.0, "a face turned down or folded over");
+        for i in [a, b, c] {
+            assert!((leaf.normals[i].length() - 1.0).abs() < 1e-4);
+            assert!(leaf.normals[i].dot(face) > 0.0);
+        }
+    }
+    assert!(leaf.normals.iter().any(|n| n.y < 0.95), "the blade is still shaded flat");
+}
