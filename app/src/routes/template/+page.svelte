@@ -49,7 +49,7 @@
   let seed = $state<number>();
   let isLoading = $state(false);
   let isExecuting = $state(false);
-  let queued = false;
+  let queued: 'frame' | 'hold' | undefined;
 
   const graph = $derived(template && withValues(template, values));
   const hasTime = $derived(template?.nodes.some((n) => n.type === 'max/core/time') ?? false);
@@ -115,16 +115,17 @@
     await run();
   }
 
-  async function run() {
+  async function run(camera: 'frame' | 'hold' = 'frame') {
     if (!graph || !viewer) return;
     // a scrub asks for more builds than there is time for, only the last one asked for is built
     if (isExecuting) {
-      queued = true;
+      if (queued !== 'frame') queued = camera;
       return;
     }
     isExecuting = true;
     do {
-      queued = false;
+      camera = queued ?? camera;
+      queued = undefined;
       const settings = {
         ...graph.settings,
         ...(hasTime && { 'time.t': time }),
@@ -132,7 +133,7 @@
       };
       perf.startRun();
       try {
-        viewer.update(await runtime.execute(graph, settings));
+        viewer.update(await runtime.execute(graph, settings), { hold: camera === 'hold' });
       } catch (error) {
         fail(error);
       } finally {
@@ -175,7 +176,7 @@
 
   function scrub(t: number) {
     time = t;
-    void run();
+    void run('hold');
   }
 
   function select(id: string) {
