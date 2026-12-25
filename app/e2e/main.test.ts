@@ -27,16 +27,14 @@ test('a project opens from the menu, builds and shows what it built', async ({ p
     return window.nodarium!.graph.get();
   });
   expect(graph.meta?.title).toBe('Default Plant');
-  const stem = graph.nodes.find((n) => n.type === 'max/plantarium/stem')!;
+  const count = graph.nodes.find((n) => n.type === 'max/core/random_int')!;
 
   // the default plant is larger than the view, its nodes only have to be in the page
   for (const { id } of graph.nodes) {
     await expect(page.locator(`div.wrapper[data-node-id="${id}"]`)).toBeAttached();
   }
-  const length = page.locator(
-    `[data-node-id="${stem.id}"] [data-node-input="length"] input`
-  );
-  expect(parseFloat(await length.inputValue())).toBe(stem.props?.length);
+  const max = page.locator(`[data-node-id="${count.id}"] [data-node-input="max"] input`);
+  expect(parseFloat(await max.inputValue())).toBe(count.props?.max);
 
   const result = await page.evaluate(() => window.nodarium!.lastResult()!);
   expect(result.ok).toBe(true);
