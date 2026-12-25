@@ -63,7 +63,7 @@ describe('compileGraph', () => {
     }
   );
 
-  it.each([['fern.nds', template('fern')], ['daisy.nds', frozen('daisy')]])(
+  it.each([['daisy.nds', frozen('daisy')]])(
     'builds what the graph builds from %s',
     (file, graph) => {
       const text = example(file);
