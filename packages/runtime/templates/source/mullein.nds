@@ -1,13 +1,13 @@
 nodarium 20
 meta { title: "Great Mullein", unit: m }
-settings { resolution.circle: 8, resolution.curve: 16, resolution.leaf: 28, time.t: 0.88 }
+settings { resolution.circle: 8, resolution.curve: 16, resolution.leaf: 88, time.t: 0.88 }
 
 group MulleinLeaf(
   size: float = 1 in 0..4,
   // How many different leaves the veins make
   variants: integer = 5 in 1..16,
-  color: color = #94A280,
-  veins: color = #B0BA9A,
+  color: color = #98AA86,
+  veins: color = #CCD4B4,
 ) -> (leaf: path) {
   frame "Veins" green {
     let vein_stems = variants
@@ -20,14 +20,15 @@ group MulleinLeaf(
 
     let veins2 = vein_stems |> branch_from_points(
       points: vein_stems |> points_on_path(
-        amount: random_int(18, 26),
+        amount: random_int(18, 22),
         lowest_point: 0.28,
-        highest_point: 0.86,
+        highest_point: 0.93,
         rotation: 3.1416rad,
         offset_single: 0.3,
       ),
-      length: curve([0,1, 0.2,0.95, 0.6,0.45, 1,0.05], max: 0.1m) * random(0.75, 1.2, per_path),
-      thickness: curve([0,1, 0.7,0.85, 1,0.3], max: 2.4),
+      length: curve([0,0.55, 0.3,0.85, 0.52,1, 0.72,0.8, 0.88,0.42, 1,0.12], max: 0.19m)
+        * random(0.88, 1.1, per_path),
+      thickness: curve([0,1, 0.6,0.8, 1,0.25], max: 1.7),
       angle: random(0.4886922rad, 0.7679449rad, per_path),
       taper: 0,
     )
@@ -37,7 +38,8 @@ group MulleinLeaf(
     let blade_color = mix_color(
       color,
       veins,
-      factor: curve([0,1, 0.35,0, 1,0], alpha.vein) * curve([0,1, 1,0.7], path.depth - 1),
+      factor: curve([0,1, 0.3,0.45, 0.7,0.05, 1,0], alpha.vein)
+        * curve([0,0.85, 1,0.55], path.depth - 1),
     )
   }
 
@@ -53,9 +55,17 @@ group MulleinLeaf(
         scale: blade_scale,
         smooth: 0.15,
         margin: blade_margin,
-        relief: 0.017,
+        relief: 0.004,
         color: blade_color,
         variants: variants,
+        bulge: 0.13,
+      )
+      |> deform(
+        mode: ripple,
+        amount: curve([0,0, 0.6,0.03, 1,1], alpha.across)
+          * curve([0,0, 0.3,0.7, 0.8,1, 1,0.3])
+          * 0.07rad,
+        waves: 4.3,
       )
       |> deform(mode: curl, amount: 0.8168141rad)
       |> deform(amount: -0.3142rad)
@@ -77,6 +87,12 @@ frame "Stem" brown {
     |> noise(scale: 10, strength: 0.003)
     |> gravity(strength: 0.05, elasticity: 0.5)
     |> set_color(color: mix_color(#7C8460, #849269, factor: alpha))
+}
+
+frame "Growth and time" blue {
+  let rosette_scale = random(0.8, 1.15, uniform, once)
+  let stem_leaf_age = curve([0,0, 0.3,1, 1,1], path.age)
+  let flower_spike_age6 = path.parent_position - time * 1.92 + random(1.54, 1.74, uniform, once)
 }
 
 frame "Stem leaves" green {
@@ -110,7 +126,7 @@ frame "Stem leaves" green {
                                 48,3, 50,0])
     |> leaf(size: 100m, thickness: 1, x_resolution: 6, y_curve: 0.12rad, x_curve: 1.15rad)
     |> deform(mode: curl, amount: 3.4558rad)
-    |> set_color(color: #8A9670)
+    |> set_color(color: #92A47C)
 
   let stem_leaf_age6 = curve([0,0, 0.1,0.42, 0.2,0.5, 0.6,0.62, 1,0.95], max: 0.07)
     * random(0.65, 1.35, uniform, per_instance)
@@ -155,16 +171,10 @@ frame "Stem leaves" green {
     )
 }
 
-frame "Growth and time" blue {
-  let rosette_scale = random(0.8, 1.15, uniform, once)
-  let stem_leaf_age = curve([0,0, 0.3,1, 1,1], path.age)
-  let flower_spike_age6 = path.parent_position - time * 1.92 + random(1.54, 1.74, uniform, once)
-}
-
 frame "Flower spike" violet {
   let flower_spike_leaves = shape([50,100, 45,90, 41,78, 39,62, 39,45, 41,28, 44,14, 47,6, 50,0])
     |> leaf(size: 100m, thickness: 1, x_resolution: 4, x_curve: 0.08rad)
-    |> set_color(color: #96A480)
+    |> set_color(color: mix_color(#76855F, #B4BE98, factor: alpha))
 
   let flower_spike_age = curve([0,0, 0.3,0.25, 1,1], path.grown)
   let flower_spike_age2 = 0.036 * flower_spike_age
@@ -172,7 +182,7 @@ frame "Flower spike" violet {
   let flower_spike_leaves2 = shape([50,100, 47,95, 45,88, 42,80, 39,72, 36,64, 34,56, 33,48,
                                     32.5,40, 33,32, 34.5,24, 37,16, 40,9, 43,4, 46,0])
     |> leaf(size: 100m, thickness: 2, x_resolution: 4, y_curve: 0.2rad, x_curve: 0.35rad)
-    |> set_color(color: #96A480)
+    |> set_color(color: mix_color(#76855F, #B4BE98, factor: alpha))
 
   let flower_spike_age4 = 0.024 * flower_spike_age
 

@@ -1,16 +1,16 @@
 nodarium 20
 meta { unit: cm }
-settings { resolution.circle: 6, resolution.curve: 16, time.t: 1, seed: 1 }
+settings { resolution.circle: 6, resolution.curve: 28, time.t: 1, seed: 1 }
 
 frame "Growth and time" blue {
   let shoot_age = time * 1.45 - random(0, 0.45, uniform, per_path)
-  let sheaths_and_whorl_age6 = path.age - random(0, 0.2, uniform)
+  let sheaths_and_whorl_age = path.age - random(0, 0.2, uniform)
 }
 
 frame "Shoots" brown {
   let shoot_amount = random(0, 1, uniform, once)
 
-  let shoots = stem(
+  let shoot_stems = stem(
     vec3(random(-13cm, 13cm, uniform), y: 0.1cm, z: random(-13cm, 13cm, uniform)),
     amount: round(curve(shoot_amount, min: 6, max: 15) + random(-1, 1)),
     length: random(68cm, 100cm, uniform)
@@ -26,19 +26,20 @@ frame "Shoots" brown {
   )
     |> rotate(axis: x, angle: random(0, curve([0,1, 1,0], shoot_amount, min: 0.1rad, max: 0.42rad)))
     |> rotate(axis: y, angle: 6.28rad, spread)
-    |> noise(scale: 22.421525, strength: 0.005352)
-    |> set_color(color: mix_color(#6E7C4A, #507634, factor: curve([0,0, 0.2,1, 1,1])))
-    |> branch(
-      length: 0.0134cm,
-      thickness: 1,
-      lowest_branch: 0.07,
-      highest_branch: 0.965,
-      amount: 16,
-      rotation: 0,
-      angle: 1.5708rad,
-      taper: 0,
-      growth: path.age * 3,
-    )
+    |> noise(scale: 22.421525, strength: 0.008)
+    |> set_color(color: mix_color(#788A4A, #5C8A34, factor: curve([0,0, 0.2,1, 1,1])))
+
+  let shoots = shoot_stems |> branch(
+    length: 0.0134cm,
+    thickness: 1,
+    lowest_branch: 0.07,
+    highest_branch: 0.965,
+    amount: 16,
+    rotation: 0,
+    angle: 1.5708rad,
+    taper: 0,
+    growth: path.age * 3,
+  )
 }
 
 frame "Sheaths and whorls" green {
@@ -46,52 +47,53 @@ frame "Sheaths and whorls" green {
     |> revolve(size: 100cm)
     |> set_color(color: mix_color(#96A668, #34281E, factor: curve([0,0, 0.55,0.15, 0.85,1, 1,1])))
 
-  let sheaths_and_whorl_age = curve([0,0, 0.3,1, 1,1], path.age)
-  let sheaths_and_whorl_age2 = 0.52 * sheaths_and_whorl_age
-
   let sheaths_and_whorl_leaves = shape([50,100, 36,92, 38,55, 44,22, 50,0])
     |> leaf(size: 10000cm)
     |> set_color(color: mix_color(#60603E, #1E1814, factor: curve([0,0, 0.3,0.6, 0.6,1, 1,1])))
 
-  let sheaths_and_whorl_age4 = 0.0075 * sheaths_and_whorl_age
-
-  let sheaths_and_whorls = shoots
-    |> instance(
-      geometry: sheaths_and_whorl_bodies,
-      amount: 1,
-      lowest_instance: 0,
-      highest_instance: 0,
-      rotation: 0,
-      scale: sheaths_and_whorl_age3,
-      angle: 1.5708rad,
-    )
+  let sheaths_and_whorl_instances = stem(length: 0.01cm, thickness: 0.01cm)
+    |> rotate(axis: x, angle: 270deg)
+    |> instance(geometry: sheaths_and_whorl_bodies, amount: 1, lowest_instance: 1, angle: 90deg)
     |> instance(
       geometry: sheaths_and_whorl_leaves,
       amount: 10,
-      lowest_instance: 0,
-      rotation: 0.6283rad,
-      scale: sheaths_and_whorl_age5,
-      angle: 1rad,
+      lowest_instance: 1,
+      rotation: 36deg,
+      scale: 0.0145,
+      angle: 1.15rad,
     )
+
+  let sheaths_and_whorls = shoots
     |> branch(
       length: curve(
         [0,0, 0.2,0, 0.25,0.62, 0.32,0.9, 0.42,1, 0.6,0.72, 0.808,0.36, 0.96,0.1, 1,0.08],
         path.parent_position,
-        max: curve(shoot_amount, min: 6cm, max: 15cm),
-      ),
-      thickness: 0.3,
+        max: curve(shoot_amount, min: 5cm, max: 12cm),
+      )
+        * random(0.7, 1.12),
+      thickness: 0.52,
       lowest_branch: 0,
       highest_branch: 0,
-      amount: round(curve([0,0, 0.2,0, 0.24,1, 1,1], path.parent_position) * random(9, 12.4)),
-      rotation: 0.5759587rad,
-      angle: 0.6rad,
-      taper: 0.45,
-      growth: curve([0,0.02, 0.3,0.02, 0.55,0.4, 0.8,0.9, 1,1], sheaths_and_whorl_age6),
+      amount: round(curve([0,0, 0.2,0, 0.24,1, 1,1], path.parent_position) * random(5, 7.4)),
+      rotation: 0.87rad,
+      angle: curve([0,0.72, 0.4,0.84, 0.8,0.98, 1,1.1], path.parent_position)
+        + random(-0.12rad, 0.12rad),
+      taper: 0.35,
+      growth: curve([0,0.02, 0.3,0.02, 0.55,0.4, 0.8,0.9, 1,1], sheaths_and_whorl_age),
     )
-    |> gravity(strength: 0.12, elasticity: 0.5)
-    |> set_color(color: #547438)
+    |> gravity(strength: random(-0.14, -0.02), elasticity: 0.35)
+    |> set_color(color: mix_color(#5C8A34, #82AC44, factor: alpha))
+    |> instance_from_points(
+      points: shoot_stems |> points_on_path(amount: 16, lowest_point: 0.07, highest_point: 0.965),
+      geometry: to_geometry(
+        sheaths_and_whorl_instances,
+        max_circle_segments: 3,
+        max_points: 2,
+        bake,
+      ),
+      scale: (path.thickness + 0.01) * (0.52 * curve([0,0, 0.3,1, 1,1], path.age)),
+      angle: 90deg,
+    )
 }
 
-let sheaths_and_whorl_age3 = (path.thickness + 0.01) * sheaths_and_whorl_age2
-let sheaths_and_whorl_age5 = (path.thickness + 0.01) * sheaths_and_whorl_age4
 output(to_geometry(sheaths_and_whorls))

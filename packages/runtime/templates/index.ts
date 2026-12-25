@@ -36,23 +36,23 @@ type About = { species?: string; notes: string };
 const ABOUT: Record<string, About> = {
   fern: {
     species: 'Nephrolepis exaltata (Boston fern)',
-    notes: '22 fronds from a spiral at the golden angle, arched by gravity, each with 110 '
+    notes: '22 fronds from a spiral at the golden angle, arched by gravity, each with 92 '
       + 'pinnae in two ranks.'
   },
   agave: {
     species: 'Agave americana (century plant)',
     notes:
-      'A rosette of 16–32 toothed leaves on two spirals. A leaf comes up in the cone, grows and '
+      'A rosette of 13–24 toothed leaves on two spirals. A leaf comes up in the cone, grows and '
       + 'lies down as it gets old, so the rosette opens while it grows.'
   },
   grass: {
     species: 'Cenchrus purpurascens (fountain grass)',
-    notes: '22 arching culms, a plume of 140 bristles at the top of each and eight leaf blades at '
-      + 'its base.'
+    notes: '22 arching culms, a plume of 360 bristles at the top of each and 13–20 leaf '
+      + 'blades at its base.'
   },
   palm: {
     species: 'Cocos nucifera (coconut palm)',
-    notes: 'A leaning trunk with 26 fronds at the golden angle in its top, each with 120 narrow, '
+    notes: 'A leaning trunk with 26 fronds at the golden angle in its top, each with 170 narrow, '
       + 'folded leaflets.'
   },
   sapling: {
@@ -74,7 +74,8 @@ const ABOUT: Record<string, About> = {
   },
   bamboo: {
     species: 'Phyllostachys aurea (golden bamboo)',
-    notes: '11 culms with 28 branches in pairs from half-way up, 2–5 leaves near each branch tip.'
+    notes: '6–14 jointed culms with 20–32 branches in pairs from half-way up, each with branchlets '
+      + 'that end in 3–5 leaves.'
   },
   'lady-fern': {
     species: 'Athyrium filix-femina (lady fern)',
@@ -94,19 +95,19 @@ const ABOUT: Record<string, About> = {
   horsetail: {
     species: 'Equisetum arvense (field horsetail)',
     notes: 'A colony of 6–15 shoots that come up one after another, each with 16 nodes: a sheath '
-      + 'with dark teeth and, above the lowest fifth, a whorl of 9–12 branches. Low and open or '
+      + 'with dark teeth and, above the lowest fifth, a whorl of 5–7 branches. Low and open or '
       + 'tall and dense by seed.'
   },
   'devils-backbone': {
     species: 'Euphorbia tithymaloides (zigzag plant)',
     notes: '5–10 stems zigzagged by trunk_kink that come up one after another, an ovate leaf on '
-      + 'the outer side of every kink, red cyathia on the tips of the oldest. A low bush or a tall '
+      + 'the outer side of every kink, pink cyathia on the tips of the oldest. A low bush or a tall '
       + 'open plant by seed.'
   },
   knotweed: {
     species: 'Reynoutria japonica (Japanese knotweed)',
     notes: '4–10 arching, jointed canes that zigzag, a swollen node every 11 cm, a large leaf and '
-      + 'a branch of hanging leaves at each of the upper 13 nodes.'
+      + 'a branch of hanging leaves at each of the upper 13 nodes, sprays of small flowers last.'
   },
   'wild-carrot': {
     species: "Daucus carota (Queen Anne's lace)",
@@ -116,13 +117,18 @@ const ABOUT: Record<string, About> = {
   dandelion: {
     species: 'Taraxacum officinale (common dandelion)',
     notes: 'A taproot, a rosette of 8–18 runcinate leaf_surface leaves on a spiral, 3–10 scapes '
-      + 'that curve up, each with its own phase: a bud, an open head of 130–165 ligules, a closed '
+      + 'that curve up, each with its own phase: a bud, an open head of 200–250 ligules, a closed '
       + 'head, a clock of 110 baked seeds that fly off. A habit per seed, from lawn to meadow.'
   },
   yarrow: {
     species: 'Achillea millefolium (common yarrow)',
     notes: '1–3 upright stems with feathery leaves of paths, flat-topped clusters of small white '
       + 'heads packed on a level table at the tip of the stem, reached by a few rays that split.'
+  },
+  'woodland-strawberry': {
+    species: 'Fragaria vesca (woodland strawberry)',
+    notes: 'A rosette of three-part leaves with serrated edges and branching veins. White flowers '
+      + 'and buds rise above the leaves, with one to three berries on curved stalks.'
   },
   mullein: {
     species: 'Verbascum thapsus (great mullein)',
@@ -215,6 +221,12 @@ export const templates: Template[] = [
   plant('wild-carrot', 'Wild Carrot', 'cm', () => import('./wild-carrot.json')),
   plant('dandelion', 'Dandelion', 'cm', () => import('./dandelion.json')),
   plant('yarrow', 'Yarrow', 'cm', () => import('./yarrow.json')),
+  plant(
+    'woodland-strawberry',
+    'Woodland Strawberry',
+    'cm',
+    () => import('./woodland-strawberry.json')
+  ),
   plant('mullein', 'Great Mullein', 'm', () => import('./mullein.json')),
   plant('plantain', 'Ribwort Plantain', 'cm', () => import('./plantain.json')),
   mushroom('champignon-groomed', 'Champignon', 'cm', () => import('./champignon-groomed.json')),
