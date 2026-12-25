@@ -2,15 +2,6 @@ nodarium 20
 meta { unit: cm }
 settings { resolution.circle: 12, resolution.curve: 32, time.t: 1 }
 
-frame "Growth and time" blue {
-  let stem_age = curve([0,0, 0.5,1, 1,1], path.age, min: 0.8)
-  let leaf_scale = random(0, 0.25, uniform, per_instance)
-  let leaf_age = curve([0,0, 0.3,0.6, 0.65,1, 1,1], path.age * 3 - leaf_scale)
-  let bract_age = path.age * 3
-  let flower_age = path.age * 3
-  let flower_age2 = path.age * 3 - leaf_scale
-}
-
 frame "Stems" brown {
   let stems = spiral(origin: vec3(0, 0.1125cm, 0), amount: random_int(7, 11), height: 0.9cm)
     |> branch_from_points(
@@ -18,7 +9,11 @@ frame "Stems" brown {
       thickness: curve([0,0.2, 0.5,0.6, 1,1], time) * 0.0066,
       angle: random(0.2rad, 1.05rad, uniform),
       taper: 0.35,
-      growth: curve([0,0.125, 0.32,0.35, 0.6,0.475, 0.8,0.5, 1,1], time, max: 2),
+      growth: curve(
+        [0,0.01, 0.12,0.08, 0.36,0.32, 0.62,0.47, 0.8,0.5, 1,1],
+        time - random(0, 0.12, per_path) * (1 - time),
+        max: 2,
+      ),
     )
     |> gravity(strength: -0.3, elasticity: 0.25)
     |> noise(scale: 21.333333, strength: 0.0135, octaves: 2)
@@ -38,16 +33,25 @@ frame "Stems" brown {
     |> set_color(color: mix_color(#7A6C56, #82926C, factor: curve([0,0, 0.35,1, 1,1])))
 }
 
+frame "Growth and time" blue {
+  let stem_age = curve([0,0, 0.5,1, 1,1], path.age, min: 0.8)
+  let leaf_scale = random(0, 0.25, uniform, per_instance)
+  let leaf_age = curve([0,0, 0.3,0.6, 0.65,1, 1,1], path.age * 3 - leaf_scale)
+  let bract_age = path.age * 3
+  let flower_age = path.age * 3
+  let flower_age2 = path.age * 3 - leaf_scale
+}
+
 frame "Leaves" green {
-  let leaf_color = mix_color(#92A080, #8A9C84, factor: random(0, 1, uniform, once))
+  let leaf_color = mix_color(#94A878, #8CA27C, factor: random(0, 1, uniform, once))
 
   let leaf_leaves = shape([50,100, 48.35,98, 48.11,88, 47.88,78, 45.28,75.5, 40.56,73, 39.97,71.5,
                            37.26,70, 37.26,68, 35.13,66, 35.66,63.5, 34.07,61, 34.9,58, 33.6,55,
                            34.66,52, 33.6,49, 34.84,46, 33.95,43, 35.37,40, 34.66,37, 36.25,34,
                            35.72,31, 37.49,28, 37.14,25, 39.09,22, 38.91,19, 41.03,16.25,
                            41.03,13.5, 43.33,11, 43.51,8.5, 45.81,6.5, 45.99,4.5, 48.11,1.8, 50,0])
-    |> leaf(size: 2200cm, y_curve: 0.4rad, y_twist: 0.1rad, x_curve: 0.22rad)
-    |> set_color(color: mix_color(#7E8E70, leaf_color, factor: curve([0,0, 0.3,1, 1,1])))
+    |> leaf(size: 2200cm, y_curve: 0.75rad, y_twist: 0.25rad, x_curve: 0.3rad)
+    |> set_color(color: mix_color(#80926A, leaf_color, factor: curve([0,0, 0.3,1, 1,1])))
 
   let leaf_age2 = curve([0,0.55, 0.2,0.9, 0.4,1.02, 0.65,1, 0.85,0.85, 1,0.62], max: 0.31)
     * leaf_age
@@ -56,8 +60,8 @@ frame "Leaves" green {
 
   let leaf_leaves2 = shape([50,100, 48.35,96, 48.11,82, 40.56,74, 34.66,64, 33.48,50, 35.25,34,
                             39.38,20, 44.69,8, 50,0])
-    |> leaf(size: 2200cm, y_curve: 0.4rad, y_twist: 0.1rad, x_curve: 0.25rad)
-    |> set_color(color: mix_color(leaf_color, #A8B494, factor: curve()))
+    |> leaf(size: 2200cm, y_curve: 0.7rad, y_twist: -0.25rad, x_curve: 0.3rad)
+    |> set_color(color: mix_color(leaf_color, #ACBC8C, factor: curve()))
 
   let leaf_age6 = curve([0,0, 0.2,0.25, 0.45,0.42, 0.75,0.38, 0.92,0.2, 1,0])
     * curve([0,0, 0.0471,0, 0.0714,1, 1,1], max: 0.24793)
@@ -70,18 +74,20 @@ frame "Leaves" green {
       lowest_instance: 0.12,
       highest_instance: 0.97,
       rotation: 1.5708rad,
-      scale: leaf_age3,
-      angle: 0.7854rad,
+      scale: leaf_age3 * random(0.75, 1.1, per_instance),
+      angle: random(0.35rad, 1.05rad, per_instance),
     )
+    |> shade(turn: random(0.2, 0.65, uniform, per_instance))
     |> instance(
       geometry: leaf_leaves,
       amount: 10,
       lowest_instance: -0.12286,
       highest_instance: 0.97,
       rotation: 1.5708rad,
-      scale: leaf_age5,
-      angle: 0.7854rad,
+      scale: leaf_age5 * random(0.75, 1.1, per_instance),
+      angle: random(0.35rad, 1.05rad, per_instance),
     )
+    |> shade(turn: random(0.2, 0.65, uniform, per_instance))
     |> instance(
       geometry: leaf_leaves2,
       amount: 9,
@@ -119,7 +125,7 @@ frame "Flower spikes" brown {
         ),
     )
     |> gravity(strength: -0.6, elasticity: 0.4)
-    |> noise(scale: 18.666667, strength: 0.0075)
+    |> noise(scale: 18.666667, strength: 0.012)
 }
 
 frame "Bracts" green {
@@ -129,13 +135,13 @@ frame "Bracts" green {
                             40.8,24.5, 41.03,20, 43.33,16, 43.79,12, 46.09,8.75, 46.55,5.5, 48.62,2,
                             50,0])
     |> leaf(size: 2200cm, y_curve: 0.55rad, x_curve: 0.4rad)
-    |> set_color(color: #92A080)
+    |> set_color(color: #8E9A70)
 
   let bract_age2 = curve([0,0.85, 0.15,0.62, 0.3,0.4, 1,0.3], max: 0.164932) * curve(bract_age)
   let bract_age4 = bract_age2 * curve([0,0, -0.012,0, 0.012,1, 1,1], max: 0.172188)
 
   let bracts = flower_spikes
-    |> set_color(color: mix_color(#82926E, #766878, factor: curve()))
+    |> set_color(color: mix_color(#82885C, #7E4450, factor: curve()))
     |> instance(
       geometry: bract_leaves,
       amount: 3,
@@ -160,11 +166,11 @@ frame "Flowers" violet {
   let flower_leaves = shape([50,100, 41,97, 38,88, 35,76, 31,64, 26,52, 20,40, 13,28, 7,18, 2,12,
                              0,8, 10,6.5, 4,5, 22,3.5, 34,2.5, 44,1, 50,0])
     |> leaf(size: 830cm, y_curve: -0.15rad, x_curve: 2.2rad)
-    |> set_color(color: mix_color(#748260, #745474, factor: curve()))
+    |> set_color(color: mix_color(#74703E, #763848, factor: curve()))
 
   let flower_age3 = curve([0,0, 0.65,0, 0.9,0.85, 1,1], flower_age2)
   let flower_age4 = flower_age3 * 0.117003
-  let flower_color = mix_color(#7468C4, #9668BE, factor: random(0, 1, uniform, once))
+  let flower_color = mix_color(#8C74C8, #B07CBC, factor: random(0, 1, uniform, once))
 
   let flower_leaves2 = shape([50,100, 42,97, 41,85, 41,70, 40.5,58, 38,52, 34,46, 32,38, 31.5,28,
                               32.5,18, 35.5,10, 41,4, 50,0])
@@ -188,8 +194,8 @@ frame "Flowers" violet {
     |> branch(
       length: 0.015cm,
       thickness: 0.7,
-      lowest_branch: 0.42,
-      amount: 5,
+      lowest_branch: 0.36,
+      amount: random_int(6, 9),
       rotation: 0,
       angle: 1.5708rad,
       taper: 0,
@@ -205,19 +211,19 @@ frame "Flowers" violet {
     )
     |> instance(
       geometry: flower_leaves2,
-      amount: 6,
+      amount: 3,
       lowest_instance: 0,
-      rotation: 1.0472rad,
+      rotation: 2.0944rad,
       scale: flower_age7,
-      angle: 0.7854rad,
+      angle: random(0.4rad, 1.15rad, per_instance),
     )
     |> instance(
       geometry: flower_leaves3,
-      amount: 6,
+      amount: 3,
       lowest_instance: 0,
-      rotation: 1.0472rad,
+      rotation: 2.0944rad,
       scale: flower_age8,
-      angle: 0.7854rad,
+      angle: random(0.25rad, 0.95rad, per_instance),
     )
 }
 

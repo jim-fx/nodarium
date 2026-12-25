@@ -81,7 +81,9 @@ export const GEOMETRY_FLAGS = {
    * the tables are followed by the number of paths the geometry was made from and their links,
    * `PATH_LINK_WORDS` words each, as in the header of a path
    */
-  paths: 8
+  paths: 8,
+  /** the two sides of x = 0 differ in width, adds no section */
+  sides: 32
 } as const;
 
 /** The creator of a group that no graph node is known for */

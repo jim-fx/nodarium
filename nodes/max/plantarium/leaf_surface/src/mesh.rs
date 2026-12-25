@@ -5,6 +5,7 @@ use glam::Vec2;
 use spade::handles::FixedUndirectedEdgeHandle;
 use spade::{ConstrainedDelaunayTriangulation, Point2, PositionInTriangulation, Triangulation};
 
+use crate::bulge::Between;
 use crate::outline::Outline;
 use crate::polygon::Polygon;
 use crate::veins::{closest, groove, Vein};
@@ -213,7 +214,7 @@ fn banks(chains: &[(usize, Vec<Vec2>)], veins: &[Vein], margin: &Polygon, densit
 /// Triangles inside the outline whose edges follow the veins: a constrained Delaunay
 /// triangulation of the margin and the chains of the veins, refined until no angle is sharper than
 /// `ANGLE` and no triangle larger than the interior size allows.
-pub fn vein_mesh(outline: &Outline, veins: &[Vein], density: &Density) -> FlatMesh {
+pub fn vein_mesh(outline: &Outline, veins: &[Vein], density: &Density, between: Option<&Between>) -> FlatMesh {
     let empty = FlatMesh {
         positions: vec![],
         faces: vec![],
@@ -245,7 +246,11 @@ pub fn vein_mesh(outline: &Outline, veins: &[Vein], density: &Density) -> FlatMe
     for bank in banks(&chains, veins, &margin, density) {
         let _ = cdt.insert(point(bank));
     }
-    refine(&mut cdt, density, size);
+    // a bulge needs points between the veins, where a flat blade has none to spare
+    match between {
+        Some(between) => refine(&mut cdt, density, 0.5 * density.margin, |p| size(p).min(between.edge(p))),
+        None => refine(&mut cdt, density, density.margin, size),
+    }
 
     let mut index = vec![u32::MAX; cdt.num_vertices()];
     let mut positions = Vec::new();
@@ -351,7 +356,7 @@ fn split(cdt: &mut Cdt, edge: FixedUndirectedEdgeHandle) {
 /// Delaunay refinement after Ruppert: a triangle in the outline that is larger than `size` allows
 /// or has an angle sharper than `ANGLE` gets a point at the middle of its circumcircle, unless that
 /// point would come too close to a vein or the margin, which is then split in the middle instead.
-fn refine(cdt: &mut Cdt, density: &Density, size: impl Fn(Vec2) -> f32) {
+fn refine(cdt: &mut Cdt, density: &Density, finest: f32, size: impl Fn(Vec2) -> f32) {
     let ratio = 1.0 / (2.0 * ANGLE.to_radians().sin());
     let shortest = 0.3 * density.cell as f64;
     let limit = cdt.num_vertices() * 6 + 1000;
@@ -379,7 +384,7 @@ fn refine(cdt: &mut Cdt, density: &Density, size: impl Fn(Vec2) -> f32) {
                 let skinny = radius / short > ratio && short > shortest;
                 // about the edge of an equilateral triangle with this circumcircle
                 let edge = radius / 0.6;
-                (skinny || (edge > density.margin as f64 && edge > size(vec2(middle)) as f64))
+                (skinny || (edge > finest as f64 && edge > size(vec2(middle)) as f64))
                     .then(|| (radius / short, radius, middle, face.circumcenter()))
             });
             bad.extend(found);

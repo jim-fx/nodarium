@@ -25,9 +25,12 @@ pub mod geometry_flags {
     /// The tables are followed by how many paths the geometry was made from and the link of each
     /// of them, [`super::PATH_LINK_WORDS`] words, see [`super::Mesh::paths`]
     pub const PATHS: i32 = 8;
+    /// The two sides of x = 0 differ in width, so where a vertex lies between the middle and the
+    /// edge is measured on its own side, see [`super::vertex_places`]. Adds no section.
+    pub const SIDES: i32 = 32;
 }
 
-use geometry_flags::{COLORS, CREATORS, GROUPS, PATHS};
+use geometry_flags::{COLORS, CREATORS, GROUPS, PATHS, SIDES};
 
 /// The words of the link of a path in the table of paths of a geometry: its id, parent id, parent
 /// alpha, creator, index and grown, as they are in the header of the path
@@ -430,7 +433,7 @@ impl<'a> MeshWords<'a> {
             return None;
         }
         let (v, f, flags) = (usize::try_from(words[3]).ok()?, usize::try_from(words[4]).ok()?, words[6]);
-        if flags & !(COLORS | CREATORS | GROUPS | PATHS) != 0 || (flags & CREATORS != 0 && flags & GROUPS == 0) {
+        if flags & !(COLORS | CREATORS | GROUPS | PATHS | SIDES) != 0 || (flags & CREATORS != 0 && flags & GROUPS == 0) {
             return None;
         }
         // in u64, so counts up to i32::MAX can't overflow on wasm32

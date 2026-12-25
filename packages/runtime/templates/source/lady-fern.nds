@@ -19,16 +19,17 @@ frame "Fronds" brown {
       taper: 0.85,
       growth: curve([0,0.015, 0.225,0.125, 0.525,0.425, 0.75,0.5, 1,1], frond_age, max: 2),
     )
-    |> noise(scale: 11.30742, strength: 0.007075)
+    |> noise(scale: 11.30742, strength: 0.025)
     |> gravity(
-      strength: random(0.35, 0.8, uniform, once)
+      strength: random(0.6, 1.1, uniform, once)
+        * random(0.75, 1.2, per_path)
         * curve([0,1, 0.4,0.5, 0.8,0.08, 1,0], time, min: 1, max: 3.5),
-      elasticity: 0.5,
+      elasticity: 0.35,
     )
     |> set_color(
       color: mix_color(
         #584232,
-        mix_color(#749646, #964C52, factor: random(0, 0.8, uniform, once)),
+        mix_color(#86AA48, #964C52, factor: random(0, 0.8, uniform, once)),
         factor: curve([0,0, 0.12,1, 1,1]),
       ),
     )
@@ -51,35 +52,35 @@ frame "Pinnae and fiddleheads" brown {
       lowest_branch: 0.13,
       amount: random_int(44, 56),
       rotation: 3.1416rad,
-      angle: 0.32rad,
+      angle: curve([0,0.1, 0.4,0.3, 1,0.75]) + random(-0.07rad, 0.07rad),
       growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
     )
-    |> gravity(strength: 0.25, elasticity: 0.5)
+    |> gravity(strength: random(0.2, 0.6))
     |> roll(roll: curve([0,1, 0.3,0.85, 0.7,0.35, 1,0], path.grown), turns: 2.5, depth: 2)
 }
 
 frame "Leaflets" green {
-  let leaflet_leaves = shape([50,100, 45,93, 38.5,82, 42,73, 36.5,60, 40.5,51, 37,38, 41.5,29,
-                              43,15, 50,0])
-    |> leaf(size: 1300cm, y_curve: 0.3rad, x_curve: 0.35rad)
+  let leaflet_leaves = shape([50,100, 42,93, 33,82, 38,73, 31,60, 36,51, 32,38, 38,29, 41,15, 50,0])
+    |> leaf(size: 1300cm, y_curve: 0.6rad, y_twist: 0.3rad, x_curve: 0.35rad)
 
   let leaflet_age2 = curve([0,0.85, 0.1,1, 0.5,0.88, 0.85,0.6, 1,0.3])
-    * (random(1.15, 1.45) * path.length)
+    * (random(1.35, 1.65) * path.length)
     * curve([0,0, 0.35,0.25, 0.65,0.7, 0.9,1, 1,1], leaflet_age)
 
   let leaflets = pinnae_and_fiddleheads
-    |> set_color(color: #64863C)
+    |> set_color(color: #7CA640)
     |> instance(
       geometry: join(
-        leaflet_leaves |> set_color(color: mix_color(#4E7434, #5C803A, factor: curve())),
-        leaflet_leaves |> set_color(color: mix_color(#5C8038, #708E46, factor: curve())),
+        leaflet_leaves |> set_color(color: mix_color(#619430, #74A636, factor: curve())),
+        leaflet_leaves |> set_color(color: mix_color(#72A434, #8EBC40, factor: curve())),
       ),
       amount: 22,
       lowest_instance: 0.05,
       highest_instance: 0.97,
-      rotation: random(2.9rad, 3.4rad),
+      rotation: pi,
       scale: leaflet_age3,
-      angle: curve([0,0.9, 0.6,0.6, 1,0.2], min: 0.25rad, max: 0.62rad),
+      angle: curve([0,0.9, 0.6,0.6, 1,0.2], min: 0.25rad, max: 0.62rad)
+        + random(-0.1rad, 0.1rad, per_instance),
     )
 }
 

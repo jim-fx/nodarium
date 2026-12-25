@@ -2,6 +2,7 @@ use super::{
     append_colored_geometry_data, append_geometry_data, is_path, max_path_depth, path_link, wrap_geometry_data, wrap_path, DeepestPaths, GeometryData, NO_CREATOR, NO_PATH,
 };
 use crate::{Ctx, PathInfo};
+use glam::{Mat4, Quat, Vec3, Vec4};
 use std::collections::{HashMap, HashSet};
 
 pub struct InstanceData<'a> {
@@ -280,6 +281,12 @@ impl<'a> InstanceHosts<'a> {
         Some((best.1 * path.link.share(), best.2))
     }
 
+    /// The alpha `instance` gave the instance with this matrix on the path with this id, 0 when
+    /// it sits on none
+    pub fn alpha(&self, id: i32, transform: &[f32; 16]) -> f32 {
+        self.spot_of(id, transform).map_or(0.0, |spot| spot.0)
+    }
+
     /// Makes the age and the thickness of the path read where the instance with this matrix sits
     /// on the path with this id, as they did when `instance` placed it, not where on its geometry
     /// a vertex is. Call it after `set_path`.
@@ -296,6 +303,28 @@ impl<'a> InstanceHosts<'a> {
     pub fn number(&self, item: usize, k: usize) -> i32 {
         self.numbers.get(&(item, k)).copied().unwrap_or(0)
     }
+}
+
+/// The matrix of an instance turned about its base so that its face, its +y axis, goes `amount`
+/// of the way (0 to 1) to the direction `toward`
+pub fn face_toward(transform: &[f32; 16], toward: Vec3, amount: f32) -> [f32; 16] {
+    let amount = amount.clamp(0.0, 1.0);
+    let matrix = Mat4::from_cols_slice(transform);
+    let face = matrix.y_axis.truncate().normalize_or_zero();
+    let toward = toward.normalize_or_zero();
+    if amount <= 0.0 || face == Vec3::ZERO || toward == Vec3::ZERO {
+        return *transform;
+    }
+    // facing straight away from it, it rolls over around the axis it grows along
+    let (axis, angle) = if face.dot(toward) < -0.9999 {
+        (matrix.z_axis.truncate().normalize_or_zero(), std::f32::consts::PI)
+    } else {
+        Quat::from_rotation_arc(face, toward).to_axis_angle()
+    };
+    let turn = Quat::from_axis_angle(axis, angle * amount);
+    let turned = |column: Vec4| (turn * column.truncate()).extend(column.w);
+    Mat4::from_cols(turned(matrix.x_axis), turned(matrix.y_axis), turned(matrix.z_axis), matrix.w_axis)
+        .to_cols_array()
 }
 
 pub fn wrap_instance_data(instances: &mut [i32]) -> InstanceData<'_> {

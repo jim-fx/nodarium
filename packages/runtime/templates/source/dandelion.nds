@@ -89,7 +89,7 @@ frame "Rosette" green {
       scale: 100,
       smooth: curve(rosette_length, min: 0.012, max: 0.045),
       margin: wave(shape: tooth, count: 40) * 0.1,
-      relief: 0.004,
+      relief: 0.0025,
       color: rosette_color,
       variants: 8,
     )
@@ -212,6 +212,28 @@ frame "Leaf colour" red {
   )
 }
 
+frame "Taproot" brown {
+  let taproot = stem(
+    vec3(y: 0.38cm),
+    length: curve(taproot_length, min: 9cm, max: 15cm),
+    thickness: curve(taproot_length, min: 0.45cm, max: 0.8cm),
+    growth: curve([0,0.03, 0.5,0.3, 1,1], time),
+  )
+    |> rotate(axis: x, angle: 3.1416rad)
+    |> noise(scale: 5, strength: 0.012)
+    |> branch(
+      length: random(1.5cm, 4.5cm),
+      thickness: 0.12,
+      lowest_branch: 0.08,
+      highest_branch: 0.7,
+      amount: random_int(2, 5),
+      angle: 0.6109rad,
+      growth: curve([0,0, 0.35,0.85, 1,1], time),
+    )
+    |> noise(scale: 12, strength: 0.006)
+    |> set_color(color: #987856, depth: 2)
+}
+
 frame "Flower head" violet {
   let flower_head_bodies = shape([50,0, 44,3, 33,16, 24,36, 21,56, 25,78, 34,93, 42,100])
     |> revolve(size: flower_head_size)
@@ -279,7 +301,7 @@ frame "Flower head" violet {
     )
     |> instance(
       geometry: join(flower_head_leaves, flower_head_leaves2),
-      amount: random_int(130, 165),
+      amount: random_int(200, 250),
       lowest_instance: 0.84,
       rotation: golden,
       scale: flower_head_age4,
@@ -291,27 +313,6 @@ frame "Flower head" violet {
       index: curve([0,0, 0.5,0, 0.53,1, 1,1], scape_age),
       face: path,
     )
-}
-
-frame "Taproot" brown {
-  let taproot = stem(
-    length: curve(taproot_length, min: 9cm, max: 15cm),
-    thickness: curve(taproot_length, min: 0.45cm, max: 0.8cm),
-    growth: curve([0,0.03, 0.5,0.3, 1,1], time),
-  )
-    |> rotate(axis: x, angle: 3.1416rad)
-    |> noise(scale: 5, strength: 0.012)
-    |> branch(
-      length: random(1.5cm, 4.5cm),
-      thickness: 0.12,
-      lowest_branch: 0.08,
-      highest_branch: 0.7,
-      amount: random_int(2, 5),
-      angle: 0.6109rad,
-      growth: curve([0,0, 0.35,0.85, 1,1], time),
-    )
-    |> noise(scale: 12, strength: 0.006)
-    |> set_color(color: #987856, depth: 2)
 }
 
 let rosette_age2 = (path.thickness + 0.01) * rosette_age

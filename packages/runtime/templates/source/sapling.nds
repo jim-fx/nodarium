@@ -1,5 +1,5 @@
 nodarium 20
-settings { time.t: 1, resolution.circle: 24, resolution.curve: 32, resolution.leaf: 40 }
+settings { time.t: 1, resolution.circle: 24, resolution.curve: 56, resolution.leaf: 40 }
 
 group BirchLeaf(
   size: float = 0.17 in 0..4,
@@ -72,7 +72,8 @@ frame "Growth and time" blue {
 frame "Trunk" brown {
   let trunk = stem(
     length: curve(trunk_length, min: 200cm, max: 290cm) * curve(time, min: 0.75),
-    thickness: 2.8677cm * curve(time, min: 0.25),
+    thickness: 2.4cm * curve(time, min: 0.25),
+    taper: 0.92,
     growth: curve([0,0.04, 0.225,0.15, 0.525,0.4, 0.75,0.5, 1,1], time, max: 2),
   )
     |> noise(scale: 5.75374, strength: 0.031284, octaves: 2)
@@ -82,8 +83,8 @@ frame "Trunk" brown {
         mix_color(
           #E2DED2,
           #3C3432,
-          factor: curve([0,0, 0.2,0, 0.23,0.8, 0.26,0, 0.41,0, 0.44,0.7, 0.47,0, 0.62,0, 0.65,0.6,
-                         0.68,0, 1,0]),
+          factor: curve([0,0, 0.17,0, 0.19,0.3, 0.21,0, 0.38,0, 0.395,0.3, 0.42,0, 0.61,0,
+                         0.63,0.25, 0.65,0, 1,0.25]),
         ),
         factor: curve([0,0, 0.08,0.4, 0.16,1, 1,1]),
       ),
@@ -136,24 +137,40 @@ frame "Branches" brown {
 }
 
 frame "Leaves" green {
-  let leaf_color = mix_color(#4C7030, #5C7832, factor: random(0, 1, uniform, once))
+  let leaf_color = mix_color(#5E8A32, #749A34, factor: random(0, 1, uniform, once))
   let leaf_age2 = 0.288347 * curve([0,0, 0.15,0, 0.4,0.35, 0.75,0.9, 1,1], leaf_age)
 
   let leaves = branches |> instance(
     geometry: BirchLeaf(
       color: mix_color(
-        mix_color(#426C28, leaf_color, factor: curve()),
-        mix_color(leaf_color, #6A883E, factor: curve()),
+        mix_color(#4E7E28, leaf_color, factor: curve()),
+        mix_color(leaf_color, #8CB048, factor: curve()),
         factor: curve([0,0, 0.45,0, 0.55,1, 1,1], path.position),
       ),
     ),
-    amount: random_int(12, 18),
+    amount: random_int(16, 24),
     lowest_instance: 0.06,
     rotation: 2.4rad,
-    scale: leaf_age3,
-    angle: 0.75rad,
+    scale: leaf_age3 * random(0.7, 1.15, per_instance),
+    angle: random(0.3rad, 1.1rad, per_instance),
+  )
+}
+
+frame "Bark marks" brown {
+  let bark_mark_leaves = shape([50,100, 0,99, 50,0])
+    |> leaf(size: 100cm)
+    |> set_color(color: #2E2826)
+
+  let bark_mark_instances = stem(length: 100cm, thickness: 0.1cm)
+    |> rotate(axis: x, angle: 270deg)
+    |> instance(geometry: bark_mark_leaves, amount: 2, lowest_instance: 1, rotation: pi, face: path)
+
+  let bark_marks = leaves |> instance_from_points(
+    points: trunk |> points_on_path(amount: 24, lowest_point: 0.04, highest_point: 0.55),
+    geometry: to_geometry(bark_mark_instances, max_circle_segments: 3, max_points: 2, bake),
+    scale: path.thickness * random(1.01, 1.06, uniform, per_instance),
   )
 }
 
 let leaf_age3 = (path.thickness + 0.01) * leaf_age2
-output(to_geometry(leaves))
+output(to_geometry(bark_marks))

@@ -1,0 +1,441 @@
+nodarium 20
+meta { title: "Woodland Strawberry", unit: cm }
+settings { resolution.circle: 16, resolution.curve: 26, resolution.leaf: 240, time.t: 1 }
+
+group Leaflet() -> (blade: path) {
+  frame "Blade colour" green {
+    let surface_and_curl_color = mix_color(
+      #395A14,
+      #90AD32,
+      factor: random(0.25, 0.75, per_path) * 0.16
+        + random(0, 0.16, once)
+        + alpha.across * 0.21
+        + curve([0,0.11, 0.3,0, 0.8,0.055, 1,0.13]),
+    )
+  }
+
+  frame "Midrib and side veins" green {
+    let midrib_and_side_vein_stems = stem(
+      amount: 5,
+      length: 100cm,
+      thickness: curve(
+        [0,0.3, 0.1,0.63, 0.4,1, 0.86,0.81, 0.92,0.51, 0.968,0.39, 1,0.09],
+        max: 7cm,
+      ),
+      taper: 0,
+    )
+      |> rotate(axis: x, angle: 90deg)
+
+    let midrib_and_side_veins = midrib_and_side_vein_stems
+      |> branch_from_points(
+        points: midrib_and_side_vein_stems |> points_on_path(
+          amount: 16,
+          lowest_point: 0.02,
+          highest_point: 0.81,
+          rotation: pi,
+          offset_single: 0.88,
+        ),
+        length: curve(
+          [0,0.43, 0.22,0.8, 0.39,0.99, 0.57,0.86, 0.72,0.58, 0.81,0.385, 0.88,0.19, 1,0.02],
+          max: 47cm,
+        )
+          * random(0.97, 1.03, per_path),
+        thickness: curve([0,1, 0.52,1, 0.82,0.65, 1,0.12], max: 1.1),
+        angle: curve([0,0.76, 0.38,0.8, 0.7,0.68, 0.82,0.71, 1,0.48])
+          * random(0.97rad, 1.03rad, per_path),
+        taper: 0,
+      )
+      |> noise(scale: 3.4, strength: 0.0035)
+  }
+
+  frame "Surface and curl" blue {
+    let surface_and_curl = midrib_and_side_veins
+      |> leaf_surface(
+        scale: 0.042,
+        smooth: 0.01,
+        relief: 0.0024,
+        color: mix_color(
+          surface_and_curl_color,
+          #AFBF60,
+          factor: curve([0,0.38, 0.12,0.08, 0.23,0, 1,0], alpha.vein)
+            * curve([0,1, 1,0.4], path.depth - 1),
+        ),
+        variants: 5,
+      )
+      |> deform(mode: curl, amount: curve([0,0.74, 0.42,0.38, 1,0.08]))
+      |> deform(amount: curve([0,0.06, 0.44,-0.36, 1,-1.02]))
+  }
+
+  return surface_and_curl
+}
+
+group Foliage(size: float, spread: float, age: float) -> (leaves: path) {
+  frame "Leaf emergence" blue {
+    let leaf_stalk_scale = age * 2.45 - path.position * 0.94
+    let leaf_stalk_scale2 = curve([0,0.008, 0.22,0.17, 0.7,0.91, 1,1], leaf_stalk_scale)
+
+    let three_leaflets_per_stalk_scale = curve(
+      [0,0, 0.18,0.065, 0.52,0.59, 0.87,0.98, 1,1],
+      leaf_stalk_scale,
+    )
+  }
+
+  frame "Leaf stalks" brown {
+    let leaf_stalk_leaves = shape([46,100, 47,55, 50,0])
+      |> leaf(size: 0.15cm, y_curve: 21deg)
+      |> set_color(color: #D8DCA2)
+
+    let leaf_stalks = stem(
+      amount: random_int(7, 17),
+      length: size * leaf_stalk_scale2 * random(5cm, 11cm, per_path),
+      thickness: 0.16cm * leaf_stalk_scale2,
+      taper: 0.42,
+    )
+      |> rotate(
+        axis: x,
+        angle: spread
+          * (curve([0,0.115, 0.35,0.41, 1,0.92]) + random(-0.1rad, 0.13rad, uniform, per_path)),
+      )
+      |> rotate(axis: y, angle: path.index * golden + random(0, 16deg, per_path))
+      |> rotate(axis: y, angle: random(0, tau, once))
+      |> gravity(strength: random(0.43, 0.58, per_path), elasticity: 0.55)
+      |> set_color(color: mix_color(#823B23, #9BAD56, factor: curve([0,0, 0.38,0.9, 1,1])))
+      |> instance(
+        geometry: leaf_stalk_leaves,
+        amount: 130,
+        lowest_instance: 0.04,
+        rotation: golden,
+        scale: leaf_stalk_scale2,
+        angle: random(19deg, 53deg, per_instance),
+      )
+  }
+
+  frame "Three leaflets per stalk" green {
+    let three_leaflets_per_stalk_leaflet = Leaflet()
+
+    let three_leaflets_per_stalk_scale2 = (0.46 + size * 0.54)
+      * three_leaflets_per_stalk_scale
+      * random(0.82, 1.15, per_path)
+
+    let three_leaflets_per_stalk = leaf_stalks
+      |> instance(
+        geometry: three_leaflets_per_stalk_leaflet,
+        amount: 2,
+        lowest_instance: 0.998,
+        scale: three_leaflets_per_stalk_scale2 * random(0.8, 0.95, per_instance),
+        angle: random(12deg, 18deg, per_instance) + (1 - three_leaflets_per_stalk_scale) * 55deg,
+      )
+      |> instance(
+        geometry: three_leaflets_per_stalk_leaflet,
+        amount: 1,
+        lowest_instance: 1,
+        scale: three_leaflets_per_stalk_scale2 * random(0.89, 1.07, per_instance),
+        angle: 90deg,
+      )
+  }
+
+  return three_leaflets_per_stalk
+}
+
+group Sepal() -> (sepal: path) {
+  let leaves = shape([47,100, 36,74, 35,57, 42,30, 50,0])
+    |> leaf(size: 0.66cm, x_resolution: 5, y_curve: -20deg, x_curve: 32deg)
+    |> set_color(color: #69832B)
+
+  return leaves
+}
+
+group Blossom(sepal: path, age: float) -> (flower: geometry, bud: geometry) {
+  frame "Receptacle" green {
+    let receptacle = stem(
+      length: 0.13cm,
+      thickness: curve([0,0.28, 0.6,0.65, 1,1], max: 0.115cm),
+      taper: 0,
+    )
+      |> rotate(axis: x, angle: 270deg)
+      |> set_color(color: #7F912D)
+  }
+
+  frame "Pistils" red {
+    let pistil_bodies = revolve(size: 0.064cm) |> set_color(color: #FFD84B)
+
+    let pistil_instances = stem(length: 0.26cm, thickness: 0.012cm)
+      |> rotate(axis: x, angle: 270deg)
+      |> branch(
+        length: curve([0,1, 0.2,0.94, 0.58,0.74, 0.86,0.46, 1,0.06], max: 0.19cm),
+        thickness: 0.4,
+        lowest_branch: 0.42,
+        amount: 52,
+      )
+      |> instance(
+        geometry: pistil_bodies,
+        amount: 1,
+        lowest_instance: 1,
+        angle: curve([0,0.16, 1,1.45]),
+      )
+
+    let pistils = to_geometry(pistil_instances, max_circle_segments: 3, max_points: 2, bake)
+
+    let pistil_bodies2 = shape([50,100, 4,91, -24,67, -19,38, 0,16, 30,3, 50,0])
+      |> revolve(size: 0.26cm)
+      |> set_color(color: mix_color(#D77C06, #F8CB27, factor: alpha))
+  }
+
+  frame "Petals" violet {
+    let petals = shape([49,100, 44,86, 30,68, 17,50, 12,30, 12,16, 20,6, 36,1, 50,0])
+      |> leaf(size: 1.04cm, x_resolution: 12, y_curve: -12deg, y_twist: 12deg, x_curve: 23deg)
+      |> set_color(
+        color: mix_color(#E6B942, #FFFEFB, factor: curve([0,0, 0.23,0.95, 0.6,1, 1,0.99])),
+      )
+  }
+
+  frame "Open flower" violet {
+    let open_flower_instances = receptacle
+      |> instance(
+        geometry: sepal,
+        amount: 10,
+        lowest_instance: 0.45,
+        highest_instance: 0.45,
+        rotation: 36deg,
+        scale: random(0.65, 1, per_instance),
+        angle: -16deg,
+        face: path,
+      )
+      |> instance(
+        geometry: petals,
+        amount: 5,
+        lowest_instance: 0.85,
+        highest_instance: 0.85,
+        rotation: 72deg,
+        scale: random(0.92, 1.07, per_instance),
+        angle: random(1deg, 18deg, per_instance)
+          + curve([0,1, 0.43,1, 0.68,0, 1,0], age, max: 65deg),
+        face: path,
+      )
+      |> instance(geometry: pistils, amount: 1, lowest_instance: 1, angle: 90deg)
+      |> instance(geometry: pistil_bodies2, amount: 1, lowest_instance: 1, angle: 90deg)
+      |> instance(
+        geometry: stamens,
+        amount: 23,
+        lowest_instance: 0.95,
+        rotation: 15.65deg,
+        scale: random(0.84, 1, per_instance),
+        angle: random(27deg, 42deg, per_instance),
+      )
+
+    let open_flower = to_geometry(open_flower_instances, bake)
+  }
+
+  frame "Stamens" brown {
+    let stamen_bodies = revolve(size: 0.088cm) |> set_color(color: #FFB608)
+
+    let stamen_instances = stem(length: 0.34cm, thickness: 0.023cm, taper: 0.25)
+      |> rotate(axis: x, angle: 270deg)
+      |> set_color(color: #FFD84A)
+      |> instance(geometry: stamen_bodies, amount: 1, lowest_instance: 1, angle: 90deg)
+
+    let stamens = to_geometry(stamen_instances, max_circle_segments: 5, max_points: 3, bake)
+  }
+
+  frame "Closed bud" green {
+    let closed_bud_bodies = revolve(size: 0.63cm)
+      |> set_color(color: mix_color(#86A131, #FFFAE5, factor: curve([0,0, 0.45,0, 0.72,1, 1,1])))
+
+    let closed_bud_instances = receptacle
+      |> instance(geometry: closed_bud_bodies, amount: 1, lowest_instance: 1, angle: 90deg)
+      |> instance(
+        geometry: sepal,
+        amount: 8,
+        highest_instance: 0.5,
+        rotation: 45deg,
+        angle: random(39deg, 56deg, per_instance),
+        face: path,
+      )
+
+    let closed_bud = to_geometry(closed_bud_instances, bake)
+  }
+
+  return (open_flower, closed_bud)
+}
+
+group Flowers(size: float, spread: float, age: float) -> (flowers: path) {
+  frame "Flower development" blue {
+    let side_branches_and_bud_scale = curve([0,0, 0.2,0, 0.32,0.23, 0.57,1, 1,1], age)
+    let open_flower_scale = curve([0,0, 0.33,0, 0.5,0.55, 0.65,1, 1,1], age)
+  }
+
+  frame "Flower stalks" brown {
+    let flower_stalks = stem(
+      amount: random_int(1, 5),
+      length: size * side_branches_and_bud_scale * random(10.5cm, 15cm, per_path),
+      thickness: 0.13cm * side_branches_and_bud_scale,
+      taper: 0.46,
+    )
+      |> rotate(axis: x, angle: spread * random(13deg, 39deg, per_path))
+      |> rotate(axis: y, angle: random(330deg, tau, per_path), spread)
+      |> rotate(axis: y, angle: random(0, tau, once))
+      |> gravity(strength: random(-0.31, -0.09, per_path))
+      |> noise(scale: 2, strength: 0.002)
+      |> set_color(color: #84953F)
+  }
+
+  frame "Open flowers" violet {
+    let open_flowers = flower_stalks |> instance(
+      geometry: blossom,
+      amount: 1,
+      lowest_instance: 1,
+      scale: random(0.72, 1.14, per_instance) * open_flower_scale,
+      angle: 90deg,
+    )
+  }
+
+  frame "Side branches and buds" green {
+    let side_branches_and_buds = open_flowers
+      |> instance(
+        geometry: sepal,
+        amount: 3,
+        lowest_instance: 0.7,
+        highest_instance: 0.72,
+        rotation: 120deg,
+        scale: side_branches_and_bud_scale,
+        angle: 35deg,
+      )
+      |> branch(
+        length: size * side_branches_and_bud_scale * random(1.9cm, 4.2cm, per_path),
+        thickness: 0.68,
+        lowest_branch: 0.71,
+        highest_branch: 0.72,
+        amount: random_int(1, 3),
+        rotation: 157deg,
+        angle: random(24deg, 49deg, per_path),
+        taper: 0.32,
+      )
+      |> gravity(strength: -0.31)
+      |> set_color(color: #83973A)
+      |> instance(
+        geometry: blossom.bud,
+        amount: 1,
+        lowest_instance: 1,
+        scale: random(0.58, 1, per_instance) * open_flower_scale,
+        angle: 90deg,
+      )
+  }
+
+  let sepal = Sepal()
+  let blossom = sepal |> Blossom(age: age)
+  return side_branches_and_buds
+}
+
+group Berry(sepal: path, age: float) -> (fruit: geometry) {
+  frame "Flesh and achenes" red {
+    let flesh_and_achenes = stem(length: 1.55cm, thickness: 0.01cm)
+      |> rotate(axis: x, angle: 270deg)
+
+    let flesh_and_achene_bodies = shape([50,100, 26,97, 13,91, 7,80, 7,67, 13,48, 21,30, 31,12,
+                                         41,3, 50,0])
+      |> revolve(size: 1.55cm)
+      |> set_color(
+        color: mix_color(
+          #B6C865,
+          mix_color(#FF7631, #AE0905, factor: curve([0,0, 0.17,0.72, 0.65,0.9, 1,1])),
+          factor: curve([0,0, 0.76,0, 0.88,0.44, 1,1], age),
+        ),
+      )
+
+    let flesh_and_achene_bodies2 = revolve(size: 0.092cm) |> set_color(color: #F0AF52)
+  }
+
+  frame "Calyx and seed placement" green {
+    let calyx_and_seed_placement_instances = flesh_and_achenes
+      |> instance(geometry: flesh_and_achene_bodies, amount: 1, lowest_instance: 0, angle: 90deg)
+      |> instance(
+        geometry: sepal,
+        amount: 10,
+        lowest_instance: 0.02,
+        highest_instance: 0.02,
+        rotation: 36deg,
+        scale: random(0.7, 1.3, per_instance),
+        angle: random(-26deg, 4deg, per_instance),
+        face: path,
+      )
+      |> branch(
+        length: curve(
+          [0,0.27, 0.06,0.54, 0.16,0.65, 0.29,0.67, 0.5,0.55, 0.7,0.42, 0.88,0.28, 1,0.09],
+          max: 1cm,
+        ),
+        thickness: 0.1,
+        lowest_branch: 0.04,
+        highest_branch: 0.97,
+        amount: 115,
+      )
+      |> instance(
+        geometry: flesh_and_achene_bodies2,
+        amount: 1,
+        lowest_instance: 0.996,
+        angle: 8deg,
+      )
+
+    let calyx_and_seed_placement = to_geometry(
+      calyx_and_seed_placement_instances,
+      max_circle_segments: 3,
+      max_points: 2,
+      bake,
+    )
+  }
+
+  return calyx_and_seed_placement
+}
+
+group Fruit(size: float, age: float) -> (berries: path) {
+  frame "Fruit development" blue {
+    let fruit_stalk_length = curve([0,0, 0.44,0, 0.62,0.58, 0.78,1, 1,1], age)
+    let fruit_stalk_strength = curve([0,0, 0.58,0, 0.73,0.42, 0.96,1, 1,1], age)
+  }
+
+  frame "Fruit stalks" brown {
+    let fruit_stalks = stem(
+      amount: random_int(1, 3),
+      length: size * fruit_stalk_length * random(11.6cm, 14cm, per_path),
+      thickness: 0.15cm * fruit_stalk_length,
+      taper: 0.44,
+    )
+      |> rotate(axis: x, angle: random(28deg, 43deg, per_path))
+      |> rotate(axis: y, angle: random(274deg, tau, once), spread)
+      |> rotate(axis: y, angle: random(0, tau, once))
+      |> gravity(
+        strength: random(1.38, 1.58, per_path) * (0.65 + fruit_stalk_strength * 0.35),
+        elasticity: random(0.7, 0.98, per_path),
+      )
+      |> set_color(color: #97A24D)
+  }
+
+  frame "Hanging berries" red {
+    let hanging_berries = fruit_stalks |> instance(
+      geometry: Sepal() |> Berry(age: age),
+      amount: 1,
+      lowest_instance: 1,
+      scale: random(0.72, 1.07, per_instance) * fruit_stalk_strength,
+      angle: 90deg,
+    )
+  }
+
+  return hanging_berries
+}
+
+frame "Leaf and flower spread" green {
+  let spread2 = random(0.7, 1.15, uniform, once)
+}
+
+frame "Plant size" blue {
+  let size = random(0.82, 1.158, uniform, once)
+}
+
+output(
+  to_geometry(
+    join(
+      Foliage(size, spread: spread2, age: time),
+      Flowers(size, spread: spread2, age: time),
+      Fruit(size, age: time),
+    ),
+  ),
+)

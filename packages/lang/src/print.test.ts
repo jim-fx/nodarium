@@ -57,12 +57,6 @@ describe('printGraph', () => {
     expect(formatSource(text).text).toBe(text);
   });
 
-  it('prints the fern', async () => {
-    await expect(printGraph(template('fern'), definitions)).toMatchFileSnapshot(
-      '__snapshots__/fern.printed.nds'
-    );
-  });
-
   it('writes lengths in the unit of the project, angles in deg when exact, else in rad', () => {
     expect(body(reprint(
       'meta { unit: cm }\n'

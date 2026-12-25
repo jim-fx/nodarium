@@ -2,81 +2,6 @@ nodarium 20
 meta { unit: cm, title: "Wild Carrot" }
 settings { resolution.circle: 6, resolution.curve: 24, time.t: 1, seed: 1 }
 
-frame "Open umbel" violet {
-  let open_umbel_leaves = shape([50,100, 12,42, 50,0]) |> leaf(size: 100cm)
-
-  let open_umbel_stems = stem(length: 2cm, thickness: 0.12cm, taper: 0)
-    |> rotate(axis: x, angle: 4.7124rad)
-    |> set_color(color: #70844A)
-
-  let open_umbel_leaves2 = shape([50,100, 50,10, 46,8, 44,5, 46,2, 50,0])
-    |> leaf(size: 100cm, y_curve: curve([0,0, 0.1,0, 0.2,1, 1,1], max: 1.96rad))
-    |> set_color(color: #4A163A)
-
-  let open_umbel_scale = curve([0,0, 0.38,0, 0.42,1, 1,1], random(0, 1, uniform, once), max: 1.72)
-  let open_umbel_age2 = 0.2 * curve([0,0, 0.55,0.1, 0.75,0.6, 0.92,1, 1,1], open_umbel_age)
-
-  let open_umbel_instances = open_umbel_stems
-    |> instance(
-      geometry: open_umbel_leaves2,
-      amount: 1,
-      lowest_instance: 1,
-      rotation: 0,
-      scale: open_umbel_scale2,
-      angle: 1.5708rad,
-    )
-    |> umbel(
-      amount: 30,
-      length: 4.7cm,
-      length_variation: 0.08,
-      opening: 85 * curve([0,0.25, 0.55,0.28, 0.75,0.65, 0.92,0.97, 1,1], time) * 1deg,
-      shape: 0.3,
-      thickness: 0.05cm,
-      depth: 2,
-      umbellet_scale: 0.19,
-    )
-    |> apply_force(
-      force: force(position: vec3(z: -10cm), radius: 100cm, falloff: 0),
-      strength: 0.8,
-      depth: 2,
-    )
-    |> set_color(color: mix_color(#8C9C68, #D4D8BE, factor: curve()), depth: 2)
-    |> instance(
-      geometry: open_umbel_leaves |> set_color(color: #F6F4EC),
-      amount: 3,
-      lowest_instance: 1,
-      rotation: 2.0944rad,
-      scale: open_umbel_age3,
-      angle: 0.3rad,
-    )
-
-  let open_umbel_branches = open_umbel_stems
-    |> branch(length: 4cm, thickness: 0.5, lowest_branch: 0.9, angle: -0.1745rad, taper: 0.8)
-    |> branch(
-      length: 1.2cm,
-      thickness: 0.6,
-      lowest_branch: 0.25,
-      highest_branch: 0.85,
-      amount: 6,
-      rotation: 3.1416rad,
-      angle: 0.5236rad,
-      taper: 0.8,
-    )
-    |> apply_force(
-      force: force(position: vec3(z: 6cm), radius: 100cm, falloff: 0),
-      strength: 0.5,
-      depth: 2,
-    )
-    |> set_color(color: #688244, depth: 2)
-
-  let open_umbel = to_geometry(
-    join(open_umbel_instances, open_umbel_branches),
-    max_circle_segments: 3,
-    max_points: 4,
-    bake,
-  )
-}
-
 frame "Growth and time" blue {
   let stem_length = random(0, 1, uniform, once)
   let stem_length2 = curve(stem_length, min: 0.5, max: 1.05)
@@ -126,7 +51,7 @@ frame "Stems" brown {
 frame "Stem leaves and blades" green {
   let stem_leaves_and_blade_age = curve(
     [0,1, 0.5,0.6, 1,0.3],
-    max: curve(stem_length, min: 10cm, max: 20cm),
+    max: curve(stem_length, min: 13cm, max: 25cm),
   )
     * random(0.8, 1.15)
     * curve([0,0.05, 0.25,0.1, 0.5,0.6, 0.75,1, 1,1], time)
@@ -137,10 +62,38 @@ frame "Stem leaves and blades" green {
   let stem_leaves_and_blade_amount = random_int(12, 16)
   let stem_leaves_and_blade_angle2 = random(0.6109rad, 0.9599rad)
 
-  let stem_leaves_and_blade_leaves = shape([50,100, 44,95, 48,90, 34,84, 44,78, 26,70, 41,63, 20,54,
-                                            38,47, 20,37, 37,30, 26,20, 42,13, 38,6, 47,2, 50,0])
-    |> leaf(size: 100cm, y_curve: 0.2rad, x_curve: 0.1rad)
-    |> set_color(color: mix_color(#4C7034, #5A7E3A, factor: curve()))
+  let stem_leaves_and_blade_leaves = shape([50,100, 40,72, 28,45, 37,18, 50,0])
+    |> leaf(size: 17cm, y_curve: 0.25rad)
+    |> set_color(color: mix_color(#5C8638, #8AAE52, factor: alpha))
+
+  let stem_leaves_and_blade_instances = stem(length: 96cm, thickness: 1.1cm, taper: 0.7)
+    |> rotate(axis: x, angle: 270deg)
+    |> branch(
+      length: curve([0,0.55, 0.25,1, 0.6,0.7, 1,0.12], max: 30cm) * random(0.85, 1.15),
+      thickness: 0.7,
+      lowest_branch: 0.1,
+      highest_branch: 0.96,
+      amount: 11,
+      rotation: pi,
+      angle: random(0.6rad, 0.85rad),
+    )
+    |> gravity(strength: 0.12)
+    |> set_color(color: #739648, depth: 2)
+    |> instance(
+      geometry: stem_leaves_and_blade_leaves,
+      amount: 5,
+      lowest_instance: 0.25,
+      rotation: pi,
+      scale: curve([0,0.8, 0.4,1, 1,0.75]) * random(0.8, 1.15, per_instance),
+      angle: curve([0,0.55, 0.8,0.8, 1,1.5]),
+    )
+
+  let stem_leaves_and_blade_to_geometrys = to_geometry(
+    stem_leaves_and_blade_instances,
+    max_circle_segments: 3,
+    max_points: 3,
+    bake,
+  )
 
   let stem_leaves_and_blade_scale = path.length * 94
 
@@ -161,7 +114,7 @@ frame "Stem leaves and blades" green {
     )
     |> gravity(strength: stem_leaves_and_blade_strength, elasticity: 0.4)
     |> noise(scale: 12, strength: 0.008)
-    |> set_color(color: #5E7C3C)
+    |> set_color(color: #739648)
     |> branch(
       length: stem_leaves_and_blade_length,
       thickness: 0.5,
@@ -174,9 +127,9 @@ frame "Stem leaves and blades" green {
       taper: 0.7,
     )
     |> gravity(strength: 0.2, elasticity: 0.5)
-    |> set_color(color: #5C7C3A)
+    |> set_color(color: #739648)
     |> instance(
-      geometry: stem_leaves_and_blade_leaves,
+      geometry: stem_leaves_and_blade_to_geometrys,
       amount: 1,
       lowest_instance: 0,
       highest_instance: 0,
@@ -184,6 +137,81 @@ frame "Stem leaves and blades" green {
       scale: stem_leaves_and_blade_scale2,
       angle: 1.5708rad,
     )
+}
+
+frame "Open umbel" violet {
+  let open_umbel_leaves = shape([50,100, 12,42, 50,0]) |> leaf(size: 100cm)
+
+  let open_umbel_stems = stem(length: 2cm, thickness: 0.12cm, taper: 0)
+    |> rotate(axis: x, angle: 4.7124rad)
+    |> set_color(color: #70844A)
+
+  let open_umbel_leaves2 = shape([50,100, 50,10, 46,8, 44,5, 46,2, 50,0])
+    |> leaf(size: 100cm, y_curve: curve([0,0, 0.1,0, 0.2,1, 1,1], max: 1.96rad))
+    |> set_color(color: #4A163A)
+
+  let open_umbel_scale = curve([0,0, 0.38,0, 0.42,1, 1,1], random(0, 1, uniform, once), max: 1.72)
+  let open_umbel_age2 = 0.34 * curve([0,0, 0.55,0.1, 0.75,0.6, 0.92,1, 1,1], open_umbel_age)
+
+  let open_umbel_instances = open_umbel_stems
+    |> instance(
+      geometry: open_umbel_leaves2,
+      amount: 1,
+      lowest_instance: 1,
+      rotation: 0,
+      scale: open_umbel_scale2,
+      angle: 1.5708rad,
+    )
+    |> umbel(
+      amount: 30,
+      length: 4.7cm,
+      length_variation: 0.08,
+      opening: 85 * curve([0,0.25, 0.55,0.28, 0.75,0.65, 0.92,0.97, 1,1], time) * 1deg,
+      shape: 0.3,
+      thickness: 0.05cm,
+      depth: 2,
+      umbellet_scale: 0.19,
+    )
+    |> apply_force(
+      force: force(position: vec3(z: -10cm), radius: 100cm, falloff: 0),
+      strength: 0.8,
+      depth: 2,
+    )
+    |> set_color(color: mix_color(#8C9C68, #D4D8BE, factor: curve()), depth: 2)
+    |> instance(
+      geometry: open_umbel_leaves |> set_color(color: #F6F4EC),
+      amount: 4,
+      lowest_instance: 1,
+      rotation: 90deg,
+      scale: open_umbel_age3,
+      angle: 0.3rad,
+    )
+
+  let open_umbel_branches = open_umbel_stems
+    |> branch(length: 4cm, thickness: 0.5, lowest_branch: 0.9, angle: -0.1745rad, taper: 0.8)
+    |> branch(
+      length: 1.2cm,
+      thickness: 0.6,
+      lowest_branch: 0.25,
+      highest_branch: 0.85,
+      amount: 6,
+      rotation: 3.1416rad,
+      angle: 0.5236rad,
+      taper: 0.8,
+    )
+    |> apply_force(
+      force: force(position: vec3(z: 6cm), radius: 100cm, falloff: 0),
+      strength: 0.5,
+      depth: 2,
+    )
+    |> set_color(color: #688244, depth: 2)
+
+  let open_umbel = to_geometry(
+    join(open_umbel_instances, open_umbel_branches),
+    max_circle_segments: 3,
+    max_points: 4,
+    bake,
+  )
 }
 
 frame "Bird's nest" violet {
@@ -243,6 +271,39 @@ frame "Bird's nest" violet {
   )
 }
 
+frame "Rosette" green {
+  let rosette = spiral(vec3(y: 0.14cm), amount: random_int(9, 12), height: 1cm)
+    |> branch_from_points(
+      length: random(16cm, 26cm) * curve([0,0.07, 0.15,0.4, 0.35,0.85, 0.55,1, 1,1], rosette_age),
+      thickness: 0.00125,
+      angle: curve(min: 0.25rad) + random(-0.1rad, 0.1rad),
+    )
+    |> gravity(strength: stem_leaves_and_blade_strength, elasticity: 0.4)
+    |> noise(scale: 12, strength: 0.008)
+    |> set_color(color: #739648)
+    |> branch(
+      length: stem_leaves_and_blade_length,
+      thickness: 0.5,
+      offset_single: 0.85,
+      highest_branch: 0.97,
+      amount: stem_leaves_and_blade_amount,
+      rotation: 3.1416rad,
+      angle: stem_leaves_and_blade_angle2,
+      taper: 0.7,
+    )
+    |> gravity(strength: 0.2, elasticity: 0.5)
+    |> set_color(color: #739648)
+    |> instance(
+      geometry: stem_leaves_and_blade_to_geometrys,
+      amount: 1,
+      lowest_instance: 0,
+      highest_instance: 0,
+      rotation: 0,
+      scale: rosette_scale,
+      angle: 1.5708rad,
+    )
+}
+
 frame "Bud" violet {
   let bud_stems = stem(length: 2cm, thickness: 0.12cm, taper: 0)
     |> rotate(axis: x, angle: 4.7124rad)
@@ -288,40 +349,6 @@ frame "Bud" violet {
     max_points: 4,
     bake,
   )
-}
-
-frame "Rosette" green {
-  let rosette = spiral(vec3(y: 0.14cm), amount: random_int(9, 12), height: 1cm)
-    |> branch_from_points(
-      length: random(16cm, 26cm) * curve([0,0.07, 0.15,0.4, 0.35,0.85, 0.55,1, 1,1], rosette_age),
-      thickness: 0.00125,
-      angle: random(0.2618rad, 0.8727rad),
-    )
-    |> gravity(strength: stem_leaves_and_blade_strength, elasticity: 0.4)
-    |> noise(scale: 12, strength: 0.008)
-    |> set_color(color: #5E7C3C)
-    |> branch(
-      length: stem_leaves_and_blade_length,
-      thickness: 0.5,
-      offset_single: 1,
-      lowest_branch: 0.33,
-      highest_branch: 0.97,
-      amount: stem_leaves_and_blade_amount,
-      rotation: 3.1416rad,
-      angle: stem_leaves_and_blade_angle2,
-      taper: 0.7,
-    )
-    |> gravity(strength: 0.2, elasticity: 0.5)
-    |> set_color(color: #5C7C3A)
-    |> instance(
-      geometry: stem_leaves_and_blade_leaves,
-      amount: 1,
-      lowest_instance: 0,
-      highest_instance: 0,
-      rotation: 0,
-      scale: rosette_scale,
-      angle: 1.5708rad,
-    )
 }
 
 frame "Umbels on the tips" violet {

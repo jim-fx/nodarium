@@ -1,0 +1,40 @@
+{
+  "id": "max/plantarium/shade",
+  "meta": {
+    "description": "Lets leaves react to the shade of the plant itself: every instance darkens the space below it, and the instances of the instance node before this one turn toward the open sky around them or are dropped where it is too dark, which gives a bare inside and leaves that reach out at the rim. All instances of the plant cast shade, so put it after the last leaf node whose leaves should react. Paths, geometry and the instances of earlier nodes pass through."
+  },
+  "outputs": [
+    "path"
+  ],
+  "inputs": {
+    "plant": {
+      "type": "path",
+      "description": "A plant after an instance node.",
+      "external": true
+    },
+    "cell": {
+      "type": "float",
+      "min": 0,
+      "step": 0.005,
+      "value": 0,
+      "unit": "m",
+      "description": "How fine the light is measured. 0 takes the size of the leaves of the plant, which fits most plants. A shadow reaches 5 cells down and to each side, so larger cells let leaves react to more distant ones."
+    },
+    "turn": {
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "value": 0.6,
+      "description": "How far every instance turns its face toward where the light comes from at its place, as in face_light: up on top of the plant, outward at its sides. Read for every instance, a random per instance between 0.3 and 0.9 looks more grown than one value for all."
+    },
+    "drop": {
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "value": 0,
+      "description": "Instances that get less light than this are left out, and shrink on the way there, from 1 in the open toward 0 deep inside: a roof of leaves close above gives about 0.7, a few layers of them 0.3, a dense crown less than 0.1. Read for every instance, a random per instance frays the border."
+    }
+  }
+}

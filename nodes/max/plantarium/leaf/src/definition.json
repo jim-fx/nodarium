@@ -79,6 +79,11 @@
       "value": 0,
       "hidden": true,
       "unit": "rad"
+    },
+    "other_shape": {
+      "type": "shape",
+      "description": "The outline of the other half, drawn like shape, for a leaf with uneven halves: one side narrower, its base higher up (points on the midrib, x 50, at the start) or an ear on one side. shape is then the left half, seen on the face with the tip up, and this the right one. Unconnected both halves are shape.",
+      "external": true
     }
   }
 }

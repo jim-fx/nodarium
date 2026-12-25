@@ -1,8 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 test.use({ viewport: { width: 1600, height: 900 } });
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
+
+const defaultPlant: { nodes: { id: number; type: string; props?: Record<string, unknown> }[] } =
+  JSON.parse(
+    readFileSync(
+      new URL('../../packages/runtime/templates/default-plant.json', import.meta.url),
+      'utf8'
+    )
+  );
 
 test('/template changes a value and a material, and opens the changed template in the editor', async ({ page, context }) => {
   await page.goto(`${APP}template?template=default-plant`);
@@ -15,9 +24,12 @@ test('/template changes a value and a material, and opens the changed template i
   const nodes = page.getByRole('button', { name: 'Nodes', exact: true });
   await expect(nodes).toHaveAttribute('aria-pressed', 'false');
   await nodes.click();
-  // the leaves on the instance node: 8 to 14 in the template, 20 to 30 after
+  // the leaves of a twig: 8 to 14 in the template, 20 to 30 after
+  const { id } = defaultPlant.nodes.find((n) =>
+    n.type === 'max/core/random_int' && n.props?.min === 8 && n.props?.max === 14
+  )!;
   const leaves = (input: string) =>
-    page.locator(`[data-node-id="56"] [data-node-input="${input}"] input`);
+    page.locator(`[data-node-id="${id}"] [data-node-input="${input}"] input`);
   await expect(leaves('max')).toBeAttached();
   const before = await stats.textContent();
 
@@ -53,7 +65,7 @@ test('/template changes a value and a material, and opens the changed template i
     return window.nodarium!.graph.get();
   });
   expect(opened.meta?.title).toBe('Default Plant');
-  expect(opened.nodes.find((n) => n.id === 56)?.props).toEqual({ min: 20, max: 30 });
+  expect(opened.nodes.find((n) => n.id === id)?.props).toEqual({ min: 20, max: 30 });
 });
 
 test('/template lists the mushrooms on their own tab, scrubs the time and keeps the material', async ({ page }) => {

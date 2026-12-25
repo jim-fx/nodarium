@@ -128,6 +128,11 @@ pub fn has_geometry_colors(geometry: &[i32]) -> bool {
     geometry[6] & geometry_flags::COLORS != 0
 }
 
+/// Whether the two sides of an encoded geometry (brackets included) are measured on their own
+pub fn has_geometry_sides(geometry: &[i32]) -> bool {
+    geometry[6] & geometry_flags::SIDES != 0
+}
+
 /// The id of the path an encoded geometry was made from, brackets included.
 pub fn geometry_path_id(geometry: &[i32]) -> i32 {
     geometry[5]
@@ -216,8 +221,10 @@ pub fn with_geometry_colors(geometry: &[i32], colors: &[u32]) -> Vec<i32> {
 /// Where every vertex of a geometry sits: along from its base (the origin, where an instance
 /// places it) to the vertex farthest from it, and across from its middle (x = 0) to its edge at
 /// the same place along. A leaf grows along -z and its width lies along x, the distance along
-/// leaves x out, so it grows toward the tip however far the leaf curls up or down.
-pub fn vertex_places(positions: &[f32]) -> Vec<(f32, f32)> {
+/// leaves x out, so it grows toward the tip however far the leaf curls up or down. With `sides`
+/// the edge is the one on the vertex's own side of the middle.
+pub fn vertex_places(positions: &[f32], sides: bool) -> Vec<(f32, f32)> {
+    let side = |i: usize| usize::from(sides && positions[i * 3] > 0.0);
     let point = |i: usize| {
         let (x, y, z) = (positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
         (x.abs(), y.hypot(z))
@@ -231,15 +238,15 @@ pub fn vertex_places(positions: &[f32]) -> Vec<(f32, f32)> {
     // the width at a height is the widest vertex around it
     let bins = ((n as f32).sqrt().round() as usize).clamp(4, 64);
     let bin = |a: f32| ((a * bins as f32) as usize).min(bins - 1);
-    let mut width = vec![0.0f32; bins];
+    let mut width = vec![[0.0f32; 2]; bins];
     for i in 0..n {
-        let b = bin(along[i]);
-        width[b] = width[b].max(point(i).0);
+        let w = &mut width[bin(along[i])][side(i)];
+        *w = w.max(point(i).0);
     }
     (0..n)
         .map(|i| {
             let b = bin(along[i]);
-            let w = width[b];
+            let w = width[b][side(i)];
             let across = if w > 0.0 { (point(i).0 / w).min(1.0) } else { 0.0 };
             (along[i], across)
         })
@@ -298,7 +305,7 @@ mod tests {
                 [0.0, 1.0 - a.cos(), -a.sin()]
             })
             .collect();
-        let along: Vec<f32> = vertex_places(&positions).iter().map(|p| p.0).collect();
+        let along: Vec<f32> = vertex_places(&positions, false).iter().map(|p| p.0).collect();
         assert!(along.windows(2).all(|w| w[1] > w[0]), "{:?}", along);
         assert_eq!(along[4], 1.0);
     }

@@ -3,7 +3,7 @@ use nodarium_macros::{nodarium_definition_file, nodarium_execute};
 use nodarium_utils::{
     concat_arg_vecs,
     geometry::{
-        encode_instances, instanced_geometry, is_geometry, split_items, wrap_geometry_data, wrap_instance_data, InstanceHosts,
+        encode_instances, has_geometry_sides, instanced_geometry, is_geometry, split_items, wrap_geometry_data, wrap_instance_data, InstanceHosts,
     },
     int, Ctx,
 };
@@ -93,12 +93,27 @@ struct Width {
     bins: Vec<f32>,
 }
 
+/// The widths left and right of the middle, one and the same unless the geometry says its sides
+/// are measured on their own
+struct Widths([Width; 2]);
+
+impl Widths {
+    fn new(positions: &[f32], length: f32, sides: bool) -> Self {
+        let width = |sign: f32| Width::new(positions, length, |x| !sides || x * sign >= 0.0);
+        Widths([width(-1.0), width(1.0)])
+    }
+
+    fn at(&self, t: f32, x: f32) -> f32 {
+        self.0[usize::from(x > 0.0)].at(t)
+    }
+}
+
 impl Width {
-    fn new(positions: &[f32], length: f32) -> Self {
+    fn new(positions: &[f32], length: f32, keep: impl Fn(f32) -> bool) -> Self {
         let n = positions.len() / 3;
         let count = ((n as f32).sqrt().round() as usize).clamp(4, 64);
         let mut bins = vec![-1.0f32; count];
-        for p in positions.chunks_exact(3) {
+        for p in positions.chunks_exact(3).filter(|p| keep(p[0])) {
             let b = ((-p[2] / length).clamp(0.0, 1.0) * count as f32) as usize;
             let b = b.min(count - 1);
             bins[b] = bins[b].max(p[0].abs());
@@ -131,7 +146,7 @@ impl Width {
 
 /// Moves every vertex and returns the rotation of the surface there, which the old normal
 /// follows
-fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], mode: Mode, amount: &[i32], waves: &[i32]) -> Option<Vec<Rotation>> {
+fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], sides: bool, mode: Mode, amount: &[i32], waves: &[i32]) -> Option<Vec<Rotation>> {
     let length = positions.chunks_exact(3).map(|p| -p[2]).fold(0.0f32, f32::max);
     if length <= 0.0 {
         return None;
@@ -171,11 +186,11 @@ fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], mode: Mode, amount: &[i32
             });
             let rates = ctx.floats_at(amount, at);
             let rows: Vec<Line> = rates.chunks_exact(CURL_COLUMNS).map(Line::new).collect();
-            let width = Width::new(positions, length);
+            let width = Widths::new(positions, length, sides);
             let last = (CURL_ROWS - 1) as f32;
             for p in positions.chunks_exact_mut(3) {
                 let t = alpha(p[2]);
-                let w = width.at(t);
+                let w = width.at(t, p[0]);
                 if w <= 0.0 {
                     turns.push(Rotation::AroundZ(0.0));
                     continue;
@@ -215,7 +230,7 @@ fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], mode: Mode, amount: &[i32
                     phase[b] = phase[a] + 0.5 * (rates[a] + rates[b]) * step;
                 }
             }
-            let width = Width::new(positions, length);
+            let width = Widths::new(positions, length, sides);
             let grid = |values: &[f32], row: usize, f: f32, column: usize, g: f32| {
                 let at = |r: usize, c: usize| values[r * CURL_COLUMNS + c];
                 let (a, b) = (at(row, column) + (at(row, column + 1) - at(row, column)) * g, at(row + 1, column) + (at(row + 1, column + 1) - at(row + 1, column)) * g);
@@ -224,7 +239,7 @@ fn move_vertices(ctx: &mut Ctx, positions: &mut [f32], mode: Mode, amount: &[i32
             for p in positions.chunks_exact_mut(3) {
                 turns.push(Rotation::AroundZ(0.0));
                 let t = alpha(p[2]);
-                let w = width.at(t);
+                let w = width.at(t, p[0]);
                 if w <= 0.0 {
                     continue;
                 }
@@ -289,8 +304,9 @@ fn set_normals(positions: &[f32], normals: &mut [f32], faces: &[i32], turns: &[R
 
 fn deform(ctx: &mut Ctx, geometry: &[i32], mode: Mode, amount: &[i32], waves: &[i32]) -> Vec<i32> {
     let mut out = geometry.to_vec();
+    let sides = has_geometry_sides(geometry);
     let data = wrap_geometry_data(&mut out);
-    if let Some(turns) = move_vertices(ctx, data.positions, mode, amount, waves) {
+    if let Some(turns) = move_vertices(ctx, data.positions, sides, mode, amount, waves) {
         set_normals(data.positions, data.normals, data.faces, &turns);
     }
     out

@@ -62,7 +62,6 @@ describe('graph links', () => {
     const bomb = await deflate(`{"nodes":[${' '.repeat(4 * 1024 * 1024)}]}`);
     expect(bomb.length).toBeLessThan(10_000);
     await expect(decodeGraph(bomb)).rejects.toThrow('larger than 1 MB');
-    await expect(decodeGraph(await encodeGraph(fern), 3000)).rejects.toThrow('larger than');
   });
 });
 

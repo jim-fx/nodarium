@@ -1,48 +1,6 @@
 nodarium 20
 settings { time.t: 1, resolution.circle: 24, resolution.curve: 40 }
 
-frame "Fruit" violet {
-  let fruit_stems = stem(
-    amount: 5,
-    length: random(25cm, 32cm),
-    thickness: curve([0,0.15, 0.12,0.7, 0.35,0.98, 0.55,1, 0.8,0.8, 0.95,0.4, 1,0], max: 12cm)
-      * random(0.85, 1.1),
-    taper: 0,
-  )
-    |> rotate(axis: x, angle: 4.7124rad)
-    |> set_color(color: mix_color(#707C2A, #96702E, factor: random(0, 1, uniform, per_path)))
-
-  let fruit_scale = random(30, 42)
-
-  let fruit_instances = stem(amount: 4, length: random(75cm, 100cm), thickness: 3.5cm, taper: 0.6)
-    |> rotate(axis: x, angle: 4.7124rad)
-    |> set_color(color: #B09244)
-    |> instance(
-      geometry: to_geometry(fruit_stems, max_circle_segments: 8, max_points: 8, bake, variants),
-      amount: 11,
-      lowest_instance: 0.45,
-      rotation: 2.4rad,
-      scale: fruit_scale2,
-      angle: 0.3491rad,
-    )
-
-  let fruit_age = random(5, 7)
-    * curve(
-      [0,0, 0.6,0, 0.8,0.5, 0.95,1, 1,1],
-      time * 1.25 - random(0, 0.25, uniform, per_instance),
-    )
-
-  let fruit = trunk |> instance(
-    geometry: to_geometry(fruit_instances, max_circle_segments: 6, max_points: 8, bake, variants),
-    amount: random_int(2, 6),
-    lowest_instance: 0.9,
-    highest_instance: 0.93,
-    rotation: 2.4rad,
-    scale: fruit_age2,
-    angle: -0.9599rad,
-  )
-}
-
 frame "Trunk" brown {
   let trunk = stem(
     origin: vec3(15.5264cm, 6.5934cm, -4.2538cm),
@@ -77,12 +35,58 @@ frame "Trunk" brown {
     )
 }
 
+frame "Growth and time" blue {
+  let trunk_age = curve([0,0.08, 0.3,0.3, 0.7,0.8, 1,1], time)
+  let trunk_age2 = curve(time, min: 0.45)
+  let frond_age = time * random(1.25, 1.6, uniform) - frond_growth
+  let frond_age2 = path.age * 3 - random(0, 0.25, uniform, per_instance)
+}
+
+frame "Fruit" violet {
+  let fruit = trunk |> points_on_path(
+    amount: random_int(4, 7),
+    lowest_point: 0.9,
+    highest_point: 0.93,
+    rotation: 2.4rad,
+  )
+
+  let fruit_stems = stem(
+    amount: 5,
+    length: random(25cm, 32cm),
+    thickness: curve([0,0.15, 0.12,0.7, 0.35,0.98, 0.55,1, 0.8,0.8, 0.95,0.4, 1,0], max: 15cm)
+      * random(0.85, 1.1),
+    taper: 0,
+  )
+    |> rotate(axis: x, angle: 4.7124rad)
+    |> set_color(color: mix_color(#B87A1C, #D88E28, factor: random(0, 1, uniform, per_path)))
+
+  let fruit_scale = random(42, 56)
+
+  let fruit_instances = stem(amount: 4, length: random(75cm, 100cm), thickness: 3.5cm, taper: 0.6)
+    |> rotate(axis: x, angle: 4.7124rad)
+    |> set_color(color: #B88E34)
+    |> instance(
+      geometry: to_geometry(fruit_stems, max_circle_segments: 8, max_points: 8, bake, variants),
+      amount: 16,
+      lowest_instance: 0.45,
+      rotation: 2.4rad,
+      scale: fruit_scale2,
+      angle: 0.3491rad,
+    )
+
+  let frond_age5 = random(7, 9)
+    * curve(
+      [0,0, 0.6,0, 0.8,0.5, 0.95,1, 1,1],
+      time * 1.25 - random(0, 0.25, uniform, per_instance),
+    )
+}
+
 frame "Fronds" green {
   let frond_growth = curve([0,0, 0.93,0, 1,1], max: 0.25)
 
-  let frond_leaves = shape([50,100, 47.5,95, 38.2,84.6, 36.2,70.1, 38.5,55, 38.9,40.5, 40.7,25.1,
-                            43.8,12.1, 50,0])
-    |> leaf(size: 4500cm, y_curve: 1rad, x_curve: -0.5rad)
+  let frond_leaves = shape([50,100, 48.6,95, 46.2,84.6, 45.6,70.1, 45.8,55, 46.3,40.5, 47.2,25.1,
+                            48.5,12.1, 50,0])
+    |> leaf(size: 4900cm, y_curve: 1.25rad, y_twist: 0.25rad, x_curve: -0.6rad)
 
   let frond_age3 = curve(
     [0,0.28, 0.14,0.28, 0.3,0.52, 0.45,0.72, 0.6,0.85, 0.75,0.92, 0.9,0.855, 1,0.61],
@@ -91,7 +95,7 @@ frame "Fronds" green {
     * random(1.248145, 1.994739)
     * curve([0,0, 0.25,0.2, 0.6,0.75, 0.85,1, 1,1], frond_age2)
 
-  let fronds = fruit
+  let fronds = trunk
     |> branch(
       length: random(425.38cm, 1191.064cm) * curve([0,1, 0.95,1, 1,0.7]) * curve(time, min: 0.75),
       thickness: 0.4,
@@ -100,7 +104,10 @@ frame "Fronds" green {
       angle: curve([0,0, 0.93,0, 0.965,0.4, 1,1], min: -0.3491rad, max: 1.309rad),
       growth: curve([0,0.05, 0.225,0.175, 0.525,0.425, 0.75,0.5, 1,1], frond_age, max: 2),
     )
-    |> gravity(strength: random(0.5, 0.9), elasticity: 0.35)
+    |> gravity(
+      strength: random(0.7, 1.15)
+        * curve([0,1.1, 0.935,1.1, 0.955,0.7, 1,0.1], path.parent_position),
+    )
     |> set_color(color: mix_color(#A8A060, #7A923E, factor: curve([0,0, 0.2,1, 1,1])))
     |> instance(
       geometry: join(
@@ -108,24 +115,23 @@ frame "Fronds" green {
         frond_leaves |> set_color(color: mix_color(#466E28, #54782E, factor: curve())),
         frond_leaves |> set_color(color: mix_color(#5A7A3C, #6C8648, factor: curve())),
       ),
-      amount: 120,
+      amount: 170,
       lowest_instance: 0.14,
-      rotation: 3.14rad,
+      rotation: pi,
       scale: frond_age4,
-      angle: 0.5236rad,
+      angle: curve([0,0.35, 0.5,0.55, 1,1.1]) + random(-0.13rad, 0.13rad, per_instance),
       pick: index,
       index: curve([0,0, 0.93,0, 0.941,0.4, 0.98,0.6, 1,1], path.parent_position),
     )
+    |> instance_from_points(
+      points: fruit,
+      geometry: to_geometry(fruit_instances, max_circle_segments: 6, max_points: 8, bake, variants),
+      scale: frond_age6,
+      angle: -0.9599rad,
+    )
 }
 
-frame "Growth and time" blue {
-  let trunk_age = curve([0,0.08, 0.3,0.3, 0.7,0.8, 1,1], time)
-  let trunk_age2 = curve(time, min: 0.45)
-  let frond_age = time * random(1.25, 1.6, uniform) - frond_growth
-  let frond_age2 = path.age * 3 - random(0, 0.25, uniform, per_instance)
-}
-
-let fruit_scale2 = (path.thickness + 0.01) * fruit_scale
-let fruit_age2 = (path.thickness + 0.01) * fruit_age
 let frond_age4 = (path.thickness + 0.01) * frond_age3
+let fruit_scale2 = (path.thickness + 0.01) * fruit_scale
+let frond_age6 = (path.thickness + 0.01) * frond_age5
 output(to_geometry(fronds))

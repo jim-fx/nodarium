@@ -8,10 +8,11 @@
 //! 4. `mesh`: a constrained Delaunay triangulation of the outline with the veins as chains of
 //!    edges, refined until it is fine at the margin and coarse in the middle, flat in leaf space.
 //!    `polygon` helps it and `outline` find points in and near the outline.
-//! 5. `lift`: the heights of the veins bend the flat mesh, and it is placed like the leaf node.
+//! 5. `lift`: the heights of the veins bend the flat mesh, `bulge` raises it between them, and it is placed like the leaf node.
 //! 6. `colors`: a connected `color` is read at every vertex, with alpha vein and the path of the
 //!    vein it lies closest to.
 
+mod bulge;
 mod field;
 mod mesh;
 mod outline;
@@ -30,8 +31,9 @@ use nodarium_utils::{
     int, opaque, split_args, Ctx,
 };
 
+use bulge::Between;
 use field::{Cuts, Field};
-use polygon::buckets;
+use polygon::{buckets, Polygon};
 use mesh::{vein_mesh, Density, FlatMesh};
 use outline::{Margin, Outline};
 use veins::{groove, leaf_space, Segment, Vein};
@@ -127,7 +129,7 @@ impl<'a> Grooves<'a> {
 
 /// The flat mesh bent by the heights of the veins, the veins sunk by `relief`, in the frame of the
 /// leaf node: the base at the origin, along -z, facing +y.
-fn lift(mesh: &FlatMesh, veins: &[Vein], relief: f32, cell: f32, scale: f32) -> Vec<Vec3> {
+fn lift(mesh: &FlatMesh, veins: &[Vein], relief: f32, cell: f32, scale: f32, bulge: Option<(&Between, f32)>) -> Vec<Vec3> {
     // turned flat with rotate, veins keep heights of about a millionth of their length, from
     // rounding, which would cost a blend of every segment at every vertex for nothing
     let span = veins.iter().fold(0.0_f32, |m, v| m.max((v.max - v.min).max_element()));
@@ -146,7 +148,8 @@ fn lift(mesh: &FlatMesh, veins: &[Vein], relief: f32, cell: f32, scale: f32) -> 
             } else {
                 (0.0, 0.0)
             };
-            Vec3::new(p.x, h - relief * vein, -p.y) * scale
+            let h = h - relief * vein + bulge.map_or(0.0, |(between, amount)| between.height(p, amount));
+            Vec3::new(p.x, h, -p.y) * scale
         })
         .collect()
 }
@@ -180,7 +183,7 @@ fn nearest_veins(mesh: &FlatMesh, veins: &[Vein], cell: f32) -> Vec<(usize, f32)
 /// path of the nearest vein, so `path_info` tells the midrib from the side veins.
 fn colors(ctx: &mut Ctx, color: &[i32], paths: &[&[i32]], veins: &[Vein], nearest: &[(usize, f32)], positions: &[Vec3]) -> Vec<u32> {
     let flat: Vec<f32> = positions.iter().flat_map(|p| p.to_array()).collect();
-    let places = vertex_places(&flat);
+    let places = vertex_places(&flat, false);
     let mut colors = vec![0; positions.len()];
     for (k, vein) in veins.iter().enumerate() {
         let vertices: Vec<usize> = (0..positions.len()).filter(|&i| nearest[i].0 == k).collect();
@@ -274,8 +277,10 @@ fn leaf(ctx: &mut Ctx, args: &[&[i32]], paths: &[&[i32]], resolution: usize) -> 
 
     let density = Density::new(field.cell);
     let outline = Outline::of(&field, &veins, &cuts, &density);
-    let mesh = vein_mesh(&outline, &veins, &density);
-    let positions = lift(&mesh, &veins, relief, field.cell, scale);
+    let bulge = args.get(8).map_or(0.0, |b| ctx.float(b));
+    let between = (bulge != 0.0).then(|| Between::new(&veins, Polygon::new(&outline.points)));
+    let mesh = vein_mesh(&outline, &veins, &density, between.as_ref());
+    let positions = lift(&mesh, &veins, relief, field.cell, scale, between.as_ref().map(|b| (b, bulge)));
     let geometry = encode(&positions, &mesh.faces);
     // an unconnected color, the blade keeps the viewer's material
     Some(match args.get(6).filter(|c| **c != [0, 1, 1, 1]) {
