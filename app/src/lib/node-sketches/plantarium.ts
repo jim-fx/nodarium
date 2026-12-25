@@ -610,6 +610,36 @@ const deform: NodeSketch = {
   })
 };
 
+/** Leaves on a stem, seen from the side: `angle` from upright of the leaf at every height */
+const sideLeaves = (angle: (height: number) => number, tone: SketchTone, kept = 1) =>
+  [0.3, 0.52, 0.74].flatMap((height, i) =>
+    [-1, 1].slice(0, i === 0 ? 2 * kept : 2).map((side) => {
+      const rib = walk([0.5, height], 0.34, () => side * angle(height), 8);
+      return area(band(rib, (t) => 0.05 * Math.sin(Math.PI * t) + 0.005), tone);
+    })
+  );
+
+const faceLight: NodeSketch = {
+  input: 'path',
+  output: 'path',
+  draw: (p) => ({
+    input: [thick(upright()), ...sideLeaves(() => 2.3, 'base')],
+    output: [thick(upright()), ...sideLeaves(() => 2.3 - p * 0.73, 'accent')]
+  })
+};
+
+const shade: NodeSketch = {
+  input: 'path',
+  output: 'path',
+  draw: (p) => ({
+    input: [thick(upright()), ...sideLeaves(() => 1.6, 'base')],
+    output: [
+      thick(upright()),
+      ...sideLeaves((height) => 1.6 + (0.74 - height) * p, 'accent', p < 0.5 ? 1 : 0)
+    ]
+  })
+};
+
 export const PLANTARIUM_SKETCHES: Record<string, NodeSketch> = {
   'max/plantarium/branch': branch,
   'max/plantarium/gravity': gravity,
@@ -644,5 +674,7 @@ export const PLANTARIUM_SKETCHES: Record<string, NodeSketch> = {
   'max/plantarium/serrate': serrateSketch,
   'max/plantarium/shape_param': shapeParam,
   'max/plantarium/revolve': revolve,
-  'max/plantarium/deform': deform
+  'max/plantarium/deform': deform,
+  'max/plantarium/face_light': faceLight,
+  'max/plantarium/shade': shade
 };

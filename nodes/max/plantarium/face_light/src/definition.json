@@ -1,0 +1,29 @@
+{
+  "id": "max/plantarium/face_light",
+  "meta": {
+    "description": "Turns leaves toward the light: every instance of the instance node before it turns its face, the side a leaf catches the light with, toward a direction. It turns about the point it is attached at, so it stays on its path. Put it right after an instance or instance_from_points node. Paths, geometry and the instances of earlier nodes pass through."
+  },
+  "outputs": [
+    "path"
+  ],
+  "inputs": {
+    "plant": {
+      "type": "path",
+      "description": "A plant after an instance node, whose instances turn.",
+      "external": true
+    },
+    "light": {
+      "type": "vec3",
+      "value": [0.5, 1, 0.3],
+      "description": "Where the light comes from, a direction: its length does not count. Straight up is the sky, which lays leaves flat. Read for every instance, a random per instance inside it scatters them."
+    },
+    "amount": {
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "value": 0.5,
+      "description": "How far every instance turns: 0 leaves it as it was placed, 1 faces the light exactly. Read for every instance, a random per instance between 0.3 and 0.9 looks more grown than one value for all. path_info reads the path the instance sits on, alpha is where it sits on it."
+    }
+  }
+}

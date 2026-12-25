@@ -462,6 +462,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "plantarium_face_light"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "nodarium_macros",
+ "nodarium_utils",
+]
+
+[[package]]
 name = "plantarium_fill_gaps"
 version = "0.1.0"
 dependencies = [
@@ -651,6 +660,15 @@ dependencies = [
 name = "plantarium_set_color"
 version = "0.1.0"
 dependencies = [
+ "nodarium_macros",
+ "nodarium_utils",
+]
+
+[[package]]
+name = "plantarium_shade"
+version = "0.1.0"
+dependencies = [
+ "glam",
  "nodarium_macros",
  "nodarium_utils",
 ]
