@@ -2,66 +2,77 @@ nodarium 20
 meta { unit: cm }
 settings { time.t: 1, resolution.circle: 10, resolution.curve: 40 }
 
-frame "Fronds" brown {
-  let fronds = spiral(origin: vec3(0, 0.29cm, 0), amount: random_int(17, 27), height: 5.44cm)
-    |> branch_from_points(
-      length: random(76.4cm, 105.05cm)
-        * curve([0,1, 0.5,0.8, 1,0.5], min: 0.5, max: 1.2)
-        * random(0.8, 1.2, uniform, once)
-        * curve(time, min: 0.75),
-      thickness: 0.006876,
-      angle: (curve([0,0, 0.2,0.15, 0.8,0.85, 1,1], min: 40, max: 80) + random(-8, 8)) * 1deg,
-      taper: 0.6,
-      growth: curve([0,0.015, 0.225,0.125, 0.525,0.425, 0.75,0.5, 1,1], frond_age, max: 2),
+group Fronds(
+  // How long the fronds are
+  size: float = 1 in 0.5..1.5,
+  // How far the fronds arch down
+  arch: float = 1.1 in 0..2,
+  age: float = 1 in 0..1,
+) -> (fronds: path) {
+  frame "Fronds" brown {
+    let fronds = spiral(origin: vec3(0, 0.29cm, 0), amount: random_int(17, 27), height: 5.44cm)
+      |> branch_from_points(
+        length: random(76.4cm, 105.05cm)
+          * curve([0,1, 0.5,0.8, 1,0.5], min: 0.5, max: 1.2)
+          * size
+          * curve(age, min: 0.75),
+        thickness: 0.006876,
+        angle: curve([0,0, 0.2,0.15, 0.8,0.85, 1,1], min: 40deg, max: 80deg) + random(-8deg, 8deg),
+        taper: 0.6,
+        growth: curve([0,0.015, 0.225,0.125, 0.525,0.425, 0.75,0.5, 1,1], frond_growth, max: 2),
+      )
+      |> noise(scale: 10.47, strength: 0.012)
+      |> gravity(strength: curve([0,1, 0.45,0.74, 1,0.34], path.position, max: arch))
+      |> roll(roll: curve([0,1, 0.3,0.85, 0.7,0.35, 1,0], path.grown))
+      |> set_color(color: mix_color(#76623A, #728E34, factor: curve([0,0, 0.12,0.85, 1,1])))
+  }
+
+  frame "Growth and time" blue {
+    let frond_growth = age * random(1.4, 1.75, uniform) - curve(max: 0.6)
+  }
+
+  return fronds
+}
+
+group Leaflets(fronds: path) -> (leaflets: path) {
+  frame "Leaflets" green {
+    let leaflet_leaves = shape_param(aspect: 3.9, widest: 0.27, base: 0.85, apex: 0.5, points: 10)
+      |> serrate(teeth: 5, depth: curve([0,0, 0.1,1, 0.85,1, 1,0]))
+      |> leaf(y_curve: 0.95rad, y_twist: 0.45rad, x_curve: 0.3rad)
+
+    let leaflet_color = mix_color(#568628, #6E9430, factor: random(0, 1, uniform, once))
+
+    let leaflets = fronds |> instance(
+      geometry: join(
+        leaflet_leaves |> set_color(
+          color: mix_color(#487222, leaflet_color, factor: curve([0,0.3, 1,0.8])),
+        ),
+        leaflet_leaves |> set_color(
+          color: mix_color(leaflet_color, #94B444, factor: curve([0,0.2, 1,0.8])),
+        ),
+      ),
+      amount: 92,
+      lowest_instance: 0.1,
+      highest_instance: 0.99,
+      rotation: pi,
+      scale: curve([0,0.62, 0.08,0.96, 0.5,0.9, 0.85,0.75, 0.95,0.47, 1,0.16])
+        * random(0.89, 1.11, per_instance)
+        * curve(
+          [0,0, 0.25,0.1, 0.6,0.7, 0.85,1, 1,1],
+          path.age * 3 - random(0, 0.25, uniform, per_instance),
+        ),
+      angle: curve([0,0.1, 0.5,0.4, 1,0.9], min: 0.1rad, max: 0.55rad)
+        + random(-0.07rad, 0.07rad, per_instance),
+      pick: index,
+      index: path.position,
     )
-    |> noise(scale: 10.471204, strength: 0.012)
-    |> gravity(
-      strength: curve(
-        [0,1, 0.45,0.74, 1,0.34],
-        path.position,
-        max: random(0.9, 1.25, uniform, once),
-      ),
-    )
-    |> roll(roll: curve([0,1, 0.3,0.85, 0.7,0.35, 1,0], path.grown))
-    |> set_color(color: mix_color(#76623A, #728E34, factor: curve([0,0, 0.12,0.85, 1,1])))
+  }
+
+  return leaflets
 }
 
-frame "Growth and time" blue {
-  let frond_age = time * random(1.4, 1.75, uniform) - curve(max: 0.6)
-  let leaflet_age = path.age * 3 - random(0, 0.25, uniform, per_instance)
-}
+let leaflets = Leaflets(
+  Fronds(random(0.8, 1.2, uniform, once), arch: random(0.9, 1.25, uniform, once), age: time),
+)
 
-frame "Leaflets" green {
-  let leaflet_leaves = shape_param(aspect: 3.9, widest: 0.27, base: 0.85, apex: 0.5, points: 10)
-    |> serrate(teeth: 5, depth: curve([0,0, 0.1,1, 0.85,1, 1,0]))
-    |> leaf(size: 900cm, y_curve: 0.95rad, y_twist: 0.45rad, x_curve: 0.3rad)
-
-  let leaflet_color = mix_color(#568628, #6E9430, factor: random(0, 1, uniform, once))
-
-  let leaflet_age2 = curve([0,0.6, 0.08,0.95, 0.5,1, 0.85,0.92, 0.95,0.6, 1,0.2], max: 1.5)
-    * random(0.4, 0.5, per_instance)
-    * curve([0,0, 0.25,0.1, 0.6,0.7, 0.85,1, 1,1], leaflet_age)
-
-  let leaflets = fronds |> instance(
-    geometry: join(
-      leaflet_leaves |> set_color(
-        color: mix_color(#487222, leaflet_color, factor: curve([0,0.3, 1,0.8])),
-      ),
-      leaflet_leaves |> set_color(
-        color: mix_color(leaflet_color, #94B444, factor: curve([0,0.2, 1,0.8])),
-      ),
-    ),
-    amount: 92,
-    lowest_instance: 0.1,
-    highest_instance: 0.99,
-    rotation: pi,
-    scale: leaflet_age3,
-    angle: curve([0,0.1, 0.5,0.4, 1,0.9], min: 0.1rad, max: 0.55rad)
-      + random(-0.07rad, 0.07rad, per_instance),
-    pick: index,
-    index: path.position,
-  )
-}
-
-let leaflet_age3 = (path.thickness + 0.01) * leaflet_age2
 output(to_geometry(leaflets))

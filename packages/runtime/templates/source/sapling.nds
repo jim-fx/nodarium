@@ -2,7 +2,8 @@ nodarium 20
 settings { time.t: 1, resolution.circle: 24, resolution.curve: 56, resolution.leaf: 40 }
 
 group BirchLeaf(
-  size: float = 0.17 in 0..4,
+  // How long the veins of the leaf are
+  size: float = 17cm in 0..400cm,
   // How many different leaves the veins make
   variants: integer = 4 in 1..16,
   color: color = #547432,
@@ -15,19 +16,19 @@ group BirchLeaf(
         thickness: curve([0,0.4, 0.25,0.4, 0.3,1, 0.55,0.75, 1,0.08], max: 4cm),
         taper: 0,
       )
-      |> rotate(axis: x, angle: 1.5708rad)
+      |> rotate(axis: x, angle: 90deg)
 
     let veins2 = vein_stems |> branch_from_points(
       points: vein_stems |> points_on_path(
         amount: random_int(12, 18),
         lowest_point: 0.28,
         highest_point: 0.86,
-        rotation: 3.1416rad,
+        rotation: pi,
         offset_single: 0.3,
       ),
       length: curve([0,1, 0.2,0.95, 0.6,0.45, 1,0.05], max: 36cm) * random(0.75, 1.2, per_path),
       thickness: curve([0,1, 0.7,0.85, 1,0.3], max: 2.4),
-      angle: random(0.4886922rad, 0.7679449rad, per_path),
+      angle: random(28deg, 44deg, per_path),
       taper: 0,
     )
   }
@@ -49,35 +50,36 @@ group BirchLeaf(
   frame "Blade" green {
     let blade = veins2
       |> leaf_surface(
-        scale: blade_scale,
+        scale: size,
         margin: blade_margin,
         relief: 0.006,
         color: blade_color,
         variants: variants,
       )
-      |> deform(mode: curl, amount: 0.1571rad)
-      |> deform(amount: -0.3142rad)
+      |> deform(mode: curl, amount: 9deg)
+      |> deform(amount: -18deg)
   }
 
-  let blade_scale = size * 100
   return blade
 }
 
-frame "Growth and time" blue {
-  let trunk_length = random(0, 1, uniform, once)
-  let branche_age = curve([0,0, 0.5,1, 1,1], path.age, min: 0.8)
-  let leaf_age = path.age * 3 - random(0, 0.3, uniform, per_instance)
-}
+group Trunk(
+  // 0 = a narrow tree with steep branches, 1 = a broad, weeping one
+  habit: float = 0.5 in 0..1,
+  age: float = 1 in 0..1,
+) -> (trunk: path) {
+  frame "Trunk" brown {
+    let trunk = stem(
+      length: curve(habit, min: 200cm, max: 290cm) * curve(age, min: 0.75),
+      thickness: 2.4cm * curve(age, min: 0.25),
+      taper: 0.92,
+      growth: curve([0,0.04, 0.225,0.15, 0.525,0.4, 0.75,0.5, 1,1], age, max: 2),
+    )
+      |> noise(scale: 5.754, strength: 0.0313, octaves: 2)
+  }
 
-frame "Trunk" brown {
-  let trunk = stem(
-    length: curve(trunk_length, min: 200cm, max: 290cm) * curve(time, min: 0.75),
-    thickness: 2.4cm * curve(time, min: 0.25),
-    taper: 0.92,
-    growth: curve([0,0.04, 0.225,0.15, 0.525,0.4, 0.75,0.5, 1,1], time, max: 2),
-  )
-    |> noise(scale: 5.75374, strength: 0.031284, octaves: 2)
-    |> set_color(
+  frame "Birch bark" red {
+    let birch_bark = trunk |> set_color(
       color: mix_color(
         #48403A,
         mix_color(
@@ -89,88 +91,128 @@ frame "Trunk" brown {
         factor: curve([0,0, 0.08,0.4, 0.16,1, 1,1]),
       ),
     )
+  }
+
+  return birch_bark
 }
 
-frame "Branches" brown {
-  let branche_length = curve(trunk_length, min: 0.5, max: 0.95)
+group Branches(trunk: path, habit: float = 0.5 in 0..1) -> (twigs: path) {
+  frame "Branches" brown {
+    let branche_length = curve(habit, min: 0.5, max: 0.95)
 
-  let branches = trunk
-    |> branch(
-      length: random(branche_length * 80cm, branche_length)
-        * curve([0,0.8, 0.2,0.9, 0.4,1, 0.75,0.62, 1,0.25])
-        * branche_age,
-      thickness: 0.5,
-      lowest_branch: 0.3,
-      highest_branch: 0.97,
-      amount: random_int(11, 19),
-      angle: (curve([0,0, 0.25,0, 1,1], min: 38, max: 62)
-        + (random(-6, 6) + curve(trunk_length, min: 8, max: -14)))
-        * 1deg,
-      growth: curve([0,0, 0.7,0.5, 1,1], path.age * random(1.4, 1.8, uniform), max: 2.5),
+    let branches = trunk
+      |> branch(
+        length: random(branche_length * 80cm, branche_length)
+          * curve([0,0.8, 0.2,0.9, 0.4,1, 0.75,0.62, 1,0.25])
+          * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
+        thickness: 0.5,
+        lowest_branch: 0.3,
+        highest_branch: 0.97,
+        amount: random_int(11, 19),
+        angle: curve([0,0, 0.25,0, 1,1], min: 38deg, max: 62deg)
+          + random(-6deg, 6deg)
+          + curve(habit, min: 8deg, max: -14deg),
+        growth: curve([0,0, 0.7,0.5, 1,1], path.age * random(1.4, 1.8, uniform), max: 2.5),
+      )
+      |> gravity(strength: curve(habit, min: 0.25, max: 0.75), elasticity: 0.65)
+      |> noise(scale: 11.51, strength: 0.0521)
+      |> set_color(color: mix_color(#C4BEB2, #7C543E, factor: curve([0,0, 0.35,0.8, 1,1])))
+  }
+
+  frame "Hanging twigs" brown {
+    let hanging_twigs = branches
+      |> branch(
+        length: random(55cm, 85cm)
+          * curve([0,0.35, 0.35,0.8, 0.7,1, 1,0.75])
+          * curve([0,1, 0.3,1, 0.8,0.55, 1,0.4], path.parent_position)
+          * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8)
+          * curve(habit, min: 0.5),
+        thickness: 0.22,
+        lowest_branch: 0.25,
+        highest_branch: 0.97,
+        amount: round(
+          random(9, 16)
+            * (curve([0,1, 0.45,1, 1,0.3], path.parent_position) * curve(habit, min: 0.65)),
+        ),
+        angle: 0.55rad,
+        growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
+      )
+      |> gravity(
+        strength: curve([0,0.3, 0.3,0.6, 0.7,0.95, 1,1], path.length * 2.5, max: 1.25)
+          * curve([0,1, 0.35,1, 0.6,0.583, 0.8,0.4375, 1,0.35], max: 2.857),
+        elasticity: 0.125,
+      )
+      |> noise(scale: 18, strength: 0.035)
+      |> set_color(color: #684232)
+  }
+
+  return hanging_twigs
+}
+
+group Leaves(twigs: path) -> (leaves: path) {
+  frame "Leaf colour" red {
+    let birch_leaf_color = mix_color(#5E8A32, #749A34, factor: random(0, 1, uniform, once))
+
+    let birch_leaf_color2 = mix_color(
+      mix_color(#4E7E28, birch_leaf_color, factor: curve()),
+      mix_color(birch_leaf_color, #8CB048, factor: curve()),
+      factor: curve([0,0, 0.45,0, 0.55,1, 1,1], path.position),
     )
-    |> gravity(strength: curve(trunk_length, min: 0.25, max: 0.75), elasticity: 0.65)
-    |> noise(scale: 11.50748, strength: 0.05214)
-    |> set_color(color: mix_color(#C4BEB2, #7C543E, factor: curve([0,0, 0.35,0.8, 1,1])))
-    |> branch(
-      length: random(55cm, 85cm)
-        * curve([0,0.35, 0.35,0.8, 0.7,1, 1,0.75])
-        * curve([0,1, 0.3,1, 0.8,0.55, 1,0.4], path.parent_position)
-        * branche_age
-        * curve(trunk_length, min: 0.5),
-      thickness: 0.22,
-      lowest_branch: 0.25,
-      highest_branch: 0.97,
-      amount: round(
-        random(9, 16)
-          * (curve([0,1, 0.45,1, 1,0.3], path.parent_position) * curve(trunk_length, min: 0.65)),
-      ),
-      angle: 0.55rad,
-      growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
+  }
+
+  frame "Leaf unfolding" blue {
+    let birch_leaf_age = path.age * 3 - random(0, 0.3, uniform, per_instance)
+  }
+
+  frame "Birch leaves" green {
+    let birch_leaves = twigs |> instance(
+      geometry: BirchLeaf(size: 5cm, color: birch_leaf_color2),
+      amount: random_int(16, 24),
+      lowest_instance: 0.06,
+      rotation: 2.4rad,
+      scale: curve([0,0, 0.15,0, 0.4,0.35, 0.75,0.9, 1,1], birch_leaf_age)
+        * random(0.7, 1.15, per_instance),
+      angle: random(0.3rad, 1.1rad, per_instance),
     )
-    |> gravity(
-      strength: curve([0,0.3, 0.3,0.6, 0.7,0.95, 1,1], path.length * 2.5, max: 1.25)
-        * curve([0,1, 0.35,1, 0.6,0.583, 0.8,0.4375, 1,0.35], max: 2.857),
-      elasticity: 0.125,
+  }
+
+  return birch_leaves
+}
+
+group BarkMarks(plant: path, trunk: path) -> (plant: path) {
+  frame "One mark" brown {
+    let one_mark_leaves = shape([50,100, 0,99, 50,0])
+      |> leaf(size: 100cm)
+      |> set_color(color: #2E2826)
+
+    let one_mark_instances = stem(length: 100cm, thickness: 0.1cm)
+      |> rotate(axis: x, angle: 270deg)
+      |> instance(
+        geometry: one_mark_leaves,
+        amount: 2,
+        lowest_instance: 1,
+        rotation: pi,
+        face: path,
+      )
+
+    let one_mark = to_geometry(one_mark_instances, max_circle_segments: 3, max_points: 2, bake)
+  }
+
+  frame "Marks around the trunk" brown {
+    let marks_around_the_trunk = plant |> instance_from_points(
+      points: trunk |> points_on_path(amount: 24, lowest_point: 0.04, highest_point: 0.55),
+      geometry: one_mark,
+      scale: path.thickness * random(1.01, 1.06, uniform, per_instance),
     )
-    |> noise(scale: 18, strength: 0.035)
-    |> set_color(color: #684232)
+  }
+
+  return marks_around_the_trunk
 }
 
-frame "Leaves" green {
-  let leaf_color = mix_color(#5E8A32, #749A34, factor: random(0, 1, uniform, once))
-  let leaf_age2 = 0.288347 * curve([0,0, 0.15,0, 0.4,0.35, 0.75,0.9, 1,1], leaf_age)
-
-  let leaves = branches |> instance(
-    geometry: BirchLeaf(
-      color: mix_color(
-        mix_color(#4E7E28, leaf_color, factor: curve()),
-        mix_color(leaf_color, #8CB048, factor: curve()),
-        factor: curve([0,0, 0.45,0, 0.55,1, 1,1], path.position),
-      ),
-    ),
-    amount: random_int(16, 24),
-    lowest_instance: 0.06,
-    rotation: 2.4rad,
-    scale: leaf_age3 * random(0.7, 1.15, per_instance),
-    angle: random(0.3rad, 1.1rad, per_instance),
-  )
+frame "Sapling habit" gray {
+  let habit = random(0, 1, uniform, once)
 }
 
-frame "Bark marks" brown {
-  let bark_mark_leaves = shape([50,100, 0,99, 50,0])
-    |> leaf(size: 100cm)
-    |> set_color(color: #2E2826)
-
-  let bark_mark_instances = stem(length: 100cm, thickness: 0.1cm)
-    |> rotate(axis: x, angle: 270deg)
-    |> instance(geometry: bark_mark_leaves, amount: 2, lowest_instance: 1, rotation: pi, face: path)
-
-  let bark_marks = leaves |> instance_from_points(
-    points: trunk |> points_on_path(amount: 24, lowest_point: 0.04, highest_point: 0.55),
-    geometry: to_geometry(bark_mark_instances, max_circle_segments: 3, max_points: 2, bake),
-    scale: path.thickness * random(1.01, 1.06, uniform, per_instance),
-  )
-}
-
-let leaf_age3 = (path.thickness + 0.01) * leaf_age2
-output(to_geometry(bark_marks))
+let trunk = Trunk(habit, age: time)
+let leaves = trunk |> Branches(habit: habit) |> Leaves()
+output(to_geometry(BarkMarks(leaves, trunk: trunk)))

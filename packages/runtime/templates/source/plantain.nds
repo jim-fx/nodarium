@@ -2,176 +2,220 @@ nodarium 20
 meta { title: "Ribwort Plantain", unit: cm }
 settings { resolution.curve: 16, resolution.circle: 8, time.t: 1 }
 
-frame "Growth and time" blue {
-  let rosette_amount = random(0, 1, uniform, once)
-  let scape_age = time * 1.6 - random(0, 0.45, per_path)
-  let scape_age2 = curve([0,0.25, 0.7,0.3, 0.9,1, 1,1], scape_age)
-}
-
-frame "Scapes" brown {
-  let scapes = stem(
-    amount: round(curve([0,1, 1,0], rosette_amount, min: 4, max: 14)),
-    length: curve([0,1, 1,0], rosette_amount, min: 14cm, max: 34cm) * random(0.75, 1.2, per_path),
-    thickness: 0.16cm,
-    taper: 0.3,
-    growth: curve([0,0, 0.42,0, 0.7,1, 1,1], scape_age),
-  )
-    |> rotate(axis: x, angle: random(0.08rad, 0.6rad, uniform, per_path))
-    |> rotate(axis: y, angle: 6.28rad, spread)
-    |> tropism(strength: random(0.6, 1, per_path), settle: 0.35)
-    |> noise(scale: 9, strength: 0.0035)
-    |> set_color(
-      color: mix_color(
-        #85984E,
-        #80624E,
-        factor: curve([0,1, 0.3,0.25, 0.6,0]) * random(0, 0.7, per_path),
+group Rosette(
+  // 0 = many leaves and many short scapes, 1 = few of both, the scapes long
+  habit: float = 0.5 in 0..1,
+  age: float = 1 in 0..1,
+) -> (rosette: path) {
+  frame "Veins and midrib" red {
+    let four_leaf_shape_color = mix_color(
+      #6C944E,
+      #44672F,
+      factor: curve(
+        [0,1, 0.12,0, 0.22,0, 0.333,1, 0.45,0, 0.55,0, 0.667,1, 0.78,0, 1,0],
+        alpha.across,
       ),
     )
-    |> branch(
-      length: curve([0,1, 1,0], rosette_amount, min: 2.2cm, max: 4.4cm) * scape_age2,
+  }
+
+  frame "Four leaf shapes" green {
+    let four_leaf_shapes = shape([50,0, 49.15,4, 47.45,12, 45.33,25, 44.05,40, 44.48,55, 45.75,70,
+                                  47.45,85, 48.3,95, 48.64,100])
+      |> leaf(size: 17.7cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
+      |> set_color(color: four_leaf_shape_color)
+
+    let four_leaf_shape_leaves = shape([50,0, 49.32,4, 47.96,12, 46.26,25, 45.24,40, 45.58,55,
+                                        46.6,70, 47.96,85, 48.64,95, 48.91,100])
+      |> leaf(size: 17.7cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
+      |> set_color(color: four_leaf_shape_color)
+
+    let four_leaf_shape_leaves2 = shape([50,0, 49.02,5, 47.07,15, 45.11,30, 43.16,50, 43.64,65,
+                                         45.11,78, 46.87,88, 48.05,96, 48.44,100])
+      |> leaf(size: 17.7cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
+      |> set_color(color: four_leaf_shape_color)
+
+    let four_leaf_shape_leaves3 = shape([50,0, 49.23,5, 47.7,15, 46.17,30, 44.65,50, 45.03,65,
+                                         46.17,78, 47.55,88, 48.47,96, 48.78,100])
+      |> leaf(size: 17.7cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
+      |> set_color(color: four_leaf_shape_color)
+  }
+
+  frame "Curl, twist and arch" green {
+    let curl_twist_and_arch = join(
+      four_leaf_shapes,
+      four_leaf_shape_leaves,
+      four_leaf_shape_leaves2,
+      four_leaf_shape_leaves3,
+    )
+      |> deform(mode: curl, amount: 20deg)
+      |> deform(mode: twist, amount: random(-2rad, 2rad, per_path))
+      |> deform(
+        mode: ripple,
+        amount: curve([0,0, 0.3,0, 1,1], alpha.across) * curve([0,0, 0.3,1, 0.8,1, 1,0]) * 0.25rad,
+        waves: random(1.4, 2.4, uniform, per_path),
+      )
+      |> deform(amount: curve([0,0.1, 0.5,0.6, 1,1]) * random(-2rad, -0.8rad, per_path))
+  }
+
+  frame "Unfolding" blue {
+    let spiral_rosette_scale = curve([0,0.55, 0.6,0.9495, 1,0.825])
+      * random(0.85, 1.15, per_instance)
+      * curve(
+        [0,0, 0.3,0.25, 1,1],
+        age * 2.1 - (curve([0,0.35, 1,0], max: 0.6) + random(0, 0.35, per_instance)),
+      )
+  }
+
+  frame "Spiral rosette" green {
+    let spiral_rosette = spiral(
+      amount: round(curve([0,1, 1,0], habit, min: 9, max: 24)),
+      height: 0.4cm,
+      rotation: 2.4rad,
+    )
+      |> instance_from_points(
+        geometry: curl_twist_and_arch,
+        scale: spiral_rosette_scale,
+        angle: curve(min: 0.35rad, max: 1.25rad) + random(-0.25rad, 0.25rad, per_instance),
+      )
+  }
+
+  return spiral_rosette
+}
+
+group Scapes(habit: float = 0.5 in 0..1, age: float = 1 in 0..1) -> (scapes: path) {
+  frame "Scape age" blue {
+    let leafless_scape_growth = age * 1.6 - random(0, 0.45, per_path)
+    let spike_stalk_length = curve([0,0.25, 0.7,0.3, 0.9,1, 1,1], leafless_scape_growth)
+  }
+
+  frame "Leafless scapes" brown {
+    let leafless_scapes = stem(
+      amount: round(curve([0,1, 1,0], habit, min: 4, max: 14)),
+      length: curve([0,1, 1,0], habit, min: 14cm, max: 34cm) * random(0.75, 1.2, per_path),
+      thickness: 0.16cm,
+      taper: 0.3,
+      growth: curve([0,0, 0.42,0, 0.7,1, 1,1], leafless_scape_growth),
+    )
+      |> rotate(axis: x, angle: random(0.08rad, 0.6rad, uniform, per_path))
+      |> rotate(axis: y, angle: tau, spread)
+      |> tropism(strength: random(0.6, 1, per_path), settle: 0.35)
+      |> noise(scale: 9, strength: 0.0035)
+      |> set_color(
+        color: mix_color(
+          #85984E,
+          #80624E,
+          factor: curve([0,1, 0.3,0.25, 0.6,0]) * random(0, 0.7, per_path),
+        ),
+      )
+  }
+
+  frame "Spike stalk" brown {
+    let spike_stalk = leafless_scapes |> branch(
+      length: curve([0,1, 1,0], habit, min: 2.2cm, max: 4.4cm) * spike_stalk_length,
       thickness: 0.9,
       lowest_branch: 1,
       amount: 1,
       angle: 1.35rad,
       taper: 0.5,
     )
+  }
+
+  return spike_stalk
 }
 
-frame "Flower spikes" violet {
-  let flower_spike_shapes = shape([50,100, 34,85, 24,55, 28,28, 45,6, 50,0])
+group FlowerSpikes(scapes: path, age: float = 1 in 0..1) -> (spikes: path) {
+  frame "Flowering wave" blue {
+    let dense_spike_scale = age * 1.6 - random(0, 0.45, per_path)
 
-  let flower_spike_leaves = flower_spike_shapes
-    |> leaf(size: 110cm, x_resolution: 5, y_curve: 0.25rad, x_curve: 0.3rad)
-    |> set_color(color: #8C9450)
+    let dense_spike_index = (1.7 - alpha * 2.6)
+      * curve([0,0, 0.72,0, 0.86,0.45, 1,1], dense_spike_scale)
+  }
 
-  let flower_spike_leaves2 = flower_spike_shapes
-    |> leaf(size: 110cm, x_resolution: 5, y_curve: 0.25rad, x_curve: 0.45rad)
-    |> set_color(color: #7A6A42)
+  frame "Sepals" violet {
+    let sepal_shapes = shape([50,100, 34,85, 24,55, 28,28, 45,6, 50,0])
 
-  let flower_spike_age = random(0.85, 1.15, per_instance)
-    * curve([0,0.75, 0.15,0.95, 0.4,0.8, 0.65,0.55, 0.85,0.3, 1,0.04])
-    * scape_age2
+    let sepals = sepal_shapes
+      |> leaf(size: 1.19cm, x_resolution: 5, y_curve: 0.25rad, x_curve: 0.3rad)
+      |> set_color(color: #8C9450)
 
-  let flower_spike_age3 = (1.7 - alpha * 2.6) * curve([0,0, 0.72,0, 0.86,0.45, 1,1], scape_age)
+    let sepal_leaves = sepal_shapes
+      |> leaf(size: 1.19cm, x_resolution: 5, y_curve: 0.25rad, x_curve: 0.45rad)
+      |> set_color(color: #7A6A42)
 
-  let flower_spike_bodies = shape([50,100, 22,80, 18,40, 32,10, 50,0])
-    |> revolve(size: 32cm)
-    |> set_color(color: #F6F4E8)
+    let dense_spike_scale2 = random(0.85, 1.15, per_instance)
+      * curve([0,0.75, 0.15,0.95, 0.4,0.8, 0.65,0.55, 0.85,0.3, 1,0.04])
+      * curve([0,0.25, 0.7,0.3, 0.9,1, 1,1], dense_spike_scale)
+  }
 
-  let flower_spike_scale = path.length * 80
+  frame "Dense spike" violet {
+    let dense_spike = scapes
+      |> instance(
+        geometry: join(sepals, sepal_leaves),
+        amount: 90,
+        lowest_instance: 0,
+        rotation: 2.4rad,
+        scale: dense_spike_scale2,
+        angle: 1.2rad,
+        pick: index,
+        index: dense_spike_index + random(-0.12, 0.12, per_path),
+        face: path,
+      )
+      |> branch(
+        length: curve([0,0, 0.12,0, 0.3,1, 1,0.9])
+          * curve([0,0, 0.22,0, 0.38,1, 0.68,1, 0.86,0, 1,0], dense_spike_index)
+          * random(0.5, 1.1, per_instance)
+          * 1.3cm,
+        thickness: 0.25,
+        lowest_branch: 0.05,
+        amount: 110,
+        rotation: 2.4rad,
+        angle: random(-0.2rad, 0.5rad, per_instance),
+        taper: 0,
+      )
+      |> gravity(strength: 0.5, elasticity: 0.4)
+      |> instance(
+        geometry: anthers,
+        amount: 1,
+        lowest_instance: 1,
+        rotation: 0.5rad,
+        scale: path.length * 100,
+        angle: 90deg,
+        face: path,
+      )
+      |> set_color(color: #EFEBD6)
+  }
 
-  let flower_spikes = scapes
-    |> instance(
-      geometry: join(flower_spike_leaves, flower_spike_leaves2),
-      amount: 90,
-      lowest_instance: 0,
-      rotation: 2.4rad,
-      scale: flower_spike_age2,
-      angle: 1.2rad,
-      pick: index,
-      index: flower_spike_age3 + random(-0.12, 0.12, per_path),
-      face: path,
-    )
-    |> branch(
-      length: curve([0,0, 0.12,0, 0.3,1, 1,0.9])
-        * curve([0,0, 0.22,0, 0.38,1, 0.68,1, 0.86,0, 1,0], flower_spike_age3)
-        * random(0.5, 1.1, per_instance)
-        * 1.3cm,
-      thickness: 0.25,
-      lowest_branch: 0.05,
-      amount: 110,
-      rotation: 2.4rad,
-      angle: random(-0.2rad, 0.5rad, per_instance),
-      taper: 0,
-    )
-    |> gravity(strength: 0.5, elasticity: 0.4)
-    |> instance(
-      geometry: flower_spike_bodies,
-      amount: 1,
-      lowest_instance: 1,
-      rotation: 0.5rad,
-      scale: flower_spike_scale2,
-      angle: 1.5708rad,
-      face: path,
-    )
-    |> set_color(color: #EFEBD6)
+  frame "Anthers" violet {
+    let anthers = shape([50,100, 22,80, 18,40, 32,10, 50,0])
+      |> revolve(size: 0.26cm)
+      |> set_color(color: #F6F4E8)
+  }
+
+  return dense_spike
 }
 
-frame "Rosette" green {
-  let rosette_color = mix_color(
-    #6C944E,
-    #44672F,
-    factor: curve(
-      [0,1, 0.12,0, 0.22,0, 0.333,1, 0.45,0, 0.55,0, 0.667,1, 0.78,0, 1,0],
-      alpha.across,
-    ),
-  )
-
-  let rosette_leaves = shape([50,0, 49.15,4, 47.45,12, 45.33,25, 44.05,40, 44.48,55, 45.75,70,
-                              47.45,85, 48.3,95, 48.64,100])
-    |> leaf(size: 9200cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
-    |> set_color(color: rosette_color)
-
-  let rosette_leaves2 = shape([50,0, 49.32,4, 47.96,12, 46.26,25, 45.24,40, 45.58,55, 46.6,70,
-                               47.96,85, 48.64,95, 48.91,100])
-    |> leaf(size: 9200cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
-    |> set_color(color: rosette_color)
-
-  let rosette_leaves3 = shape([50,0, 49.02,5, 47.07,15, 45.11,30, 43.16,50, 43.64,65, 45.11,78,
-                               46.87,88, 48.05,96, 48.44,100])
-    |> leaf(size: 9200cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
-    |> set_color(color: rosette_color)
-
-  let rosette_leaves4 = shape([50,0, 49.23,5, 47.7,15, 46.17,30, 44.65,50, 45.03,65, 46.17,78,
-                               47.55,88, 48.47,96, 48.78,100])
-    |> leaf(size: 9200cm, thickness: 0.5, x_resolution: 19, x_curve: 0.3rad)
-    |> set_color(color: rosette_color)
-
-  let rosette_deforms = join(rosette_leaves, rosette_leaves2, rosette_leaves3, rosette_leaves4)
-    |> deform(mode: curl, amount: 0.35rad)
-    |> deform(mode: twist, amount: random(-2rad, 2rad, per_path))
-    |> deform(
-      mode: ripple,
-      amount: curve([0,0, 0.3,0, 1,1], alpha.across) * curve([0,0, 0.3,1, 0.8,1, 1,0]) * 0.25rad,
-      waves: random(1.4, 2.4, uniform, per_path),
+group Roots(age: float = 1 in 0..1) -> (roots: path) {
+  frame "Fibrous roots" brown {
+    let fibrous_roots = stem(
+      amount: random_int(7, 13),
+      length: 7cm,
+      thickness: 0.05cm,
+      taper: 0.8,
+      growth: curve([0,0.02, 1,1], age * 2.2 - random(0, 0.35, per_path)),
     )
-    |> deform(amount: curve([0,0.1, 0.5,0.6, 1,1]) * random(-2rad, -0.8rad, per_path))
+      |> rotate(axis: x, angle: random(2.2rad, 2.8rad, per_path))
+      |> rotate(axis: y, angle: tau, spread)
+      |> noise(scale: 8, strength: 0.006)
+      |> gravity(strength: 0.55, elasticity: 0.9)
+      |> set_color(color: #D6CCBC)
+  }
 
-  let rosette_age = curve([0,0.55, 0.6,0.9495, 1,0.825], max: 0.0019)
-    * random(0.85, 1.15, per_instance)
-    * curve(
-      [0,0, 0.3,0.25, 1,1],
-      time * 2.1 - (curve([0,0.35, 1,0], max: 0.6) + random(0, 0.35, per_instance)),
-    )
-
-  let rosette = spiral(
-    amount: round(curve([0,1, 1,0], rosette_amount, min: 9, max: 24)),
-    height: 0.4cm,
-    rotation: 2.4rad,
-  )
-    |> instance_from_points(
-      geometry: rosette_deforms,
-      scale: rosette_age2,
-      angle: curve(min: 0.35rad, max: 1.25rad) + random(-0.25rad, 0.25rad, per_instance),
-    )
+  return fibrous_roots
 }
 
-frame "Roots" brown {
-  let roots = stem(
-    amount: random_int(7, 13),
-    length: 7cm,
-    thickness: 0.05cm,
-    taper: 0.8,
-    growth: curve([0,0.02, 1,1], time * 2.2 - random(0, 0.35, per_path)),
-  )
-    |> rotate(axis: x, angle: random(2.2rad, 2.8rad, per_path))
-    |> rotate(axis: y, angle: 6.28rad, spread)
-    |> noise(scale: 8, strength: 0.006)
-    |> gravity(strength: 0.55, elasticity: 0.9)
-    |> set_color(color: #D6CCBC)
+frame "Plantain habit" gray {
+  let habit = random(0, 1, uniform, once)
 }
 
-let rosette_age2 = (path.thickness + 0.01) * rosette_age
-let flower_spike_age2 = (path.thickness + 0.01) * flower_spike_age
-let flower_spike_scale2 = (path.thickness + 0.01) * flower_spike_scale
-output(to_geometry(join(rosette, flower_spikes, roots)))
+let flower_spikes = Scapes(habit, age: time) |> FlowerSpikes(age: time)
+output(to_geometry(join(Rosette(habit, age: time), flower_spikes, Roots(time))))

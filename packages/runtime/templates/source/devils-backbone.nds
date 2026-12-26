@@ -2,129 +2,166 @@ nodarium 20
 meta { unit: cm, title: "Devil's Backbone" }
 settings { time.t: 1, seed: 1, resolution.circle: 16, resolution.curve: 48 }
 
-frame "Growth and time" blue {
-  let zigzag_stem_origin = random(0, 1, uniform, once)
-  let zigzag_stem_origin2 = curve(zigzag_stem_origin, min: 0.005, max: 0.0072)
-  let zigzag_stem_amount = curve(zigzag_stem_origin, min: 10.4, max: 4.8)
-  let zigzag_stem_length = curve(zigzag_stem_origin, min: 0.45, max: 1.5)
-  let zigzag_stem_age = time * 0.95 - random(0, 0.45, uniform, per_path)
+group ZigzagStems(
+  // 0 = a low bush of many stems, 1 = a tall open plant
+  habit: float = 0.5 in 0..1,
+  age: float = 1 in 0..1,
+) -> (stems: path, kinks: points) {
+  frame "Stem age" blue {
+    let zigzag_stem_thickness = age * 0.95 - random(0, 0.45, uniform, per_path)
 
-  let zigzag_stem_age2 = curve(
-    [0,0.008, 0.1,0.1, 0.5,0.77, 0.75,0.9, 0.95,1],
-    zigzag_stem_age,
-    max: 1.3,
-  )
-}
-
-frame "Zigzag stems" brown {
-  let zigzag_stem_angle = random(0.05, random(0.2, 0.6, uniform, once), uniform, per_path)
-
-  let zigzag_stem_stems = stem(
-    vec3(random(-8cm, 8cm), y: zigzag_stem_angle * zigzag_stem_origin2, z: random(-8cm, 8cm)),
-    amount: round(zigzag_stem_amount + random(-1, 1)),
-    length: random(55cm, 72cm) * zigzag_stem_length,
-    thickness: curve(
-      [0,1, 0.45,0.92, 0.8,0.7, 0.96,0.5, 1,0.06],
-      max: zigzag_stem_origin2 * curve([0,0, 0.5,1, 1,1], zigzag_stem_age, min: 45cm),
-    ),
-    taper: 0,
-    growth: zigzag_stem_age2,
-  )
-    |> rotate(axis: x, angle: zigzag_stem_angle)
-    |> rotate(axis: y, angle: 6.28rad, spread)
-    |> noise(scale: 14, strength: 0.03)
-    |> gravity(strength: 0.434, elasticity: 0.7)
-    |> trunk_kink(
-      amount: round(path.length * 27),
-      lowest_kink: 0.08,
-      highest_kink: 0.975,
-      angle: random(0.24rad, 0.52rad, uniform, once) * random(0.75, 1.25),
+    let zigzag_stem_growth = curve(
+      [0,0.008, 0.1,0.1, 0.5,0.77, 0.75,0.9, 0.95,1],
+      zigzag_stem_thickness,
+      max: 1.3,
     )
+  }
 
-  let zigzag_stems = zigzag_stem_stems |> set_color(
-    color: mix_color(#78705A, #5A8C48, factor: curve([0,0, 0.25,1, 1,1])),
-  )
+  frame "Zigzag stems" brown {
+    let zigzag_stem_angle = random(0.05, random(0.2, 0.6, uniform, once), uniform, per_path)
+    let zigzag_stem_origin = curve(habit, min: 0.005, max: 0.0072)
+
+    let zigzag_stems = stem(
+      vec3(random(-8cm, 8cm), y: zigzag_stem_angle * zigzag_stem_origin, z: random(-8cm, 8cm)),
+      amount: round(curve(habit, min: 10.4, max: 4.8) + random(-1, 1)),
+      length: random(55cm, 72cm) * curve(habit, min: 0.45, max: 1.5),
+      thickness: curve(
+        [0,1, 0.45,0.92, 0.8,0.7, 0.96,0.5, 1,0.06],
+        max: zigzag_stem_origin * curve([0,0, 0.5,1, 1,1], zigzag_stem_thickness, min: 45cm),
+      ),
+      taper: 0,
+      growth: zigzag_stem_growth,
+    )
+      |> rotate(axis: x, angle: zigzag_stem_angle)
+      |> rotate(axis: y, angle: tau, spread)
+      |> noise(scale: 14, strength: 0.03)
+      |> gravity(strength: 0.434, elasticity: 0.7)
+      |> trunk_kink(
+        amount: round(path.length * 27),
+        lowest_kink: 0.08,
+        highest_kink: 0.975,
+        angle: random(0.24rad, 0.52rad, uniform, once) * random(0.75, 1.25),
+      )
+  }
+
+  frame "Bark" brown {
+    let bark = zigzag_stems |> set_color(
+      color: mix_color(#78705A, #5A8C48, factor: curve([0,0, 0.25,1, 1,1])),
+    )
+  }
+
+  return (bark, zigzag_stems.points)
 }
 
-frame "Leaves" green {
-  let leaf_shapes = shape([50,100, 45,98, 34,93, 24,85, 18,75, 16,64, 16,54, 19,44, 24,34, 30,26,
-                           36,18, 42,11, 46,6, 48.6,2.5, 50,0])
+group Leaves(
+  stems: path,
+  kinks: points,
+  // How wide the cream margin is
+  margin: float = 0.55 in 0..1,
+) -> (leaves: path) {
+  frame "Variegation and wavy margin" red {
+    let variegation_and_wavy_margin = leaf_variants
+      |> set_color(
+        color: mix_color(
+          mix_color(#6E9A4A, #5A8A3E, factor: curve()),
+          mix_color(#EAE4C4, #E296A0, factor: curve([0,0.6, 0.5,0.1, 1,0.3])),
+          factor: curve([0,0, 0.62,0, 0.86,1, 1,1], alpha.across) * margin,
+        ),
+      )
+      |> deform(
+        mode: ripple,
+        amount: curve([0,0, 0.4,0, 1,1], alpha.across) * curve([0,0, 0.25,1, 0.8,1, 1,0]) * 0.1rad,
+        waves: 2.6,
+      )
+  }
 
-  let leaf_deforms = join(
-    leaf_shapes |> leaf(
-      size: 500cm,
-      thickness: 6.3,
-      x_resolution: 16,
-      y_curve: 0.35rad,
-      y_twist: 0.05rad,
-      x_curve: 0.5rad,
-    ),
-    leaf_shapes |> leaf(
-      size: 500cm,
-      thickness: 6.3,
-      x_resolution: 16,
-      y_curve: 0.75rad,
-      y_twist: -0.28rad,
-      x_curve: 0.34rad,
-    ),
-    leaf_shapes |> leaf(
-      size: 460cm,
-      thickness: 6.3,
-      x_resolution: 16,
-      y_curve: 0.08rad,
-      y_twist: 0.3rad,
-      x_curve: 0.72rad,
-    ),
-  )
-    |> set_color(
-      color: mix_color(
-        mix_color(#6E9A4A, #5A8A3E, factor: curve()),
-        mix_color(#EAE4C4, #E296A0, factor: curve([0,0.6, 0.5,0.1, 1,0.3])),
-        factor: curve([0,0, 0.62,0, 0.86,1, 1,1], alpha.across) * random(0.25, 0.85, uniform, once),
+  frame "Leaf unfolding and fall" blue {
+    let a_leaf_on_every_bend_age = curve([0,0.85, 0.5,1, 0.8,0.95, 0.93,0.8, 1,0.5])
+      * curve(
+        [0,0, 0.06,1, 1,1],
+        random(0.68, 1.3, uniform, once) - path.age + random(-0.12, 0.12, uniform, per_instance),
+      )
+      * (random(0.8, 1.2, per_instance) * curve([0,0, 0.02,0.15, 0.1,0.8, 0.18,1, 1,1], path.age))
+  }
+
+  frame "Leaf variants" green {
+    let leaf_variant_shapes = shape([50,100, 45,98, 34,93, 24,85, 18,75, 16,64, 16,54, 19,44, 24,34,
+                                     30,26, 36,18, 42,11, 46,6, 48.6,2.5, 50,0])
+
+    let leaf_variants = join(
+      leaf_variant_shapes |> leaf(
+        size: 7.8cm,
+        thickness: 6.3,
+        x_resolution: 16,
+        y_curve: 0.35rad,
+        y_twist: 0.05rad,
+        x_curve: 0.5rad,
+      ),
+      leaf_variant_shapes |> leaf(
+        size: 7.8cm,
+        thickness: 6.3,
+        x_resolution: 16,
+        y_curve: 0.75rad,
+        y_twist: -0.28rad,
+        x_curve: 0.34rad,
+      ),
+      leaf_variant_shapes |> leaf(
+        size: 7.2cm,
+        thickness: 6.3,
+        x_resolution: 16,
+        y_curve: 0.08rad,
+        y_twist: 0.3rad,
+        x_curve: 0.72rad,
       ),
     )
-    |> deform(
-      mode: ripple,
-      amount: curve([0,0, 0.4,0, 1,1], alpha.across) * curve([0,0, 0.25,1, 0.8,1, 1,0]) * 0.1rad,
-      waves: 2.6,
-    )
+  }
 
-  let leaf_age = curve([0,0.85, 0.5,1, 0.8,0.95, 0.93,0.8, 1,0.5], max: 0.74)
-    * curve(
-      [0,0, 0.06,1, 1,1],
-      random(0.68, 1.3, uniform, once) - path.age + random(-0.12, 0.12, uniform, per_instance),
-    )
-    * (random(0.8, 1.2, per_instance) * curve([0,0, 0.02,0.15, 0.1,0.8, 0.18,1, 1,1], path.age))
+  frame "A leaf on every bend" green {
+    let a_leaf_on_every_bend = stems
+      |> instance_from_points(
+        points: kinks,
+        geometry: variegation_and_wavy_margin,
+        scale: a_leaf_on_every_bend_age,
+        angle: random(0.05rad, 1rad, uniform, per_instance)
+          + curve([0,0, 0.7,0.1, 1,1], max: 0.4rad),
+      )
+      |> shade(turn: random(0.3, 0.75, uniform, per_instance))
+  }
 
-  let leaves = zigzag_stems
-    |> instance_from_points(
-      points: zigzag_stem_stems.points,
-      geometry: leaf_deforms,
-      scale: leaf_age2,
-      angle: random(0.05rad, 1rad, uniform, per_instance) + curve([0,0, 0.7,0.1, 1,1], max: 0.4rad),
-    )
-    |> shade(turn: random(0.3, 0.75, uniform, per_instance))
+  return a_leaf_on_every_bend
 }
 
-frame "Cyathia" violet {
-  let cyathia_bodies = shape([50,100, 47,96, 45,84, 42,70, 39,55, 37,42, 36,30, 40,20, 46,12, 45,4,
-                              50,0])
-    |> revolve(size: 300cm)
-    |> deform(amount: 0.6rad)
-    |> set_color(color: mix_color(#8A9C52, #D83C74, factor: curve([0,0, 0.12,0, 0.3,1, 1,1])))
+group Cyathia(plant: path) -> (plant: path) {
+  frame "Cyathium" violet {
+    let cyathium = shape([50,100, 47,96, 45,84, 42,70, 39,55, 37,42, 36,30, 40,20, 46,12, 45,4,
+                          50,0])
+      |> revolve(size: 2.57cm)
+      |> deform(amount: 0.6rad)
+      |> set_color(color: mix_color(#8A9C52, #D83C74, factor: curve([0,0, 0.12,0, 0.3,1, 1,1])))
+  }
 
-  let cyathia_age = curve([0,0, 0.8,0, 0.93,1, 1,1], path.grown / 1.3, max: 0.66) * random(0.8, 1.2)
+  frame "Cyathia on the tips" violet {
+    let cyathia_on_the_tips = plant |> instance(
+      geometry: cyathium,
+      amount: random_int(3, 6),
+      lowest_instance: 1,
+      rotation: golden,
+      scale: curve([0,0, 0.8,0, 0.93,1, 1,1], path.grown / 1.3) * random(0.8, 1.2),
+      angle: random(-0.1rad, 0.45rad),
+    )
+  }
 
-  let cyathia = leaves |> instance(
-    geometry: cyathia_bodies,
-    amount: random_int(3, 6),
-    lowest_instance: 1,
-    rotation: golden,
-    scale: cyathia_age2,
-    angle: random(-0.1rad, 0.45rad),
-  )
+  return cyathia_on_the_tips
 }
 
-let leaf_age2 = 0.021 * leaf_age
-let cyathia_age2 = 0.013 * cyathia_age
+frame "Backbone habit" gray {
+  let habit = random(0, 1, uniform, once)
+}
+
+frame "Variegation" green {
+  let margin = random(0.25, 0.85, uniform, once)
+}
+
+let zigzag_stems = ZigzagStems(habit, age: time)
+let cyathia = zigzag_stems |> Leaves(kinks: zigzag_stems.kinks, margin: margin) |> Cyathia()
 output(to_geometry(cyathia))
