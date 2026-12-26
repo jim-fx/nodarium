@@ -25,7 +25,7 @@
       for (const node of group.nodes) {
         const childId = groupIdOf(node);
         if (childId !== undefined && unusedIds.has(childId)) {
-          refs.push(childId);
+          if (!refs.includes(childId)) refs.push(childId);
           referencedBy.add(childId);
         }
       }
