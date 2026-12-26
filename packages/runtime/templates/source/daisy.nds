@@ -403,8 +403,8 @@ group Heads(scapes: path, scape_age: float, pink: float) -> (heads: path) {
       * random(0.82, 1.14, uniform, per_path)
 
     let heads_on_the_scape_tip_angle = curve(
-      [0,0, 1.04,0, 1.28,1, 1.4,1],
-      heads_on_the_scape_tip_scale + random(-0.3, 0.3, uniform, per_path),
+      [0,0, 0.78,0, 0.9,1, 1,1],
+      (heads_on_the_scape_tip_scale + random(-0.3, 0.3, uniform, per_path)) * 0.625,
     )
 
     let ray_scale = curve([0,0.42, 0.3,0.5, 0.7,0.84, 0.95,1, 1,1], heads_on_the_scape_tip_scale)
