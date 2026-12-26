@@ -6,7 +6,7 @@
   },
   "nodes": [
     {
-      "id": 1009289662,
+      "id": 961290679,
       "type": "max/core/random",
       "props": {
         "min": 0,
@@ -14,2696 +14,122 @@
         "uniform": 1,
         "once": 1
       },
-      "position": [
-        -510,
-        0
-      ]
+      "position": [-150, 19.17]
     },
     {
-      "id": 1360726429,
+      "id": 743476188,
       "type": "max/core/time",
       "props": {},
-      "position": [
-        -540,
-        0
-      ]
-    },
-    {
-      "id": 1184237876,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2,
-        "b": 1.6
-      },
-      "position": [
-        -510,
-        35
-      ]
-    },
-    {
-      "id": 1234570733,
-      "type": "max/core/random",
-      "props": {
-        "min": 0,
-        "max": 0.45,
-        "per_path": 1
-      },
-      "position": [
-        -510,
-        70
-      ]
-    },
-    {
-      "id": 1635656481,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 1
-      },
-      "position": [
-        -480,
-        0
-      ]
-    },
-    {
-      "id": 1723700841,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0.25,
-          0.7,
-          0.3,
-          0.9,
-          1,
-          1,
-          1
-        ]
-      },
-      "position": [
-        -300,
-        0
-      ]
-    },
-    {
-      "id": 1410646018,
-      "type": "max/plantarium/stem",
-      "props": {
-        "thickness": 0.0016,
-        "taper": 0.3
-      },
-      "position": [
-        -420,
-        0
-      ]
-    },
-    {
-      "id": 1206951752,
-      "type": "max/core/round",
-      "props": {},
-      "position": [
-        -450,
-        0
-      ]
-    },
-    {
-      "id": 1835657851,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          1,
-          1,
-          0
-        ],
-        "min": 4,
-        "max": 14
-      },
-      "position": [
-        -480,
-        35
-      ]
-    },
-    {
-      "id": 839760713,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          1,
-          1,
-          0
-        ],
-        "min": 0.14,
-        "max": 0.34
-      },
-      "position": [
-        -480,
-        70
-      ]
-    },
-    {
-      "id": 789427856,
-      "type": "max/core/random",
-      "props": {
-        "min": 0.75,
-        "max": 1.2,
-        "per_path": 1
-      },
-      "position": [
-        -480,
-        105
-      ]
-    },
-    {
-      "id": 1183163656,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -450,
-        35
-      ]
-    },
-    {
-      "id": 978589251,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0,
-          0.42,
-          0,
-          0.7,
-          1,
-          1,
-          1
-        ]
-      },
-      "position": [
-        -450,
-        70
-      ]
-    },
-    {
-      "id": 553774730,
-      "type": "max/plantarium/rotate",
-      "props": {
-        "axis": 0
-      },
-      "position": [
-        -390,
-        0
-      ]
-    },
-    {
-      "id": 1548038039,
-      "type": "max/core/random",
-      "props": {
-        "min": 0.08,
-        "max": 0.6,
-        "uniform": 1,
-        "per_path": 1
-      },
-      "position": [
-        -420,
-        35
-      ]
-    },
-    {
-      "id": 1084466994,
-      "type": "max/plantarium/rotate",
-      "props": {
-        "axis": 1,
-        "angle": 6.28,
-        "spread": 1
-      },
-      "position": [
-        -360,
-        0
-      ]
-    },
-    {
-      "id": 1136374010,
-      "type": "max/plantarium/tropism",
-      "props": {
-        "settle": 0.35
-      },
-      "position": [
-        -330,
-        0
-      ]
-    },
-    {
-      "id": 25531269,
-      "type": "max/core/random",
-      "props": {
-        "min": 0.6,
-        "max": 1,
-        "per_path": 1
-      },
-      "position": [
-        -360,
-        35
-      ]
-    },
-    {
-      "id": 1526223074,
-      "type": "max/plantarium/noise",
-      "props": {
-        "scale": 9,
-        "strength": 0.0035
-      },
-      "position": [
-        -300,
-        35
-      ]
-    },
-    {
-      "id": 1741039210,
-      "type": "max/plantarium/set_color",
-      "props": {},
-      "position": [
-        -270,
-        0
-      ]
-    },
-    {
-      "id": 1999213779,
-      "type": "max/core/mix_color",
-      "props": {
-        "a": [
-          133,
-          152,
-          78
-        ],
-        "b": [
-          128,
-          98,
-          78
-        ]
-      },
-      "position": [
-        -300,
-        70
-      ]
-    },
-    {
-      "id": 496463689,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          1,
-          0.3,
-          0.25,
-          0.6,
-          0
-        ]
-      },
-      "position": [
-        -360,
-        70
-      ]
-    },
-    {
-      "id": 446130832,
-      "type": "max/core/random",
-      "props": {
-        "min": 0,
-        "max": 0.7,
-        "per_path": 1
-      },
-      "position": [
-        -360,
-        105
-      ]
-    },
-    {
-      "id": 1384331528,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -330,
-        35
-      ]
+      "position": [-150, 54.17]
     },
     {
       "id": 469667730,
-      "type": "max/plantarium/branch",
+      "type": "__internal/group/instance",
       "props": {
-        "thickness": 0.9,
-        "lowest_branch": 1,
-        "amount": 1,
-        "angle": 1.35,
-        "taper": 0.5
+        "groupId": 650581986
       },
-      "position": [
-        -240,
-        0
-      ]
-    },
-    {
-      "id": 1823111897,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          1,
-          1,
-          0
-        ],
-        "min": 0.022000000000000002,
-        "max": 0.044000000000000004
-      },
-      "position": [
-        -300,
-        105
-      ]
-    },
-    {
-      "id": 1943743384,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -270,
-        35
-      ]
-    },
-    {
-      "id": 135805642,
-      "type": "max/plantarium/shape",
-      "props": {
-        "shape": [
-          50,
-          100,
-          34,
-          85,
-          24,
-          55,
-          28,
-          28,
-          45,
-          6,
-          50,
-          0
-        ]
-      },
-      "position": [
-        -330,
-        70
-      ]
-    },
-    {
-      "id": 682652896,
-      "type": "max/plantarium/leaf",
-      "props": {
-        "size": 1.1,
-        "x_resolution": 5,
-        "y_curve": 0.25,
-        "x_curve": 0.3
-      },
-      "position": [
-        -300,
-        140
-      ]
-    },
-    {
-      "id": 250666268,
-      "type": "max/plantarium/set_color",
-      "props": {
-        "color": [
-          140,
-          148,
-          80
-        ]
-      },
-      "position": [
-        -270,
-        70
-      ]
-    },
-    {
-      "id": 1061978722,
-      "type": "max/plantarium/leaf",
-      "props": {
-        "size": 1.1,
-        "x_resolution": 5,
-        "y_curve": 0.25,
-        "x_curve": 0.45
-      },
-      "position": [
-        -300,
-        175
-      ]
-    },
-    {
-      "id": 917539562,
-      "type": "max/plantarium/set_color",
-      "props": {
-        "color": [
-          122,
-          106,
-          66
-        ]
-      },
-      "position": [
-        -270,
-        105
-      ]
-    },
-    {
-      "id": 1248299951,
-      "type": "max/core/random",
-      "props": {
-        "min": 0.85,
-        "max": 1.15,
-        "per_instance": 1
-      },
-      "position": [
-        -330,
-        105
-      ]
-    },
-    {
-      "id": 1265077570,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0.75,
-          0.15,
-          0.95,
-          0.4,
-          0.8,
-          0.65,
-          0.55,
-          0.85,
-          0.3,
-          1,
-          0.04
-        ]
-      },
-      "position": [
-        -330,
-        140
-      ]
-    },
-    {
-      "id": 224928562,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -300,
-        210
-      ]
-    },
-    {
-      "id": 1552047155,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -270,
-        140
-      ]
-    },
-    {
-      "id": 926816248,
-      "type": "max/core/alpha",
-      "props": {},
-      "position": [
-        -420,
-        70
-      ]
-    },
-    {
-      "id": 1411285405,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2,
-        "b": 2.6
-      },
-      "position": [
-        -390,
-        35
-      ]
-    },
-    {
-      "id": 213125201,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 1,
-        "a": 1.7
-      },
-      "position": [
-        -360,
-        140
-      ]
-    },
-    {
-      "id": 162792344,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0,
-          0.72,
-          0,
-          0.86,
-          0.45,
-          1,
-          1
-        ]
-      },
-      "position": [
-        -360,
-        175
-      ]
-    },
-    {
-      "id": 70098816,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -330,
-        175
-      ]
-    },
-    {
-      "id": 141325848,
-      "type": "max/plantarium/shape",
-      "props": {
-        "shape": [
-          50,
-          100,
-          22,
-          80,
-          18,
-          40,
-          32,
-          10,
-          50,
-          0
-        ]
-      },
-      "position": [
-        -210,
-        0
-      ]
-    },
-    {
-      "id": 568526388,
-      "type": "max/plantarium/revolve",
-      "props": {
-        "size": 0.32
-      },
-      "position": [
-        -180,
-        0
-      ]
-    },
-    {
-      "id": 818815680,
-      "type": "max/plantarium/set_color",
-      "props": {
-        "color": [
-          246,
-          244,
-          232
-        ]
-      },
-      "position": [
-        -150,
-        0
-      ]
-    },
-    {
-      "id": 296910551,
-      "type": "max/plantarium/path_info",
-      "props": {
-        "info": 5
-      },
-      "position": [
-        -210,
-        35
-      ]
-    },
-    {
-      "id": 713900714,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2,
-        "b": 80
-      },
-      "position": [
-        -180,
-        35
-      ]
-    },
-    {
-      "id": 1487858572,
-      "type": "max/plantarium/instance",
-      "props": {
-        "amount": 90,
-        "lowest_instance": 0,
-        "rotation": 2.4,
-        "angle": 1.2,
-        "pick": 1,
-        "face": 1
-      },
-      "position": [
-        -210,
-        70
-      ]
-    },
-    {
-      "id": 269175626,
-      "type": "max/plantarium/join",
-      "props": {},
-      "position": [
-        -240,
-        35
-      ]
-    },
-    {
-      "id": 307958927,
-      "type": "max/plantarium/path_info",
-      "props": {
-        "info": 8
-      },
-      "position": [
-        -300,
-        245
-      ]
-    },
-    {
-      "id": 1905289746,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 0,
-        "b": 0.01
-      },
-      "position": [
-        -270,
-        175
-      ]
-    },
-    {
-      "id": 86876435,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -240,
-        70
-      ]
-    },
-    {
-      "id": 694234474,
-      "type": "max/core/random",
-      "props": {
-        "min": -0.12,
-        "max": 0.12,
-        "per_path": 1
-      },
-      "position": [
-        -270,
-        210
-      ]
-    },
-    {
-      "id": 820016042,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 0
-      },
-      "position": [
-        -240,
-        105
-      ]
-    },
-    {
-      "id": 160942968,
-      "type": "max/plantarium/branch",
-      "props": {
-        "thickness": 0.25,
-        "lowest_branch": 0.05,
-        "amount": 110,
-        "rotation": 2.4,
-        "taper": 0
-      },
-      "position": [
-        -180,
-        70
-      ]
-    },
-    {
-      "id": 1047112871,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0,
-          0.12,
-          0,
-          0.3,
-          1,
-          1,
-          0.9
-        ]
-      },
-      "position": [
-        -300,
-        280
-      ]
-    },
-    {
-      "id": 1063890490,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0,
-          0.22,
-          0,
-          0.38,
-          1,
-          0.68,
-          1,
-          0.86,
-          0,
-          1,
-          0
-        ]
-      },
-      "position": [
-        -300,
-        315
-      ]
-    },
-    {
-      "id": 1100866234,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -270,
-        245
-      ]
-    },
-    {
-      "id": 1084088615,
-      "type": "max/core/random",
-      "props": {
-        "min": 0.5,
-        "max": 1.1,
-        "per_instance": 1
-      },
-      "position": [
-        -270,
-        280
-      ]
-    },
-    {
-      "id": 697149643,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -240,
-        140
-      ]
-    },
-    {
-      "id": 1641887734,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2,
-        "b": 0.013000000000000001
-      },
-      "position": [
-        -210,
-        105
-      ]
-    },
-    {
-      "id": 163968305,
-      "type": "max/core/random",
-      "props": {
-        "min": -0.2,
-        "max": 0.5,
-        "per_instance": 1
-      },
-      "position": [
-        -210,
-        140
-      ]
-    },
-    {
-      "id": 1909354260,
-      "type": "max/plantarium/gravity",
-      "props": {
-        "strength": 0.5,
-        "elasticity": 0.4
-      },
-      "position": [
-        -150,
-        35
-      ]
-    },
-    {
-      "id": 1689395872,
-      "type": "max/plantarium/instance",
-      "props": {
-        "amount": 1,
-        "lowest_instance": 1,
-        "rotation": 0.5,
-        "angle": 1.5708,
-        "face": 1
-      },
-      "position": [
-        -120,
-        0
-      ]
-    },
-    {
-      "id": 703586380,
-      "type": "max/plantarium/path_info",
-      "props": {
-        "info": 8
-      },
-      "position": [
-        -210,
-        175
-      ]
-    },
-    {
-      "id": 1703531401,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 0,
-        "b": 0.01
-      },
-      "position": [
-        -180,
-        105
-      ]
-    },
-    {
-      "id": 1854682312,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -150,
-        70
-      ]
-    },
-    {
-      "id": 1703360604,
-      "type": "max/plantarium/set_color",
-      "props": {
-        "color": [
-          239,
-          235,
-          214
-        ]
-      },
-      "position": [
-        -90,
-        0
-      ]
-    },
-    {
-      "id": 1619314661,
-      "type": "max/core/mix_color",
-      "props": {
-        "a": [
-          108,
-          148,
-          78
-        ],
-        "b": [
-          68,
-          103,
-          47
-        ]
-      },
-      "position": [
-        -300,
-        350
-      ]
-    },
-    {
-      "id": 1590638634,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          1,
-          0.12,
-          0,
-          0.22,
-          0,
-          0.333,
-          1,
-          0.45,
-          0,
-          0.55,
-          0,
-          0.667,
-          1,
-          0.78,
-          0,
-          1,
-          0
-        ]
-      },
-      "position": [
-        -330,
-        210
-      ]
-    },
-    {
-      "id": 277570981,
-      "type": "max/core/alpha",
-      "props": {
-        "direction": 1
-      },
-      "position": [
-        -360,
-        210
-      ]
-    },
-    {
-      "id": 1004069054,
-      "type": "max/plantarium/shape",
-      "props": {
-        "shape": [
-          50,
-          0,
-          49.15,
-          4,
-          47.45,
-          12,
-          45.33,
-          25,
-          44.05,
-          40,
-          44.48,
-          55,
-          45.75,
-          70,
-          47.45,
-          85,
-          48.3,
-          95,
-          48.64,
-          100
-        ]
-      },
-      "position": [
-        -330,
-        245
-      ]
-    },
-    {
-      "id": 79973558,
-      "type": "max/plantarium/leaf",
-      "props": {
-        "size": 92,
-        "thickness": 0.5,
-        "x_resolution": 19,
-        "x_curve": 0.3
-      },
-      "position": [
-        -300,
-        385
-      ]
-    },
-    {
-      "id": 1193696142,
-      "type": "max/plantarium/set_color",
-      "props": {},
-      "position": [
-        -270,
-        315
-      ]
-    },
-    {
-      "id": 1335443052,
-      "type": "max/plantarium/shape",
-      "props": {
-        "shape": [
-          50,
-          0,
-          49.32,
-          4,
-          47.96,
-          12,
-          46.26,
-          25,
-          45.24,
-          40,
-          45.58,
-          55,
-          46.6,
-          70,
-          47.96,
-          85,
-          48.64,
-          95,
-          48.91,
-          100
-        ]
-      },
-      "position": [
-        -330,
-        280
-      ]
-    },
-    {
-      "id": 791100632,
-      "type": "max/plantarium/leaf",
-      "props": {
-        "size": 92,
-        "thickness": 0.5,
-        "x_resolution": 19,
-        "x_curve": 0.3
-      },
-      "position": [
-        -300,
-        420
-      ]
-    },
-    {
-      "id": 247749748,
-      "type": "max/plantarium/set_color",
-      "props": {},
-      "position": [
-        -270,
-        350
-      ]
-    },
-    {
-      "id": 916673511,
-      "type": "max/plantarium/shape",
-      "props": {
-        "shape": [
-          50,
-          0,
-          49.02,
-          5,
-          47.07,
-          15,
-          45.11,
-          30,
-          43.16,
-          50,
-          43.64,
-          65,
-          45.11,
-          78,
-          46.87,
-          88,
-          48.05,
-          96,
-          48.44,
-          100
-        ]
-      },
-      "position": [
-        -330,
-        315
-      ]
-    },
-    {
-      "id": 1039448673,
-      "type": "max/plantarium/leaf",
-      "props": {
-        "size": 92,
-        "thickness": 0.5,
-        "x_resolution": 19,
-        "x_curve": 0.3
-      },
-      "position": [
-        -300,
-        455
-      ]
-    },
-    {
-      "id": 264527367,
-      "type": "max/plantarium/set_color",
-      "props": {},
-      "position": [
-        -270,
-        385
-      ]
-    },
-    {
-      "id": 56372350,
-      "type": "max/plantarium/shape",
-      "props": {
-        "shape": [
-          50,
-          0,
-          49.23,
-          5,
-          47.7,
-          15,
-          46.17,
-          30,
-          44.65,
-          50,
-          45.03,
-          65,
-          46.17,
-          78,
-          47.55,
-          88,
-          48.47,
-          96,
-          48.78,
-          100
-        ]
-      },
-      "position": [
-        -330,
-        350
-      ]
-    },
-    {
-      "id": 857916918,
-      "type": "max/plantarium/leaf",
-      "props": {
-        "size": 92,
-        "thickness": 0.5,
-        "x_resolution": 19,
-        "x_curve": 0.3
-      },
-      "position": [
-        -300,
-        490
-      ]
-    },
-    {
-      "id": 214194510,
-      "type": "max/plantarium/set_color",
-      "props": {},
-      "position": [
-        -270,
-        420
-      ]
-    },
-    {
-      "id": 526201260,
-      "type": "max/plantarium/join",
-      "props": {},
-      "position": [
-        -240,
-        175
-      ]
-    },
-    {
-      "id": 1920095384,
-      "type": "max/plantarium/deform",
-      "props": {
-        "mode": 1,
-        "amount": 0.35
-      },
-      "position": [
-        -210,
-        210
-      ]
-    },
-    {
-      "id": 437634484,
-      "type": "max/plantarium/deform",
-      "props": {
-        "mode": 2
-      },
-      "position": [
-        -180,
-        140
-      ]
-    },
-    {
-      "id": 1408863890,
-      "type": "max/core/random",
-      "props": {
-        "min": -2,
-        "max": 2,
-        "per_path": 1
-      },
-      "position": [
-        -210,
-        245
-      ]
-    },
-    {
-      "id": 878462272,
-      "type": "max/plantarium/deform",
-      "props": {
-        "mode": 3
-      },
-      "position": [
-        -150,
-        105
-      ]
-    },
-    {
-      "id": 1577138858,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0,
-          0.3,
-          0,
-          1,
-          1
-        ]
-      },
-      "position": [
-        -240,
-        210
-      ]
-    },
-    {
-      "id": 637683749,
-      "type": "max/core/alpha",
-      "props": {
-        "direction": 1
-      },
-      "position": [
-        -270,
-        455
-      ]
-    },
-    {
-      "id": 1560361239,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0,
-          0.3,
-          1,
-          0.8,
-          1,
-          1,
-          0
-        ]
-      },
-      "position": [
-        -240,
-        245
-      ]
-    },
-    {
-      "id": 795835963,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -210,
-        280
-      ]
-    },
-    {
-      "id": 658207334,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2,
-        "b": 0.25
-      },
-      "position": [
-        -180,
-        175
-      ]
-    },
-    {
-      "id": 544784104,
-      "type": "max/core/random",
-      "props": {
-        "min": 1.4,
-        "max": 2.4,
-        "uniform": 1,
-        "per_path": 1
-      },
-      "position": [
-        -180,
-        210
-      ]
-    },
-    {
-      "id": 84994940,
-      "type": "max/plantarium/deform",
-      "props": {},
-      "position": [
-        -120,
-        35
-      ]
-    },
-    {
-      "id": 1808409751,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0.1,
-          0.5,
-          0.6,
-          1,
-          1
-        ]
-      },
-      "position": [
-        -180,
-        245
-      ]
-    },
-    {
-      "id": 1825187370,
-      "type": "max/core/random",
-      "props": {
-        "min": -2,
-        "max": -0.8,
-        "per_path": 1
-      },
-      "position": [
-        -180,
-        280
-      ]
-    },
-    {
-      "id": 799106026,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -150,
-        140
-      ]
-    },
-    {
-      "id": 238352761,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0.55,
-          0.6,
-          0.9495,
-          1,
-          0.825
-        ],
-        "max": 0.0019
-      },
-      "position": [
-        -210,
-        315
-      ]
-    },
-    {
-      "id": 188019904,
-      "type": "max/core/random",
-      "props": {
-        "min": 0.85,
-        "max": 1.15,
-        "per_instance": 1
-      },
-      "position": [
-        -210,
-        350
-      ]
-    },
-    {
-      "id": 623328312,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -180,
-        315
-      ]
-    },
-    {
-      "id": 673661169,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0,
-          0.3,
-          0.25,
-          1,
-          1
-        ]
-      },
-      "position": [
-        -180,
-        350
-      ]
-    },
-    {
-      "id": 1680523126,
-      "type": "max/core/time",
-      "props": {},
-      "position": [
-        -270,
-        490
-      ]
-    },
-    {
-      "id": 1115507503,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2,
-        "b": 2.1
-      },
-      "position": [
-        -240,
-        280
-      ]
-    },
-    {
-      "id": 757145087,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0.35,
-          1,
-          0
-        ],
-        "max": 0.6
-      },
-      "position": [
-        -270,
-        525
-      ]
-    },
-    {
-      "id": 773922706,
-      "type": "max/core/random",
-      "props": {
-        "min": 0,
-        "max": 0.35,
-        "per_instance": 1
-      },
-      "position": [
-        -270,
-        560
-      ]
-    },
-    {
-      "id": 1132285122,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 0
-      },
-      "position": [
-        -240,
-        315
-      ]
-    },
-    {
-      "id": 934711986,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 1
-      },
-      "position": [
-        -210,
-        385
-      ]
-    },
-    {
-      "id": 817742173,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -150,
-        175
-      ]
-    },
-    {
-      "id": 1318562271,
-      "type": "max/plantarium/spiral",
-      "props": {
-        "height": 0.004,
-        "rotation": 2.4
-      },
-      "position": [
-        -120,
-        70
-      ]
-    },
-    {
-      "id": 248661543,
-      "type": "max/core/round",
-      "props": {},
-      "position": [
-        -150,
-        210
-      ]
-    },
-    {
-      "id": 1775713192,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          1,
-          1,
-          0
-        ],
-        "min": 9,
-        "max": 24
-      },
-      "position": [
-        -180,
-        385
-      ]
-    },
-    {
-      "id": 1892734905,
-      "type": "max/plantarium/instance_from_points",
-      "props": {},
-      "position": [
-        -90,
-        35
-      ]
-    },
-    {
-      "id": 1304194265,
-      "type": "max/plantarium/path_info",
-      "props": {
-        "info": 8
-      },
-      "position": [
-        -180,
-        420
-      ]
-    },
-    {
-      "id": 706533784,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 0,
-        "b": 0.01
-      },
-      "position": [
-        -150,
-        245
-      ]
-    },
-    {
-      "id": 65265981,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2
-      },
-      "position": [
-        -120,
-        105
-      ]
-    },
-    {
-      "id": 1328912809,
-      "type": "max/core/curve",
-      "props": {
-        "min": 0.35,
-        "max": 1.25
-      },
-      "position": [
-        -150,
-        280
-      ]
-    },
-    {
-      "id": 1278579952,
-      "type": "max/core/random",
-      "props": {
-        "min": -0.25,
-        "max": 0.25,
-        "per_instance": 1
-      },
-      "position": [
-        -150,
-        315
-      ]
-    },
-    {
-      "id": 28577000,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 0
-      },
-      "position": [
-        -120,
-        140
-      ]
-    },
-    {
-      "id": 1428683514,
-      "type": "max/plantarium/stem",
-      "props": {
-        "length": 0.07,
-        "thickness": 0.0005,
-        "taper": 0.8
-      },
-      "position": [
-        -240,
-        350
-      ]
-    },
-    {
-      "id": 218170896,
-      "type": "max/core/random_int",
-      "props": {
-        "min": 7,
-        "max": 13
-      },
-      "position": [
-        -270,
-        595
-      ]
-    },
-    {
-      "id": 1094337531,
-      "type": "max/core/curve",
-      "props": {
-        "curve": [
-          0,
-          0.02,
-          1,
-          1
-        ]
-      },
-      "position": [
-        -270,
-        630
-      ]
-    },
-    {
-      "id": 1694480936,
-      "type": "max/core/time",
-      "props": {},
-      "position": [
-        -360,
-        245
-      ]
-    },
-    {
-      "id": 696837197,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 2,
-        "b": 2.2
-      },
-      "position": [
-        -330,
-        385
-      ]
-    },
-    {
-      "id": 646504340,
-      "type": "max/core/random",
-      "props": {
-        "min": 0,
-        "max": 0.35,
-        "per_path": 1
-      },
-      "position": [
-        -330,
-        420
-      ]
-    },
-    {
-      "id": 90729572,
-      "type": "max/core/math",
-      "props": {
-        "op_type": 1
-      },
-      "position": [
-        -300,
-        525
-      ]
-    },
-    {
-      "id": 712016610,
-      "type": "max/plantarium/rotate",
-      "props": {
-        "axis": 0
-      },
-      "position": [
-        -210,
-        420
-      ]
-    },
-    {
-      "id": 1710270815,
-      "type": "max/core/random",
-      "props": {
-        "min": 2.2,
-        "max": 2.8,
-        "per_path": 1
-      },
-      "position": [
-        -240,
-        385
-      ]
-    },
-    {
-      "id": 1792306282,
-      "type": "max/plantarium/rotate",
-      "props": {
-        "axis": 1,
-        "angle": 6.28,
-        "spread": 1
-      },
-      "position": [
-        -180,
-        455
-      ]
-    },
-    {
-      "id": 1748693394,
-      "type": "max/plantarium/noise",
-      "props": {
-        "scale": 8,
-        "strength": 0.006
-      },
-      "position": [
-        -150,
-        350
-      ]
-    },
-    {
-      "id": 97950938,
-      "type": "max/plantarium/gravity",
-      "props": {
-        "strength": 0.55,
-        "elasticity": 0.9
-      },
-      "position": [
-        -120,
-        175
-      ]
-    },
-    {
-      "id": 611098946,
-      "type": "max/plantarium/set_color",
-      "props": {
-        "color": [
-          214,
-          204,
-          188
-        ]
-      },
-      "position": [
-        -90,
-        70
-      ]
+      "position": [-120, 16.67]
     },
     {
       "id": 200433607,
       "type": "max/core/output",
       "props": {},
-      "position": [
-        0,
-        0
-      ]
+      "position": [0, 0]
     },
     {
       "id": 1930117529,
       "type": "max/plantarium/to_geometry",
       "props": {},
-      "position": [
-        -30,
-        0
-      ]
+      "position": [-30, 0]
     },
     {
       "id": 1863610699,
       "type": "max/plantarium/join",
       "props": {},
-      "position": [
-        -60,
-        0
-      ]
+      "position": [-60, 0]
+    },
+    {
+      "id": 457018170,
+      "type": "__internal/group/instance",
+      "props": {
+        "groupId": 1032009737
+      },
+      "position": [-90, -33.33]
+    },
+    {
+      "id": 440240551,
+      "type": "__internal/group/instance",
+      "props": {
+        "groupId": 12038937
+      },
+      "position": [-90, 6.67]
+    },
+    {
+      "id": 423462932,
+      "type": "__internal/group/instance",
+      "props": {
+        "groupId": 970595890
+      },
+      "position": [-90, 41.67]
     }
   ],
   "edges": [
     [
-      1360726429,
-      0,
-      1184237876,
-      "a"
-    ],
-    [
-      1184237876,
-      0,
-      1635656481,
-      "a"
-    ],
-    [
-      1234570733,
-      0,
-      1635656481,
-      "b"
-    ],
-    [
-      1635656481,
-      0,
-      1723700841,
-      "value"
-    ],
-    [
-      1009289662,
-      0,
-      1835657851,
-      "value"
-    ],
-    [
-      1835657851,
-      0,
-      1206951752,
-      "value"
-    ],
-    [
-      1206951752,
-      0,
-      1410646018,
-      "amount"
-    ],
-    [
-      1009289662,
-      0,
-      839760713,
-      "value"
-    ],
-    [
-      839760713,
-      0,
-      1183163656,
-      "a"
-    ],
-    [
-      789427856,
-      0,
-      1183163656,
-      "b"
-    ],
-    [
-      1183163656,
-      0,
-      1410646018,
-      "length"
-    ],
-    [
-      1635656481,
-      0,
-      978589251,
-      "value"
-    ],
-    [
-      978589251,
-      0,
-      1410646018,
-      "growth"
-    ],
-    [
-      1410646018,
-      0,
-      553774730,
-      "plant"
-    ],
-    [
-      1548038039,
-      0,
-      553774730,
-      "angle"
-    ],
-    [
-      553774730,
-      0,
-      1084466994,
-      "plant"
-    ],
-    [
-      1084466994,
-      0,
-      1136374010,
-      "plant"
-    ],
-    [
-      25531269,
-      0,
-      1136374010,
-      "strength"
-    ],
-    [
-      1136374010,
-      0,
-      1526223074,
-      "plant"
-    ],
-    [
-      1526223074,
-      0,
-      1741039210,
-      "plant"
-    ],
-    [
-      496463689,
-      0,
-      1384331528,
-      "a"
-    ],
-    [
-      446130832,
-      0,
-      1384331528,
-      "b"
-    ],
-    [
-      1384331528,
-      0,
-      1999213779,
-      "factor"
-    ],
-    [
-      1999213779,
-      0,
-      1741039210,
-      "color"
-    ],
-    [
-      1741039210,
+      961290679,
       0,
       469667730,
-      "plant"
+      "habit"
     ],
     [
-      1009289662,
-      0,
-      1823111897,
-      "value"
-    ],
-    [
-      1823111897,
-      0,
-      1943743384,
-      "a"
-    ],
-    [
-      1723700841,
-      0,
-      1943743384,
-      "b"
-    ],
-    [
-      1943743384,
+      743476188,
       0,
       469667730,
-      "length"
+      "age"
     ],
     [
-      135805642,
+      961290679,
       0,
-      682652896,
-      "shape"
+      457018170,
+      "habit"
     ],
     [
-      682652896,
+      743476188,
       0,
-      250666268,
-      "plant"
+      457018170,
+      "age"
     ],
     [
-      135805642,
-      0,
-      1061978722,
-      "shape"
-    ],
-    [
-      1061978722,
-      0,
-      917539562,
-      "plant"
-    ],
-    [
-      1248299951,
-      0,
-      224928562,
-      "a"
-    ],
-    [
-      1265077570,
-      0,
-      224928562,
-      "b"
-    ],
-    [
-      224928562,
-      0,
-      1552047155,
-      "a"
-    ],
-    [
-      1723700841,
-      0,
-      1552047155,
-      "b"
-    ],
-    [
-      926816248,
-      0,
-      1411285405,
-      "a"
-    ],
-    [
-      1411285405,
-      0,
-      213125201,
-      "b"
-    ],
-    [
-      1635656481,
-      0,
-      162792344,
-      "value"
-    ],
-    [
-      213125201,
-      0,
-      70098816,
-      "a"
-    ],
-    [
-      162792344,
-      0,
-      70098816,
-      "b"
-    ],
-    [
-      141325848,
-      0,
-      568526388,
-      "shape"
-    ],
-    [
-      568526388,
-      0,
-      818815680,
-      "plant"
-    ],
-    [
-      296910551,
-      0,
-      713900714,
-      "a"
-    ],
-    [
-      469667730,
-      0,
-      1487858572,
-      "plant"
-    ],
-    [
-      250666268,
-      0,
-      269175626,
-      "a"
-    ],
-    [
-      917539562,
-      0,
-      269175626,
-      "b"
-    ],
-    [
-      269175626,
-      0,
-      1487858572,
-      "geometry"
-    ],
-    [
-      307958927,
-      0,
-      1905289746,
-      "a"
-    ],
-    [
-      1905289746,
-      0,
-      86876435,
-      "a"
-    ],
-    [
-      1552047155,
-      0,
-      86876435,
-      "b"
-    ],
-    [
-      86876435,
-      0,
-      1487858572,
-      "scale"
-    ],
-    [
-      70098816,
-      0,
-      820016042,
-      "a"
-    ],
-    [
-      694234474,
-      0,
-      820016042,
-      "b"
-    ],
-    [
-      820016042,
-      0,
-      1487858572,
-      "index"
-    ],
-    [
-      1487858572,
-      0,
-      160942968,
-      "plant"
-    ],
-    [
-      70098816,
-      0,
-      1063890490,
-      "value"
-    ],
-    [
-      1047112871,
-      0,
-      1100866234,
-      "a"
-    ],
-    [
-      1063890490,
-      0,
-      1100866234,
-      "b"
-    ],
-    [
-      1100866234,
-      0,
-      697149643,
-      "a"
-    ],
-    [
-      1084088615,
-      0,
-      697149643,
-      "b"
-    ],
-    [
-      697149643,
-      0,
-      1641887734,
-      "a"
-    ],
-    [
-      1641887734,
-      0,
-      160942968,
-      "length"
-    ],
-    [
-      163968305,
-      0,
-      160942968,
-      "angle"
-    ],
-    [
-      160942968,
-      0,
-      1909354260,
-      "plant"
-    ],
-    [
-      1909354260,
-      0,
-      1689395872,
-      "plant"
-    ],
-    [
-      818815680,
-      0,
-      1689395872,
-      "geometry"
-    ],
-    [
-      703586380,
-      0,
-      1703531401,
-      "a"
-    ],
-    [
-      1703531401,
-      0,
-      1854682312,
-      "a"
-    ],
-    [
-      713900714,
-      0,
-      1854682312,
-      "b"
-    ],
-    [
-      1854682312,
-      0,
-      1689395872,
-      "scale"
-    ],
-    [
-      1689395872,
-      0,
-      1703360604,
-      "plant"
-    ],
-    [
-      277570981,
-      0,
-      1590638634,
-      "value"
-    ],
-    [
-      1590638634,
-      0,
-      1619314661,
-      "factor"
-    ],
-    [
-      1004069054,
-      0,
-      79973558,
-      "shape"
-    ],
-    [
-      79973558,
-      0,
-      1193696142,
-      "plant"
-    ],
-    [
-      1619314661,
-      0,
-      1193696142,
-      "color"
-    ],
-    [
-      1335443052,
-      0,
-      791100632,
-      "shape"
-    ],
-    [
-      791100632,
-      0,
-      247749748,
-      "plant"
-    ],
-    [
-      1619314661,
-      0,
-      247749748,
-      "color"
-    ],
-    [
-      916673511,
-      0,
-      1039448673,
-      "shape"
-    ],
-    [
-      1039448673,
-      0,
-      264527367,
-      "plant"
-    ],
-    [
-      1619314661,
-      0,
-      264527367,
-      "color"
-    ],
-    [
-      56372350,
-      0,
-      857916918,
-      "shape"
-    ],
-    [
-      857916918,
-      0,
-      214194510,
-      "plant"
-    ],
-    [
-      1619314661,
-      0,
-      214194510,
-      "color"
-    ],
-    [
-      1193696142,
-      0,
-      526201260,
-      "a"
-    ],
-    [
-      247749748,
-      0,
-      526201260,
-      "b"
-    ],
-    [
-      264527367,
-      0,
-      526201260,
-      "c"
-    ],
-    [
-      214194510,
-      0,
-      526201260,
-      "d"
-    ],
-    [
-      526201260,
-      0,
-      1920095384,
-      "geometry"
-    ],
-    [
-      1920095384,
-      0,
-      437634484,
-      "geometry"
-    ],
-    [
-      1408863890,
-      0,
-      437634484,
-      "amount"
-    ],
-    [
-      437634484,
-      0,
-      878462272,
-      "geometry"
-    ],
-    [
-      637683749,
-      0,
-      1577138858,
-      "value"
-    ],
-    [
-      1577138858,
-      0,
-      795835963,
-      "a"
-    ],
-    [
-      1560361239,
-      0,
-      795835963,
-      "b"
-    ],
-    [
-      795835963,
-      0,
-      658207334,
-      "a"
-    ],
-    [
-      658207334,
-      0,
-      878462272,
-      "amount"
-    ],
-    [
-      544784104,
-      0,
-      878462272,
-      "waves"
-    ],
-    [
-      878462272,
-      0,
-      84994940,
-      "geometry"
-    ],
-    [
-      1808409751,
-      0,
-      799106026,
-      "a"
-    ],
-    [
-      1825187370,
-      0,
-      799106026,
-      "b"
-    ],
-    [
-      799106026,
-      0,
-      84994940,
-      "amount"
-    ],
-    [
-      238352761,
-      0,
-      623328312,
-      "a"
-    ],
-    [
-      188019904,
-      0,
-      623328312,
-      "b"
-    ],
-    [
-      1680523126,
-      0,
-      1115507503,
-      "a"
-    ],
-    [
-      757145087,
-      0,
-      1132285122,
-      "a"
-    ],
-    [
-      773922706,
-      0,
-      1132285122,
-      "b"
-    ],
-    [
-      1115507503,
-      0,
-      934711986,
-      "a"
-    ],
-    [
-      1132285122,
-      0,
-      934711986,
-      "b"
-    ],
-    [
-      934711986,
-      0,
-      673661169,
-      "value"
-    ],
-    [
-      623328312,
-      0,
-      817742173,
-      "a"
-    ],
-    [
-      673661169,
-      0,
-      817742173,
-      "b"
-    ],
-    [
-      1009289662,
-      0,
-      1775713192,
-      "value"
-    ],
-    [
-      1775713192,
-      0,
-      248661543,
-      "value"
-    ],
-    [
-      248661543,
-      0,
-      1318562271,
-      "amount"
-    ],
-    [
-      1318562271,
-      0,
-      1892734905,
-      "points"
-    ],
-    [
-      84994940,
-      0,
-      1892734905,
-      "geometry"
-    ],
-    [
-      1304194265,
-      0,
-      706533784,
-      "a"
-    ],
-    [
-      706533784,
-      0,
-      65265981,
-      "a"
-    ],
-    [
-      817742173,
-      0,
-      65265981,
-      "b"
-    ],
-    [
-      65265981,
-      0,
-      1892734905,
-      "scale"
-    ],
-    [
-      1328912809,
-      0,
-      28577000,
-      "a"
-    ],
-    [
-      1278579952,
-      0,
-      28577000,
-      "b"
-    ],
-    [
-      28577000,
-      0,
-      1892734905,
-      "angle"
-    ],
-    [
-      218170896,
-      0,
-      1428683514,
-      "amount"
-    ],
-    [
-      1694480936,
-      0,
-      696837197,
-      "a"
-    ],
-    [
-      696837197,
-      0,
-      90729572,
-      "a"
-    ],
-    [
-      646504340,
-      0,
-      90729572,
-      "b"
-    ],
-    [
-      90729572,
-      0,
-      1094337531,
-      "value"
-    ],
-    [
-      1094337531,
-      0,
-      1428683514,
-      "growth"
-    ],
-    [
-      1428683514,
-      0,
-      712016610,
-      "plant"
-    ],
-    [
-      1710270815,
-      0,
-      712016610,
-      "angle"
-    ],
-    [
-      712016610,
-      0,
-      1792306282,
-      "plant"
-    ],
-    [
-      1792306282,
-      0,
-      1748693394,
-      "plant"
-    ],
-    [
-      1748693394,
-      0,
-      97950938,
-      "plant"
-    ],
-    [
-      97950938,
-      0,
-      611098946,
-      "plant"
-    ],
-    [
-      1892734905,
+      457018170,
       0,
       1863610699,
       "a"
     ],
     [
-      1703360604,
+      469667730,
+      0,
+      440240551,
+      "scapes"
+    ],
+    [
+      743476188,
+      0,
+      440240551,
+      "age"
+    ],
+    [
+      440240551,
       0,
       1863610699,
       "b"
     ],
     [
-      611098946,
+      743476188,
+      0,
+      423462932,
+      "age"
+    ],
+    [
+      423462932,
       0,
       1863610699,
       "c"
@@ -2721,163 +147,2591 @@
       "input"
     ]
   ],
-  "groups": [],
+  "groups": [
+    {
+      "id": 1032009737,
+      "name": "Rosette",
+      "nodes": [
+        {
+          "id": 919652401,
+          "type": "__internal/group/input",
+          "props": {},
+          "position": [-180, 218.05]
+        },
+        {
+          "id": 553077338,
+          "type": "__internal/group/output",
+          "props": {},
+          "position": [0, 0]
+        },
+        {
+          "id": 696830410,
+          "type": "max/core/mix_color",
+          "props": {
+            "a": [
+              108,
+              148,
+              78
+            ],
+            "b": [
+              68,
+              103,
+              47
+            ]
+          },
+          "position": [-240, 7.38]
+        },
+        {
+          "id": 564001095,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              1,
+              0.12,
+              0,
+              0.22,
+              0,
+              0.333,
+              1,
+              0.45,
+              0,
+              0.55,
+              0,
+              0.667,
+              1,
+              0.78,
+              0,
+              1,
+              0
+            ]
+          },
+          "position": [-270, 29.88]
+        },
+        {
+          "id": 1018465608,
+          "type": "max/core/alpha",
+          "props": {
+            "direction": 1
+          },
+          "position": [-300, 49.88]
+        },
+        {
+          "id": 1163660846,
+          "type": "max/plantarium/shape",
+          "props": {
+            "shape": [
+              50,
+              0,
+              49.15,
+              4,
+              47.45,
+              12,
+              45.33,
+              25,
+              44.05,
+              40,
+              44.48,
+              55,
+              45.75,
+              70,
+              47.45,
+              85,
+              48.3,
+              95,
+              48.64,
+              100
+            ]
+          },
+          "position": [-270, -199.62]
+        },
+        {
+          "id": 1871470438,
+          "type": "max/plantarium/leaf",
+          "props": {
+            "size": 0.177,
+            "thickness": 0.5,
+            "x_resolution": 19,
+            "x_curve": 0.3
+          },
+          "position": [-240, -199.62]
+        },
+        {
+          "id": 134968446,
+          "type": "max/plantarium/set_color",
+          "props": {},
+          "position": [-210, -199.62]
+        },
+        {
+          "id": 556781797,
+          "type": "max/plantarium/shape",
+          "props": {
+            "shape": [
+              50,
+              0,
+              49.32,
+              4,
+              47.96,
+              12,
+              46.26,
+              25,
+              45.24,
+              40,
+              45.58,
+              55,
+              46.6,
+              70,
+              47.96,
+              85,
+              48.64,
+              95,
+              48.91,
+              100
+            ]
+          },
+          "position": [-270, -148.62]
+        },
+        {
+          "id": 1392500763,
+          "type": "max/plantarium/leaf",
+          "props": {
+            "size": 0.177,
+            "thickness": 0.5,
+            "x_resolution": 19,
+            "x_curve": 0.3
+          },
+          "position": [-240, -148.62]
+        },
+        {
+          "id": 1122082277,
+          "type": "max/plantarium/set_color",
+          "props": {},
+          "position": [-210, -148.62]
+        },
+        {
+          "id": 118317330,
+          "type": "max/plantarium/shape",
+          "props": {
+            "shape": [
+              50,
+              0,
+              49.02,
+              5,
+              47.07,
+              15,
+              45.11,
+              30,
+              43.16,
+              50,
+              43.64,
+              65,
+              45.11,
+              78,
+              46.87,
+              88,
+              48.05,
+              96,
+              48.44,
+              100
+            ]
+          },
+          "position": [-270, -97.62]
+        },
+        {
+          "id": 798288730,
+          "type": "max/plantarium/leaf",
+          "props": {
+            "size": 0.177,
+            "thickness": 0.5,
+            "x_resolution": 19,
+            "x_curve": 0.3
+          },
+          "position": [-240, -97.62]
+        },
+        {
+          "id": 1032452290,
+          "type": "max/plantarium/set_color",
+          "props": {},
+          "position": [-210, -97.62]
+        },
+        {
+          "id": 1037893713,
+          "type": "max/plantarium/shape",
+          "props": {
+            "shape": [
+              50,
+              0,
+              49.23,
+              5,
+              47.7,
+              15,
+              46.17,
+              30,
+              44.65,
+              50,
+              45.03,
+              65,
+              46.17,
+              78,
+              47.55,
+              88,
+              48.47,
+              96,
+              48.78,
+              100
+            ]
+          },
+          "position": [-270, -46.62]
+        },
+        {
+          "id": 37385911,
+          "type": "max/plantarium/leaf",
+          "props": {
+            "size": 0.177,
+            "thickness": 0.5,
+            "x_resolution": 19,
+            "x_curve": 0.3
+          },
+          "position": [-240, -46.62]
+        },
+        {
+          "id": 1705747057,
+          "type": "max/plantarium/set_color",
+          "props": {},
+          "position": [-210, -46.62]
+        },
+        {
+          "id": 44119925,
+          "type": "max/plantarium/join",
+          "props": {},
+          "position": [-180, 7.38]
+        },
+        {
+          "id": 1932030315,
+          "type": "max/plantarium/deform",
+          "props": {
+            "mode": 1,
+            "amount": 0.3490658503988659
+          },
+          "position": [-150, 7.38]
+        },
+        {
+          "id": 664094069,
+          "type": "max/plantarium/deform",
+          "props": {
+            "mode": 2
+          },
+          "position": [-120, 25.05]
+        },
+        {
+          "id": 1630838061,
+          "type": "max/core/random",
+          "props": {
+            "min": -2,
+            "max": 2,
+            "per_path": 1
+          },
+          "position": [-150, 52.38]
+        },
+        {
+          "id": 219800427,
+          "type": "max/plantarium/deform",
+          "props": {
+            "mode": 3
+          },
+          "position": [-90, 73.25]
+        },
+        {
+          "id": 1297593959,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0,
+              0.3,
+              0,
+              1,
+              1
+            ]
+          },
+          "position": [-180, 90.38]
+        },
+        {
+          "id": 937617512,
+          "type": "max/core/alpha",
+          "props": {
+            "direction": 1
+          },
+          "position": [-210, 110.38]
+        },
+        {
+          "id": 1314371578,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0,
+              0.3,
+              1,
+              0.8,
+              1,
+              1,
+              0
+            ]
+          },
+          "position": [-180, 125.38]
+        },
+        {
+          "id": 1755786234,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-150, 90.38]
+        },
+        {
+          "id": 958223755,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 0.25
+          },
+          "position": [-120, 70.05]
+        },
+        {
+          "id": 822705119,
+          "type": "max/core/random",
+          "props": {
+            "min": 1.4,
+            "max": 2.4,
+            "uniform": 1,
+            "per_path": 1
+          },
+          "position": [-120, 110.05]
+        },
+        {
+          "id": 1582083957,
+          "type": "max/plantarium/deform",
+          "props": {},
+          "position": [-60, 87]
+        },
+        {
+          "id": 1510838152,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0.1,
+              0.5,
+              0.6,
+              1,
+              1
+            ]
+          },
+          "position": [-120, 148.05]
+        },
+        {
+          "id": 1561171009,
+          "type": "max/core/random",
+          "props": {
+            "min": -2,
+            "max": -0.8,
+            "per_path": 1
+          },
+          "position": [-120, 183.05]
+        },
+        {
+          "id": 589400877,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-90, 118.25]
+        },
+        {
+          "id": 1177926687,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0.55,
+              0.6,
+              0.9495,
+              1,
+              0.825
+            ]
+          },
+          "position": [-120, 366.05]
+        },
+        {
+          "id": 1194704306,
+          "type": "max/core/random",
+          "props": {
+            "min": 0.85,
+            "max": 1.15,
+            "per_instance": 1
+          },
+          "position": [-120, 401.05]
+        },
+        {
+          "id": 1296740578,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-90, 370.38]
+        },
+        {
+          "id": 1279962959,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0,
+              0.3,
+              0.25,
+              1,
+              1
+            ]
+          },
+          "position": [-90, 410.38]
+        },
+        {
+          "id": 933250465,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 2.1
+          },
+          "position": [-150, 436.55]
+        },
+        {
+          "id": 719252905,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0.35,
+              1,
+              0
+            ],
+            "max": 0.6
+          },
+          "position": [-180, 476.55]
+        },
+        {
+          "id": 668920048,
+          "type": "max/core/random",
+          "props": {
+            "min": 0,
+            "max": 0.35,
+            "per_instance": 1
+          },
+          "position": [-180, 511.55]
+        },
+        {
+          "id": 882917608,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 0
+          },
+          "position": [-150, 476.55]
+        },
+        {
+          "id": 1595895568,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 1
+          },
+          "position": [-120, 439.05]
+        },
+        {
+          "id": 712834659,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-60, 372.88]
+        },
+        {
+          "id": 1954664252,
+          "type": "max/plantarium/spiral",
+          "props": {
+            "height": 0.004,
+            "rotation": 2.4
+          },
+          "position": [-60, 232.05]
+        },
+        {
+          "id": 299098666,
+          "type": "max/core/round",
+          "props": {},
+          "position": [-90, 244.55]
+        },
+        {
+          "id": 572178341,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              1,
+              1,
+              0
+            ],
+            "min": 9,
+            "max": 24
+          },
+          "position": [-120, 247.05]
+        },
+        {
+          "id": 74288872,
+          "type": "max/plantarium/instance_from_points",
+          "props": {},
+          "position": [-30, 243.3]
+        },
+        {
+          "id": 841490292,
+          "type": "max/core/curve",
+          "props": {
+            "min": 0.35,
+            "max": 1.25
+          },
+          "position": [-90, 282.05]
+        },
+        {
+          "id": 891823149,
+          "type": "max/core/random",
+          "props": {
+            "min": -0.25,
+            "max": 0.25,
+            "per_instance": 1
+          },
+          "position": [-90, 317.05]
+        },
+        {
+          "id": 980152801,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 0
+          },
+          "position": [-60, 282.05]
+        }
+      ],
+      "edges": [
+        [
+          1018465608,
+          0,
+          564001095,
+          "value"
+        ],
+        [
+          564001095,
+          0,
+          696830410,
+          "factor"
+        ],
+        [
+          1163660846,
+          0,
+          1871470438,
+          "shape"
+        ],
+        [
+          1871470438,
+          0,
+          134968446,
+          "plant"
+        ],
+        [
+          696830410,
+          0,
+          134968446,
+          "color"
+        ],
+        [
+          556781797,
+          0,
+          1392500763,
+          "shape"
+        ],
+        [
+          1392500763,
+          0,
+          1122082277,
+          "plant"
+        ],
+        [
+          696830410,
+          0,
+          1122082277,
+          "color"
+        ],
+        [
+          118317330,
+          0,
+          798288730,
+          "shape"
+        ],
+        [
+          798288730,
+          0,
+          1032452290,
+          "plant"
+        ],
+        [
+          696830410,
+          0,
+          1032452290,
+          "color"
+        ],
+        [
+          1037893713,
+          0,
+          37385911,
+          "shape"
+        ],
+        [
+          37385911,
+          0,
+          1705747057,
+          "plant"
+        ],
+        [
+          696830410,
+          0,
+          1705747057,
+          "color"
+        ],
+        [
+          134968446,
+          0,
+          44119925,
+          "a"
+        ],
+        [
+          1122082277,
+          0,
+          44119925,
+          "b"
+        ],
+        [
+          1032452290,
+          0,
+          44119925,
+          "c"
+        ],
+        [
+          1705747057,
+          0,
+          44119925,
+          "d"
+        ],
+        [
+          44119925,
+          0,
+          1932030315,
+          "geometry"
+        ],
+        [
+          1932030315,
+          0,
+          664094069,
+          "geometry"
+        ],
+        [
+          1630838061,
+          0,
+          664094069,
+          "amount"
+        ],
+        [
+          664094069,
+          0,
+          219800427,
+          "geometry"
+        ],
+        [
+          937617512,
+          0,
+          1297593959,
+          "value"
+        ],
+        [
+          1297593959,
+          0,
+          1755786234,
+          "a"
+        ],
+        [
+          1314371578,
+          0,
+          1755786234,
+          "b"
+        ],
+        [
+          1755786234,
+          0,
+          958223755,
+          "a"
+        ],
+        [
+          958223755,
+          0,
+          219800427,
+          "amount"
+        ],
+        [
+          822705119,
+          0,
+          219800427,
+          "waves"
+        ],
+        [
+          219800427,
+          0,
+          1582083957,
+          "geometry"
+        ],
+        [
+          1510838152,
+          0,
+          589400877,
+          "a"
+        ],
+        [
+          1561171009,
+          0,
+          589400877,
+          "b"
+        ],
+        [
+          589400877,
+          0,
+          1582083957,
+          "amount"
+        ],
+        [
+          1177926687,
+          0,
+          1296740578,
+          "a"
+        ],
+        [
+          1194704306,
+          0,
+          1296740578,
+          "b"
+        ],
+        [
+          919652401,
+          1,
+          933250465,
+          "a"
+        ],
+        [
+          719252905,
+          0,
+          882917608,
+          "a"
+        ],
+        [
+          668920048,
+          0,
+          882917608,
+          "b"
+        ],
+        [
+          933250465,
+          0,
+          1595895568,
+          "a"
+        ],
+        [
+          882917608,
+          0,
+          1595895568,
+          "b"
+        ],
+        [
+          1595895568,
+          0,
+          1279962959,
+          "value"
+        ],
+        [
+          1296740578,
+          0,
+          712834659,
+          "a"
+        ],
+        [
+          1279962959,
+          0,
+          712834659,
+          "b"
+        ],
+        [
+          919652401,
+          0,
+          572178341,
+          "value"
+        ],
+        [
+          572178341,
+          0,
+          299098666,
+          "value"
+        ],
+        [
+          299098666,
+          0,
+          1954664252,
+          "amount"
+        ],
+        [
+          1954664252,
+          0,
+          74288872,
+          "points"
+        ],
+        [
+          1582083957,
+          0,
+          74288872,
+          "geometry"
+        ],
+        [
+          712834659,
+          0,
+          74288872,
+          "scale"
+        ],
+        [
+          841490292,
+          0,
+          980152801,
+          "a"
+        ],
+        [
+          891823149,
+          0,
+          980152801,
+          "b"
+        ],
+        [
+          980152801,
+          0,
+          74288872,
+          "angle"
+        ],
+        [
+          74288872,
+          0,
+          553077338,
+          "out_0"
+        ]
+      ],
+      "inputs": {
+        "habit": {
+          "label": "Habit",
+          "description": "0 = many leaves and many short scapes, 1 = few of both, the scapes long",
+          "type": "float",
+          "value": 0.5,
+          "min": 0,
+          "max": 1
+        },
+        "age": {
+          "label": "Age",
+          "type": "float",
+          "value": 1,
+          "min": 0,
+          "max": 1
+        }
+      },
+      "outputs": [
+        {
+          "type": "path",
+          "label": "Rosette"
+        }
+      ],
+      "frames": [
+        {
+          "id": 1,
+          "label": "Veins and midrib",
+          "color": "red",
+          "nodes": [
+            696830410,
+            564001095,
+            1018465608
+          ]
+        },
+        {
+          "id": 2,
+          "label": "Four leaf shapes",
+          "color": "green",
+          "nodes": [
+            1163660846,
+            1871470438,
+            134968446,
+            556781797,
+            1392500763,
+            1122082277,
+            118317330,
+            798288730,
+            1032452290,
+            1037893713,
+            37385911,
+            1705747057
+          ]
+        },
+        {
+          "id": 3,
+          "label": "Curl, twist and arch",
+          "color": "green",
+          "nodes": [
+            44119925,
+            1932030315,
+            664094069,
+            1630838061,
+            219800427,
+            1297593959,
+            937617512,
+            1314371578,
+            1755786234,
+            958223755,
+            822705119,
+            1582083957,
+            1510838152,
+            1561171009,
+            589400877
+          ]
+        },
+        {
+          "id": 4,
+          "label": "Unfolding",
+          "color": "blue",
+          "nodes": [
+            1177926687,
+            1194704306,
+            1296740578,
+            1279962959,
+            933250465,
+            719252905,
+            668920048,
+            882917608,
+            1595895568,
+            712834659
+          ]
+        },
+        {
+          "id": 5,
+          "label": "Spiral rosette",
+          "color": "green",
+          "nodes": [
+            1954664252,
+            299098666,
+            572178341,
+            74288872,
+            841490292,
+            891823149,
+            980152801
+          ]
+        }
+      ]
+    },
+    {
+      "id": 650581986,
+      "name": "Scapes",
+      "nodes": [
+        {
+          "id": 787165822,
+          "type": "__internal/group/input",
+          "props": {},
+          "position": [-330, 6.25]
+        },
+        {
+          "id": 727193887,
+          "type": "__internal/group/output",
+          "props": {},
+          "position": [0, 0]
+        },
+        {
+          "id": 1754369442,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 1.6
+          },
+          "position": [-300, 127.18]
+        },
+        {
+          "id": 1737591823,
+          "type": "max/core/random",
+          "props": {
+            "min": 0,
+            "max": 0.45,
+            "per_path": 1
+          },
+          "position": [-300, 167.18]
+        },
+        {
+          "id": 620728227,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 1
+          },
+          "position": [-270, 129.68]
+        },
+        {
+          "id": 684726642,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0.25,
+              0.7,
+              0.3,
+              0.9,
+              1,
+              1,
+              1
+            ]
+          },
+          "position": [-240, 109.68]
+        },
+        {
+          "id": 1370120668,
+          "type": "max/plantarium/stem",
+          "props": {
+            "thickness": 0.0016,
+            "taper": 0.3
+          },
+          "position": [-210, -87.32]
+        },
+        {
+          "id": 98781898,
+          "type": "max/core/round",
+          "props": {},
+          "position": [-240, -89.82]
+        },
+        {
+          "id": 1331908293,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              1,
+              1,
+              0
+            ],
+            "min": 4,
+            "max": 14
+          },
+          "position": [-270, -104.32]
+        },
+        {
+          "id": 1692635551,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              1,
+              1,
+              0
+            ],
+            "min": 0.14,
+            "max": 0.34
+          },
+          "position": [-270, -61.32]
+        },
+        {
+          "id": 1709413170,
+          "type": "max/core/random",
+          "props": {
+            "min": 0.75,
+            "max": 1.2,
+            "per_path": 1
+          },
+          "position": [-270, -26.32]
+        },
+        {
+          "id": 1838688866,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-240, -69.82]
+        },
+        {
+          "id": 584255773,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0,
+              0.42,
+              0,
+              0.7,
+              1,
+              1,
+              1
+            ]
+          },
+          "position": [-240, -29.82]
+        },
+        {
+          "id": 745592200,
+          "type": "max/plantarium/rotate",
+          "props": {
+            "axis": 0
+          },
+          "position": [-180, -68.57]
+        },
+        {
+          "id": 1928127233,
+          "type": "max/core/random",
+          "props": {
+            "min": 0.08,
+            "max": 0.6,
+            "uniform": 1,
+            "per_path": 1
+          },
+          "position": [-210, -37.32]
+        },
+        {
+          "id": 1914867428,
+          "type": "max/plantarium/rotate",
+          "props": {
+            "axis": 1,
+            "angle": 6.283185307179586,
+            "spread": 1
+          },
+          "position": [-150, -68.57]
+        },
+        {
+          "id": 1658103216,
+          "type": "max/plantarium/tropism",
+          "props": {
+            "settle": 0.35
+          },
+          "position": [-120, -57.32]
+        },
+        {
+          "id": 991874107,
+          "type": "max/core/random",
+          "props": {
+            "min": 0.6,
+            "max": 1,
+            "per_path": 1
+          },
+          "position": [-150, -38.57]
+        },
+        {
+          "id": 633814828,
+          "type": "max/plantarium/noise",
+          "props": {
+            "scale": 9,
+            "strength": 0.0035
+          },
+          "position": [-90, -44.57]
+        },
+        {
+          "id": 1244967192,
+          "type": "max/plantarium/set_color",
+          "props": {},
+          "position": [-60, -30.82]
+        },
+        {
+          "id": 127181205,
+          "type": "max/core/mix_color",
+          "props": {
+            "a": [
+              133,
+              152,
+              78
+            ],
+            "b": [
+              128,
+              98,
+              78
+            ]
+          },
+          "position": [-90, -9.57]
+        },
+        {
+          "id": 1433734375,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              1,
+              0.3,
+              0.25,
+              0.6,
+              0
+            ]
+          },
+          "position": [-150, 25.68]
+        },
+        {
+          "id": 1450511994,
+          "type": "max/core/random",
+          "props": {
+            "min": 0,
+            "max": 0.7,
+            "per_path": 1
+          },
+          "position": [-150, 60.68]
+        },
+        {
+          "id": 1052537466,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-120, 25.68]
+        },
+        {
+          "id": 1108604121,
+          "type": "max/plantarium/branch",
+          "props": {
+            "thickness": 0.9,
+            "lowest_branch": 1,
+            "amount": 1,
+            "angle": 1.35,
+            "taper": 0.5
+          },
+          "position": [-30, 109.68]
+        },
+        {
+          "id": 614201520,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              1,
+              1,
+              0
+            ],
+            "min": 0.022000000000000002,
+            "max": 0.044000000000000004
+          },
+          "position": [-90, 129.68]
+        },
+        {
+          "id": 1724303429,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-60, 117.18]
+        }
+      ],
+      "edges": [
+        [
+          787165822,
+          1,
+          1754369442,
+          "a"
+        ],
+        [
+          1754369442,
+          0,
+          620728227,
+          "a"
+        ],
+        [
+          1737591823,
+          0,
+          620728227,
+          "b"
+        ],
+        [
+          620728227,
+          0,
+          684726642,
+          "value"
+        ],
+        [
+          787165822,
+          0,
+          1331908293,
+          "value"
+        ],
+        [
+          1331908293,
+          0,
+          98781898,
+          "value"
+        ],
+        [
+          98781898,
+          0,
+          1370120668,
+          "amount"
+        ],
+        [
+          787165822,
+          0,
+          1692635551,
+          "value"
+        ],
+        [
+          1692635551,
+          0,
+          1838688866,
+          "a"
+        ],
+        [
+          1709413170,
+          0,
+          1838688866,
+          "b"
+        ],
+        [
+          1838688866,
+          0,
+          1370120668,
+          "length"
+        ],
+        [
+          620728227,
+          0,
+          584255773,
+          "value"
+        ],
+        [
+          584255773,
+          0,
+          1370120668,
+          "growth"
+        ],
+        [
+          1370120668,
+          0,
+          745592200,
+          "plant"
+        ],
+        [
+          1928127233,
+          0,
+          745592200,
+          "angle"
+        ],
+        [
+          745592200,
+          0,
+          1914867428,
+          "plant"
+        ],
+        [
+          1914867428,
+          0,
+          1658103216,
+          "plant"
+        ],
+        [
+          991874107,
+          0,
+          1658103216,
+          "strength"
+        ],
+        [
+          1658103216,
+          0,
+          633814828,
+          "plant"
+        ],
+        [
+          633814828,
+          0,
+          1244967192,
+          "plant"
+        ],
+        [
+          1433734375,
+          0,
+          1052537466,
+          "a"
+        ],
+        [
+          1450511994,
+          0,
+          1052537466,
+          "b"
+        ],
+        [
+          1052537466,
+          0,
+          127181205,
+          "factor"
+        ],
+        [
+          127181205,
+          0,
+          1244967192,
+          "color"
+        ],
+        [
+          1244967192,
+          0,
+          1108604121,
+          "plant"
+        ],
+        [
+          787165822,
+          0,
+          614201520,
+          "value"
+        ],
+        [
+          614201520,
+          0,
+          1724303429,
+          "a"
+        ],
+        [
+          684726642,
+          0,
+          1724303429,
+          "b"
+        ],
+        [
+          1724303429,
+          0,
+          1108604121,
+          "length"
+        ],
+        [
+          1108604121,
+          0,
+          727193887,
+          "out_0"
+        ]
+      ],
+      "inputs": {
+        "habit": {
+          "label": "Habit",
+          "type": "float",
+          "value": 0.5,
+          "min": 0,
+          "max": 1
+        },
+        "age": {
+          "label": "Age",
+          "type": "float",
+          "value": 1,
+          "min": 0,
+          "max": 1
+        }
+      },
+      "outputs": [
+        {
+          "type": "path",
+          "label": "Scapes"
+        }
+      ],
+      "frames": [
+        {
+          "id": 1,
+          "label": "Scape age",
+          "color": "blue",
+          "nodes": [
+            1754369442,
+            1737591823,
+            620728227,
+            684726642
+          ]
+        },
+        {
+          "id": 2,
+          "label": "Leafless scapes",
+          "color": "brown",
+          "nodes": [
+            1370120668,
+            98781898,
+            1331908293,
+            1692635551,
+            1709413170,
+            1838688866,
+            584255773,
+            745592200,
+            1928127233,
+            1914867428,
+            1658103216,
+            991874107,
+            633814828,
+            1244967192,
+            127181205,
+            1433734375,
+            1450511994,
+            1052537466
+          ]
+        },
+        {
+          "id": 3,
+          "label": "Spike stalk",
+          "color": "brown",
+          "nodes": [
+            1108604121,
+            614201520,
+            1724303429
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12038937,
+      "name": "Flower spikes",
+      "nodes": [
+        {
+          "id": 8543073,
+          "type": "__internal/group/input",
+          "props": {},
+          "position": [-390, 165.4]
+        },
+        {
+          "id": 1977767658,
+          "type": "__internal/group/output",
+          "props": {},
+          "position": [0, 0]
+        },
+        {
+          "id": 676285973,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 1.6
+          },
+          "position": [-360, 162.9]
+        },
+        {
+          "id": 625953116,
+          "type": "max/core/random",
+          "props": {
+            "min": 0,
+            "max": 0.45,
+            "per_path": 1
+          },
+          "position": [-360, 202.9]
+        },
+        {
+          "id": 421615676,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 1
+          },
+          "position": [-330, 164.4]
+        },
+        {
+          "id": 67782779,
+          "type": "max/core/alpha",
+          "props": {},
+          "position": [-360, 126.9]
+        },
+        {
+          "id": 1410494502,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 2.6
+          },
+          "position": [-330, 116.4]
+        },
+        {
+          "id": 1757973390,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 1,
+            "a": 1.7
+          },
+          "position": [-300, 99.15]
+        },
+        {
+          "id": 1741195771,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0,
+              0.72,
+              0,
+              0.86,
+              0.45,
+              1,
+              1
+            ]
+          },
+          "position": [-300, 139.15]
+        },
+        {
+          "id": 1954300791,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-270, 101.65]
+        },
+        {
+          "id": 795187596,
+          "type": "max/plantarium/shape",
+          "props": {
+            "shape": [
+              50,
+              100,
+              34,
+              85,
+              24,
+              55,
+              28,
+              28,
+              45,
+              6,
+              50,
+              0
+            ]
+          },
+          "position": [-270, -149.29]
+        },
+        {
+          "id": 655312505,
+          "type": "max/plantarium/leaf",
+          "props": {
+            "size": 0.011899999999999999,
+            "x_resolution": 5,
+            "y_curve": 0.25,
+            "x_curve": 0.3
+          },
+          "position": [-240, -174.79]
+        },
+        {
+          "id": 527957247,
+          "type": "max/plantarium/set_color",
+          "props": {
+            "color": [
+              140,
+              148,
+              80
+            ]
+          },
+          "position": [-210, -174.79]
+        },
+        {
+          "id": 1267965068,
+          "type": "max/plantarium/leaf",
+          "props": {
+            "size": 0.011899999999999999,
+            "x_resolution": 5,
+            "y_curve": 0.25,
+            "x_curve": 0.45
+          },
+          "position": [-240, -123.79]
+        },
+        {
+          "id": 1010743928,
+          "type": "max/plantarium/set_color",
+          "props": {
+            "color": [
+              122,
+              106,
+              66
+            ]
+          },
+          "position": [-210, -123.79]
+        },
+        {
+          "id": 1637903530,
+          "type": "max/core/random",
+          "props": {
+            "min": 0.85,
+            "max": 1.15,
+            "per_instance": 1
+          },
+          "position": [-270, -72.79]
+        },
+        {
+          "id": 1621125911,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0.75,
+              0.15,
+              0.95,
+              0.4,
+              0.8,
+              0.65,
+              0.55,
+              0.85,
+              0.3,
+              1,
+              0.04
+            ]
+          },
+          "position": [-270, -42.79]
+        },
+        {
+          "id": 81920059,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-240, -75.29]
+        },
+        {
+          "id": 98697678,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0.25,
+              0.7,
+              0.3,
+              0.9,
+              1,
+              1,
+              1
+            ]
+          },
+          "position": [-240, -35.29]
+        },
+        {
+          "id": 1616692326,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-210, -72.79]
+        },
+        {
+          "id": 1207745722,
+          "type": "max/plantarium/shape",
+          "props": {
+            "shape": [
+              50,
+              100,
+              22,
+              80,
+              18,
+              40,
+              32,
+              10,
+              50,
+              0
+            ]
+          },
+          "position": [-150, 190.88]
+        },
+        {
+          "id": 243482146,
+          "type": "max/plantarium/revolve",
+          "props": {
+            "size": 0.0026
+          },
+          "position": [-120, 190.88]
+        },
+        {
+          "id": 1873373226,
+          "type": "max/plantarium/set_color",
+          "props": {
+            "color": [
+              246,
+              244,
+              232
+            ]
+          },
+          "position": [-90, 190.88]
+        },
+        {
+          "id": 242853805,
+          "type": "max/plantarium/instance",
+          "props": {
+            "amount": 90,
+            "lowest_instance": 0,
+            "rotation": 2.4,
+            "angle": 1.2,
+            "pick": 1,
+            "face": 1
+          },
+          "position": [-150, 21.38]
+        },
+        {
+          "id": 543482725,
+          "type": "max/plantarium/join",
+          "props": {},
+          "position": [-180, 18.71]
+        },
+        {
+          "id": 1731062691,
+          "type": "max/core/random",
+          "props": {
+            "min": -0.12,
+            "max": 0.12,
+            "per_path": 1
+          },
+          "position": [-210, 55.88]
+        },
+        {
+          "id": 333809007,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 0
+          },
+          "position": [-180, 48.71]
+        },
+        {
+          "id": 388186883,
+          "type": "max/plantarium/branch",
+          "props": {
+            "thickness": 0.25,
+            "lowest_branch": 0.05,
+            "amount": 110,
+            "rotation": 2.4,
+            "taper": 0
+          },
+          "position": [-120, 53.05]
+        },
+        {
+          "id": 1956740594,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0,
+              0.12,
+              0,
+              0.3,
+              1,
+              1,
+              0.9
+            ]
+          },
+          "position": [-240, 101.88]
+        },
+        {
+          "id": 1939962975,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0,
+              0.22,
+              0,
+              0.38,
+              1,
+              0.68,
+              1,
+              0.86,
+              0,
+              1,
+              0
+            ]
+          },
+          "position": [-240, 136.88]
+        },
+        {
+          "id": 713741171,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-210, 101.88]
+        },
+        {
+          "id": 730518790,
+          "type": "max/core/random",
+          "props": {
+            "min": 0.5,
+            "max": 1.1,
+            "per_instance": 1
+          },
+          "position": [-210, 141.88]
+        },
+        {
+          "id": 1322731246,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2
+          },
+          "position": [-180, 96.71]
+        },
+        {
+          "id": 216874199,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 0.013000000000000001
+          },
+          "position": [-150, 71.38]
+        },
+        {
+          "id": 527436094,
+          "type": "max/core/random",
+          "props": {
+            "min": -0.2,
+            "max": 0.5,
+            "per_instance": 1
+          },
+          "position": [-150, 111.38]
+        },
+        {
+          "id": 1086229613,
+          "type": "max/plantarium/gravity",
+          "props": {
+            "strength": 0.5,
+            "elasticity": 0.4
+          },
+          "position": [-90, 60.8]
+        },
+        {
+          "id": 1608263491,
+          "type": "max/plantarium/instance",
+          "props": {
+            "amount": 1,
+            "lowest_instance": 1,
+            "rotation": 0.5,
+            "angle": 1.5707963267948966,
+            "face": 1
+          },
+          "position": [-60, 67.05]
+        },
+        {
+          "id": 363645742,
+          "type": "max/plantarium/path_info",
+          "props": {
+            "info": 5
+          },
+          "position": [-120, 116.05]
+        },
+        {
+          "id": 258644119,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 100
+          },
+          "position": [-90, 95.8]
+        },
+        {
+          "id": 864506669,
+          "type": "max/plantarium/set_color",
+          "props": {
+            "color": [
+              239,
+              235,
+              214
+            ]
+          },
+          "position": [-30, 67.05]
+        }
+      ],
+      "edges": [
+        [
+          8543073,
+          1,
+          676285973,
+          "a"
+        ],
+        [
+          676285973,
+          0,
+          421615676,
+          "a"
+        ],
+        [
+          625953116,
+          0,
+          421615676,
+          "b"
+        ],
+        [
+          67782779,
+          0,
+          1410494502,
+          "a"
+        ],
+        [
+          1410494502,
+          0,
+          1757973390,
+          "b"
+        ],
+        [
+          421615676,
+          0,
+          1741195771,
+          "value"
+        ],
+        [
+          1757973390,
+          0,
+          1954300791,
+          "a"
+        ],
+        [
+          1741195771,
+          0,
+          1954300791,
+          "b"
+        ],
+        [
+          795187596,
+          0,
+          655312505,
+          "shape"
+        ],
+        [
+          655312505,
+          0,
+          527957247,
+          "plant"
+        ],
+        [
+          795187596,
+          0,
+          1267965068,
+          "shape"
+        ],
+        [
+          1267965068,
+          0,
+          1010743928,
+          "plant"
+        ],
+        [
+          1637903530,
+          0,
+          81920059,
+          "a"
+        ],
+        [
+          1621125911,
+          0,
+          81920059,
+          "b"
+        ],
+        [
+          421615676,
+          0,
+          98697678,
+          "value"
+        ],
+        [
+          81920059,
+          0,
+          1616692326,
+          "a"
+        ],
+        [
+          98697678,
+          0,
+          1616692326,
+          "b"
+        ],
+        [
+          1207745722,
+          0,
+          243482146,
+          "shape"
+        ],
+        [
+          243482146,
+          0,
+          1873373226,
+          "plant"
+        ],
+        [
+          8543073,
+          0,
+          242853805,
+          "plant"
+        ],
+        [
+          527957247,
+          0,
+          543482725,
+          "a"
+        ],
+        [
+          1010743928,
+          0,
+          543482725,
+          "b"
+        ],
+        [
+          543482725,
+          0,
+          242853805,
+          "geometry"
+        ],
+        [
+          1616692326,
+          0,
+          242853805,
+          "scale"
+        ],
+        [
+          1954300791,
+          0,
+          333809007,
+          "a"
+        ],
+        [
+          1731062691,
+          0,
+          333809007,
+          "b"
+        ],
+        [
+          333809007,
+          0,
+          242853805,
+          "index"
+        ],
+        [
+          242853805,
+          0,
+          388186883,
+          "plant"
+        ],
+        [
+          1954300791,
+          0,
+          1939962975,
+          "value"
+        ],
+        [
+          1956740594,
+          0,
+          713741171,
+          "a"
+        ],
+        [
+          1939962975,
+          0,
+          713741171,
+          "b"
+        ],
+        [
+          713741171,
+          0,
+          1322731246,
+          "a"
+        ],
+        [
+          730518790,
+          0,
+          1322731246,
+          "b"
+        ],
+        [
+          1322731246,
+          0,
+          216874199,
+          "a"
+        ],
+        [
+          216874199,
+          0,
+          388186883,
+          "length"
+        ],
+        [
+          527436094,
+          0,
+          388186883,
+          "angle"
+        ],
+        [
+          388186883,
+          0,
+          1086229613,
+          "plant"
+        ],
+        [
+          1086229613,
+          0,
+          1608263491,
+          "plant"
+        ],
+        [
+          1873373226,
+          0,
+          1608263491,
+          "geometry"
+        ],
+        [
+          363645742,
+          0,
+          258644119,
+          "a"
+        ],
+        [
+          258644119,
+          0,
+          1608263491,
+          "scale"
+        ],
+        [
+          1608263491,
+          0,
+          864506669,
+          "plant"
+        ],
+        [
+          864506669,
+          0,
+          1977767658,
+          "out_0"
+        ]
+      ],
+      "inputs": {
+        "scapes": {
+          "label": "Scapes",
+          "type": "path"
+        },
+        "age": {
+          "label": "Age",
+          "type": "float",
+          "value": 1,
+          "min": 0,
+          "max": 1
+        }
+      },
+      "outputs": [
+        {
+          "type": "path",
+          "label": "Spikes"
+        }
+      ],
+      "frames": [
+        {
+          "id": 1,
+          "label": "Flowering wave",
+          "color": "blue",
+          "nodes": [
+            676285973,
+            625953116,
+            421615676,
+            67782779,
+            1410494502,
+            1757973390,
+            1741195771,
+            1954300791
+          ]
+        },
+        {
+          "id": 2,
+          "label": "Sepals",
+          "color": "violet",
+          "nodes": [
+            795187596,
+            655312505,
+            527957247,
+            1267965068,
+            1010743928,
+            1637903530,
+            1621125911,
+            81920059,
+            98697678,
+            1616692326
+          ]
+        },
+        {
+          "id": 3,
+          "label": "Anthers",
+          "color": "violet",
+          "nodes": [
+            1207745722,
+            243482146,
+            1873373226
+          ]
+        },
+        {
+          "id": 4,
+          "label": "Dense spike",
+          "color": "violet",
+          "nodes": [
+            242853805,
+            543482725,
+            1731062691,
+            333809007,
+            388186883,
+            1956740594,
+            1939962975,
+            713741171,
+            730518790,
+            1322731246,
+            216874199,
+            527436094,
+            1086229613,
+            1608263491,
+            363645742,
+            258644119,
+            864506669
+          ]
+        }
+      ]
+    },
+    {
+      "id": 970595890,
+      "name": "Roots",
+      "nodes": [
+        {
+          "id": 732168526,
+          "type": "__internal/group/input",
+          "props": {},
+          "position": [-300, 46.25]
+        },
+        {
+          "id": 39024655,
+          "type": "__internal/group/output",
+          "props": {},
+          "position": [0, 0]
+        },
+        {
+          "id": 1596523260,
+          "type": "max/plantarium/stem",
+          "props": {
+            "length": 0.07,
+            "thickness": 0.0005,
+            "taper": 0.8
+          },
+          "position": [-180, -18.75]
+        },
+        {
+          "id": 1841444458,
+          "type": "max/core/random_int",
+          "props": {
+            "min": 7,
+            "max": 13
+          },
+          "position": [-210, -8.75]
+        },
+        {
+          "id": 599191741,
+          "type": "max/core/curve",
+          "props": {
+            "curve": [
+              0,
+              0.02,
+              1,
+              1
+            ]
+          },
+          "position": [-210, 21.25]
+        },
+        {
+          "id": 87019947,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 2,
+            "b": 2.2
+          },
+          "position": [-270, 38.75]
+        },
+        {
+          "id": 103797566,
+          "type": "max/core/random",
+          "props": {
+            "min": 0,
+            "max": 0.35,
+            "per_path": 1
+          },
+          "position": [-270, 78.75]
+        },
+        {
+          "id": 1222157014,
+          "type": "max/core/math",
+          "props": {
+            "op_type": 1
+          },
+          "position": [-240, 41.25]
+        },
+        {
+          "id": 1395871784,
+          "type": "max/plantarium/rotate",
+          "props": {
+            "axis": 0
+          },
+          "position": [-150, 0]
+        },
+        {
+          "id": 285789345,
+          "type": "max/core/random",
+          "props": {
+            "min": 2.2,
+            "max": 2.8,
+            "per_path": 1
+          },
+          "position": [-180, 31.25]
+        },
+        {
+          "id": 79030660,
+          "type": "max/plantarium/rotate",
+          "props": {
+            "axis": 1,
+            "angle": 6.283185307179586,
+            "spread": 1
+          },
+          "position": [-120, 0]
+        },
+        {
+          "id": 383031376,
+          "type": "max/plantarium/noise",
+          "props": {
+            "scale": 8,
+            "strength": 0.006
+          },
+          "position": [-90, 0]
+        },
+        {
+          "id": 129725900,
+          "type": "max/plantarium/gravity",
+          "props": {
+            "strength": 0.55,
+            "elasticity": 0.9
+          },
+          "position": [-60, 0]
+        },
+        {
+          "id": 191477816,
+          "type": "max/plantarium/set_color",
+          "props": {
+            "color": [
+              214,
+              204,
+              188
+            ]
+          },
+          "position": [-30, 0]
+        }
+      ],
+      "edges": [
+        [
+          1841444458,
+          0,
+          1596523260,
+          "amount"
+        ],
+        [
+          732168526,
+          0,
+          87019947,
+          "a"
+        ],
+        [
+          87019947,
+          0,
+          1222157014,
+          "a"
+        ],
+        [
+          103797566,
+          0,
+          1222157014,
+          "b"
+        ],
+        [
+          1222157014,
+          0,
+          599191741,
+          "value"
+        ],
+        [
+          599191741,
+          0,
+          1596523260,
+          "growth"
+        ],
+        [
+          1596523260,
+          0,
+          1395871784,
+          "plant"
+        ],
+        [
+          285789345,
+          0,
+          1395871784,
+          "angle"
+        ],
+        [
+          1395871784,
+          0,
+          79030660,
+          "plant"
+        ],
+        [
+          79030660,
+          0,
+          383031376,
+          "plant"
+        ],
+        [
+          383031376,
+          0,
+          129725900,
+          "plant"
+        ],
+        [
+          129725900,
+          0,
+          191477816,
+          "plant"
+        ],
+        [
+          191477816,
+          0,
+          39024655,
+          "out_0"
+        ]
+      ],
+      "inputs": {
+        "age": {
+          "label": "Age",
+          "type": "float",
+          "value": 1,
+          "min": 0,
+          "max": 1
+        }
+      },
+      "outputs": [
+        {
+          "type": "path",
+          "label": "Roots"
+        }
+      ],
+      "frames": [
+        {
+          "id": 1,
+          "label": "Fibrous roots",
+          "color": "brown",
+          "nodes": [
+            1596523260,
+            1841444458,
+            599191741,
+            87019947,
+            103797566,
+            1222157014,
+            1395871784,
+            285789345,
+            79030660,
+            383031376,
+            129725900,
+            191477816
+          ]
+        }
+      ]
+    }
+  ],
   "frames": [
     {
       "id": 1,
-      "label": "Growth and time",
-      "color": "blue",
+      "label": "Plantain habit",
+      "color": "gray",
       "nodes": [
-        1009289662,
-        1360726429,
-        1184237876,
-        1234570733,
-        1635656481,
-        1723700841
-      ]
-    },
-    {
-      "id": 2,
-      "label": "Scapes",
-      "color": "brown",
-      "nodes": [
-        1410646018,
-        1206951752,
-        1835657851,
-        839760713,
-        789427856,
-        1183163656,
-        978589251,
-        553774730,
-        1548038039,
-        1084466994,
-        1136374010,
-        25531269,
-        1526223074,
-        1741039210,
-        1999213779,
-        496463689,
-        446130832,
-        1384331528,
-        469667730,
-        1823111897,
-        1943743384
-      ]
-    },
-    {
-      "id": 3,
-      "label": "Flower spikes",
-      "color": "violet",
-      "nodes": [
-        135805642,
-        682652896,
-        250666268,
-        1061978722,
-        917539562,
-        1248299951,
-        1265077570,
-        224928562,
-        1552047155,
-        926816248,
-        1411285405,
-        213125201,
-        162792344,
-        70098816,
-        141325848,
-        568526388,
-        818815680,
-        296910551,
-        713900714,
-        1487858572,
-        269175626,
-        694234474,
-        820016042,
-        160942968,
-        1047112871,
-        1063890490,
-        1100866234,
-        1084088615,
-        697149643,
-        1641887734,
-        163968305,
-        1909354260,
-        1689395872,
-        1703360604
-      ]
-    },
-    {
-      "id": 4,
-      "label": "Rosette",
-      "color": "green",
-      "nodes": [
-        1619314661,
-        1590638634,
-        277570981,
-        1004069054,
-        79973558,
-        1193696142,
-        1335443052,
-        791100632,
-        247749748,
-        916673511,
-        1039448673,
-        264527367,
-        56372350,
-        857916918,
-        214194510,
-        526201260,
-        1920095384,
-        437634484,
-        1408863890,
-        878462272,
-        1577138858,
-        637683749,
-        1560361239,
-        795835963,
-        658207334,
-        544784104,
-        84994940,
-        1808409751,
-        1825187370,
-        799106026,
-        238352761,
-        188019904,
-        623328312,
-        673661169,
-        1680523126,
-        1115507503,
-        757145087,
-        773922706,
-        1132285122,
-        934711986,
-        817742173,
-        1318562271,
-        248661543,
-        1775713192,
-        1892734905,
-        1328912809,
-        1278579952,
-        28577000
-      ]
-    },
-    {
-      "id": 5,
-      "label": "Roots",
-      "color": "brown",
-      "nodes": [
-        1428683514,
-        218170896,
-        1094337531,
-        1694480936,
-        696837197,
-        646504340,
-        90729572,
-        712016610,
-        1710270815,
-        1792306282,
-        1748693394,
-        97950938,
-        611098946
+        961290679
       ]
     }
   ],

@@ -8,12 +8,14 @@ group AgaveLeaf(
   arch: float = -0.18rad,
   fold: float = 0.45rad,
   twist: float = 0deg,
+  // How far a deform folds the leaf over above its middle
   bend: float = 0deg,
 ) -> (leaf: path) {
   frame "Blade" green {
-    let blade = shapes
+    let blade = shape([50,100, 39,97, 39.2,90, 39.2,80, 37.6,68, 36.4,58, 36.3,48, 37.3,38, 39.8,28,
+                       43.2,18, 46.4,9.5, 48.9,3, 50,0])
       |> leaf(
-        size: 3200cm,
+        size: 100cm,
         thickness: thickness,
         x_resolution: 14,
         y_curve: arch,
@@ -33,103 +35,150 @@ group AgaveLeaf(
     let margin_with_teeth = shape([50,100, 38.1,97, 38.3,90, 38.3,80, 36.7,68, 35.5,58, 35.4,48,
                                    36.4,38, 38.9,28, 42.6,18, 46,10, 48.2,5, 49.3,2, 50,0])
       |> serrate(teeth: 24, depth: curve([0,0, 0.05,1, 0.86,1, 0.92,0, 1,0], max: 1.2), skew: 0.5)
-      |> leaf(size: 3200cm, x_resolution: 14, y_curve: arch, y_twist: twist, x_curve: fold)
+      |> leaf(size: 100cm, x_resolution: 14, y_curve: arch, y_twist: twist, x_curve: fold)
       |> set_color(color: #6B4F38)
   }
 
-  let shapes = shape([50,100, 39,97, 39.2,90, 39.2,80, 37.6,68, 36.4,58, 36.3,48, 37.3,38, 39.8,28,
-                      43.2,18, 46.4,9.5, 48.9,3, 50,0])
+  frame "Bake and bend" green {
+    let bake_and_bend_instances = stem(length: 1cm, thickness: 0.1cm)
+      |> rotate(axis: x, angle: 270deg)
+      |> instance(geometry: blade, amount: 1, lowest_instance: 1, angle: 90deg)
+      |> instance(geometry: margin_with_teeth, amount: 1, lowest_instance: 1, angle: 90deg)
 
-  let instances = stem(length: 1cm, thickness: 0.1cm)
-    |> rotate(axis: x, angle: 270deg)
-    |> instance(geometry: blade, amount: 1, lowest_instance: 1, angle: 90deg)
-    |> instance(geometry: margin_with_teeth, amount: 1, lowest_instance: 1, angle: 90deg)
-
-  let deforms = to_geometry(instances, max_circle_segments: 3, max_points: 2, bake)
-    |> deform(amount: curve([0,0, 0.4,0, 0.58,1, 0.75,0.8, 1,0.3], max: bend))
-
-  return deforms
-}
-
-frame "Growth and time" blue {
-  let outer_leaf_age = curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], time, min: 0.2)
-  let outer_leaf_scale = random(0.85, 1.1)
-  let outer_leaf_age2 = time * 2
-  let outer_leaf_scale2 = random(-0.3, -0.1, uniform, per_instance)
-  let outer_leaf_age3 = outer_leaf_age2 - curve(max: 0.5) - outer_leaf_scale2
-  let outer_leaf_age4 = curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], time, min: 0.4)
-
-  let outer_leaf_age5 = outer_leaf_scale
-    * curve([0,0, 0.2,0.12, 0.6,0.75, 0.85,1, 1,1], outer_leaf_age3)
-    * outer_leaf_age4
-
-  let inner_cone_age = outer_leaf_age2 - curve(min: 0.5, max: 1.25) - outer_leaf_scale2
-
-  let inner_cone_age2 = outer_leaf_scale
-    * curve([0,0, 0.2,0.12, 0.6,0.75, 0.85,1, 1,1], inner_cone_age)
-    * outer_leaf_age4
-}
-
-frame "Leaf shape and habit" gray {
-  let outer_leaf_origin = random(0, 1, uniform, once)
-  let outer_leaf_origin2 = curve(outer_leaf_origin, min: 0.03, max: 0.052)
-  let outer_leaf_rotation = random(2.1rad, 2.8rad)
-  let outer_leaf_color = mix_color(#94ACA6, #A0B494, factor: random(0, 1, uniform, once))
-  let outer_leaf_angle = random(0.34, 0.58, uniform, once)
-  let outer_leaf_angle2 = random(-0.06, 0.06)
-}
-
-frame "Outer leaves" green {
-  let outer_leaf_age6 = curve([0,0.78, 0.3,0.9, 0.7,1, 1,1], max: outer_leaf_origin2)
-    * outer_leaf_age5
-
-  let outer_leaves = spiral(
-    vec3(y: outer_leaf_origin2 * 14cm * outer_leaf_age),
-    amount: round(curve(outer_leaf_origin, min: 6, max: 11) + random(-1, 1)),
-    height: 5cm * outer_leaf_age,
-    rotation: outer_leaf_rotation,
-  )
-    |> instance_from_points(
-      geometry: join(
-        AgaveLeaf(outer_leaf_color, fold: 0.6rad),
-        AgaveLeaf(outer_leaf_color, arch: 0.1rad, fold: 0.5rad, twist: 0.1rad, bend: -3.6rad),
-        AgaveLeaf(outer_leaf_color, arch: -0.1rad, fold: 0.7rad, twist: -0.08rad, bend: -2.6rad),
-        AgaveLeaf(outer_leaf_color, arch: -0.05rad, fold: 0.6rad, bend: -3.8rad),
-      ),
-      scale: outer_leaf_age7,
-      angle: curve(
-        [0,1, 0.3,0.97, 0.42,0.88, 0.55,0.68, 0.7,0.4, 0.85,0.15, 1,0],
-        outer_leaf_age3 * 0.5,
-        min: outer_leaf_angle,
-        max: 1.47rad,
-      )
-        + outer_leaf_angle2,
+    let bake_and_bend = to_geometry(
+      bake_and_bend_instances,
+      max_circle_segments: 3,
+      max_points: 2,
+      bake,
     )
+      |> deform(amount: curve([0,0, 0.4,0, 0.58,1, 0.75,0.8, 1,0.3], max: bend))
+  }
+
+  return bake_and_bend
 }
 
-frame "Inner cone" green {
-  let inner_cone_age3 = curve([0,1, 0.5,1, 0.8,0.94, 1,0.82], max: outer_leaf_origin2)
-    * inner_cone_age2
+group OuterLeaves(
+  // 0 = a compact plant with few leaves, 1 = a large one
+  habit: float = 0.5 in 0..1,
+  // How high the old leaves still point, in radians
+  lie: float = 0.46 in 0..1,
+  // 0 = blue-grey, 1 = grey-green
+  tone: float = 0.5 in 0..1,
+  age: float = 1 in 0..1,
+) -> (leaves: path) {
+  frame "Leaf age" blue {
+    let spiral_origin2 = curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], age, min: 0.2)
+    let spiral_scale = age * 2 - curve(max: 0.5) - random(-0.3, -0.1, uniform, per_instance)
 
-  let inner_cone = outer_leaves |> instance_from_points(
-    points: spiral(
-      vec3(y: 5cm * outer_leaf_age),
-      amount: round(curve(outer_leaf_origin, min: 7, max: 13) + random(-1, 1)),
-      height: 9cm * outer_leaf_age,
-      rotation: outer_leaf_rotation,
-    ),
-    geometry: AgaveLeaf(outer_leaf_color, arch: -0.12rad, fold: 0.95rad),
-    scale: inner_cone_age4,
-    angle: curve(
+    let spiral_scale2 = random(0.85, 1.1)
+      * curve([0,0, 0.2,0.12, 0.6,0.75, 0.85,1, 1,1], spiral_scale)
+      * curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], age, min: 0.4)
+
+    let spiral_angle = curve(
       [0,1, 0.3,0.97, 0.42,0.88, 0.55,0.68, 0.7,0.4, 0.85,0.15, 1,0],
-      inner_cone_age * 0.5,
-      min: outer_leaf_angle,
+      spiral_scale * 0.5,
+      min: lie,
       max: 1.47rad,
     )
-      + outer_leaf_angle2,
-  )
+      + random(-0.06rad, 0.06rad)
+  }
+
+  frame "Spiral" green {
+    let spiral_origin = curve(habit, min: 0.97, max: 1.68)
+
+    let spiral2 = spiral(
+      vec3(y: spiral_origin * 0.433cm * spiral_origin2),
+      amount: round(curve(habit, min: 6, max: 11) + random(-1, 1)),
+      height: 5cm * spiral_origin2,
+      rotation: random(2.1rad, 2.8rad),
+    )
+      |> instance_from_points(
+        geometry: leaf_variants,
+        scale: curve([0,0.78, 0.3,0.9, 0.7,1, 1,1], max: spiral_origin) * spiral_scale2,
+        angle: spiral_angle,
+      )
+  }
+
+  frame "Leaf variants" green {
+    let leaf_variant_color = mix_color(#94ACA6, #A0B494, factor: tone)
+
+    let leaf_variants = join(
+      AgaveLeaf(leaf_variant_color, fold: 0.6rad),
+      AgaveLeaf(leaf_variant_color, arch: 0.1rad, fold: 0.5rad, twist: 0.1rad, bend: -3.6rad),
+      AgaveLeaf(leaf_variant_color, arch: -0.1rad, fold: 0.7rad, twist: -0.08rad, bend: -2.6rad),
+      AgaveLeaf(leaf_variant_color, arch: -0.05rad, fold: 0.6rad, bend: -3.8rad),
+    )
+  }
+
+  return spiral2
 }
 
-let outer_leaf_age7 = (path.thickness + 0.01) * outer_leaf_age6
-let inner_cone_age4 = (path.thickness + 0.01) * inner_cone_age3
+group InnerCone(
+  leaves: path,
+  habit: float = 0.5 in 0..1,
+  lie: float = 0.46 in 0..1,
+  tone: float = 0.5 in 0..1,
+  age: float = 1 in 0..1,
+) -> (plant: path) {
+  frame "Leaf age" blue {
+    let cone_of_young_leaf_origin = curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], age, min: 0.2)
+
+    let cone_of_young_leaf_scale = age * 2
+      - curve(min: 0.5, max: 1.25)
+      - random(-0.3, -0.1, uniform, per_instance)
+
+    let cone_of_young_leaf_scale2 = random(0.85, 1.1)
+      * curve([0,0, 0.2,0.12, 0.6,0.75, 0.85,1, 1,1], cone_of_young_leaf_scale)
+      * curve([0,0, 0.3,0.25, 0.7,0.8, 1,1], age, min: 0.4)
+
+    let cone_of_young_leaf_angle = curve(
+      [0,1, 0.3,0.97, 0.42,0.88, 0.55,0.68, 0.7,0.4, 0.85,0.15, 1,0],
+      cone_of_young_leaf_scale * 0.5,
+      min: lie,
+      max: 1.47rad,
+    )
+      + random(-0.06rad, 0.06rad)
+  }
+
+  frame "Cone of young leaves" green {
+    let cone_of_young_leaves = leaves |> instance_from_points(
+      points: spiral(
+        vec3(y: 5cm * cone_of_young_leaf_origin),
+        amount: round(curve(habit, min: 7, max: 13) + random(-1, 1)),
+        height: 9cm * cone_of_young_leaf_origin,
+        rotation: random(2.1rad, 2.8rad),
+      ),
+      geometry: folded_leaf,
+      scale: curve([0,1, 0.5,1, 0.8,0.94, 1,0.82], max: curve(habit, min: 0.97, max: 1.68))
+        * cone_of_young_leaf_scale2,
+      angle: cone_of_young_leaf_angle,
+    )
+  }
+
+  frame "Folded leaf" green {
+    let folded_leaf = AgaveLeaf(
+      mix_color(#94ACA6, #A0B494, factor: tone),
+      arch: -0.12rad,
+      fold: 0.95rad,
+    )
+  }
+
+  return cone_of_young_leaves
+}
+
+frame "Agave habit" gray {
+  let habit = random(0, 1, uniform, once)
+}
+
+frame "Old leaf angle" blue {
+  let lie = random(0.34, 0.58, uniform, once)
+}
+
+frame "Leaf tone" red {
+  let tone = random(0, 1, uniform, once)
+}
+
+let inner_cone = OuterLeaves(habit, lie: lie, tone: tone, age: time)
+  |> InnerCone(habit: habit, lie: lie, tone: tone, age: time)
+
 output(to_geometry(inner_cone))
