@@ -13,7 +13,7 @@ group Stipe(
   radius_young: float = 0.5cm in 0..3cm,
   radius_old: float = 0.65cm in 0..3cm,
   // How far apart the tips of the stipes keep, about the radius of a cap
-  room: float = 1.9cm in 0..10cm,
+  room: float = 2.7cm in 0..10cm,
   color: color = #F6F4EE,
 ) -> (stipe: path, strands: path) {
   frame "Shape" brown {
@@ -229,8 +229,8 @@ group Cuticle(
         stretch: 0.45,
         softness: 0.15,
       ),
-      relief: curve([0,0, 0.12,0, 0.3,1, 0.75,0.8, 0.9,0.25, 1,0], max: depth * -1),
-      slide: curve([0,0, 0.12,0, 0.3,1, 0.75,0.9, 0.9,0.45, 1,0.2], max: lift * -1),
+      relief: curve([0,0, 0.2,0, 0.4,1, 0.75,0.8, 0.9,0.25, 1,0], max: depth * -1),
+      slide: curve([0,0, 0.22,0, 0.42,1, 0.75,0.9, 0.9,0.45, 1,0.2], max: lift * -1),
       color: color,
       opacity: curve([0,1, 0.45,1, 0.52,0.45, 0.58,0, 1,0], opacity),
     )
