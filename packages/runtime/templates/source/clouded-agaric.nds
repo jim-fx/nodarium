@@ -24,10 +24,11 @@ group Stipe(
     let shape2 = points
       |> stem(
         origin: vec3(
-          curve(path.position, min: -3.4cm, max: 3.4cm) * path.count + random(-3cm, 3cm, uniform),
-          y: 0.3cm,
+          curve(path.position, min: -3.4cm, max: 3.4cm) * path.count
+            + random(-4.5cm, 4.5cm, uniform),
+          y: -0.7cm,
           z: curve([0,0, 0.5,1, 1,0], path.position, max: 2.8cm) * path.count
-            + random(-3cm, 3cm, uniform),
+            + random(-4.5cm, 4.5cm, uniform),
         ),
         amount: random_int(3, 7),
         length: curve(
@@ -36,7 +37,7 @@ group Stipe(
           max: cap_radius * 2 * length,
         ),
         thickness: curve(
-          [0,0.6, 0.06,0.88, 0.15,1, 0.35,0.72, 0.55,0.36, 0.75,0.08, 0.9,0, 1,0.02],
+          [0,0.15, 0.07,0.8, 0.15,1, 0.35,0.72, 0.55,0.36, 0.75,0.08, 0.9,0, 1,0.02],
           min: shape_thickness,
           max: shape_thickness * (club * curve([0,1.25, 0.4,1.1, 0.7,1, 1,0.95], age)),
         ),
@@ -44,13 +45,18 @@ group Stipe(
       )
       |> trunk_kink(
         amount: 1,
-        lowest_kink: 0.15,
-        highest_kink: 0.3,
-        angle: random(-0.2094rad, 0.2094rad),
-        rotation: random(-1.0472rad, 1.0472rad),
+        lowest_kink: 0.06,
+        highest_kink: 0.35,
+        angle: random(-0.45rad, 0.45rad),
+        rotation: random(-3.1416rad, 3.1416rad),
       )
       |> rotate(axis: y, angle: random(0, 6.2832rad, uniform))
-      |> keep_apart(radius: cap_radius * curve([0,0.35, 0.5,0.72, 1,0.97], age))
+      |> rotate(axis: x, angle: random(-0.24rad, 0.24rad, uniform, per_path))
+      |> keep_apart(
+        radius: cap_radius
+          * curve([0,0.35, 0.5,0.72, 1,0.97], age)
+          * random(0.55, 1, uniform, per_path),
+      )
   }
 
   frame "Hyphae" gray {
@@ -84,9 +90,15 @@ group Cap(
         points: stipe |> points_on_path(amount: 1, lowest_point: 1),
         radius: curve(
           [0,1, 0.25,0, 0.5,1, 0.75,0, 1,1],
-          min: shape_radius * random(0.9, 1, uniform, per_path),
+          min: shape_radius * random(0.76, 0.96, uniform, per_path),
           max: shape_radius,
-        ),
+        )
+          * curve([0,0, 0.125,1, 0.375,0, 1,0], min: 1, max: random(0.76, 1.18, uniform, per_path))
+          * curve(
+            [0,0, 0.5,0, 0.667,1, 0.833,0, 1,0],
+            min: 1,
+            max: random(0.8, 1.2, uniform, per_path),
+          ),
         profile: [0,28.5, 8,28.8, 16,29.3, 26,29.8, 36,30.1, 44,30.2, 50,30],
         thickness: curve(
           [0,0.9, 0.2,1, 0.5,0.92, 0.7,0.7, 0.88,0.38, 1,0.14],
@@ -99,7 +111,11 @@ group Cap(
         waves: round(random(3, 7, uniform, per_path)),
         amplitude: curve(
           [0,0, 0.55,0, 1,1],
-          max: curve([0,0, 0.8,0, 1,1], age, max: random(0, 0.1, uniform, per_path)),
+          max: curve(
+            [0,0, 0.3,0.15, 0.6,0.55, 1,1],
+            age,
+            max: random(0.035, 0.11, uniform, per_path),
+          ),
         ),
         uneven_spacing: 0.7,
       )
@@ -123,10 +139,10 @@ group Cap(
 
   frame "Hyphae" gray {
     let hyphae = shape2.rest
-      |> strands(amount: 24, thickness: random(0.03cm, 0.05cm, uniform), wobble: 0.25)
+      |> strands(amount: 32, thickness: random(0.03cm, 0.05cm, uniform), wobble: 0.25)
       |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
       |> set_fibres(fibres: 0.25)
-      |> set_fill(fill: 4)
+      |> set_fill(fill: curve([0,6, 0.7,6, 0.86,3, 1,1.5]))
       |> set_color(color: color, depth: 10)
   }
 
@@ -225,7 +241,7 @@ frame "Stipe" brown {
   let stipe = Stipe(
     cuticle_age,
     cap_radius: stipe_cap_radius,
-    length: random(0.5, 0.68, uniform, per_path),
+    length: random(0.45, 0.82, uniform, per_path),
     club: random(1.6, 2.1, uniform, per_path),
     color: #F2F0EA,
   )
