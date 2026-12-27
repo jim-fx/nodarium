@@ -5,7 +5,7 @@ settings { time.t: 1, resolution.circle: 24, resolution.curve: 32 }
 group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems: path) {
   frame "Woody stems" brown {
     let woody_stems = spiral(
-      origin: vec3(0, 0.2264cm, 0),
+      origin: vec3(0, 0.6cm, 0),
       amount: random_int(11, 18),
       height: 1.8112cm,
       radius: 3.5cm,
@@ -16,7 +16,7 @@ group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems:
           * size
           * curve(age, min: 0.75),
         thickness: 0.0071 * curve(age, min: 0.3),
-        angle: curve(min: 0.22rad, max: 1.15rad) + random(-0.12rad, 0.12rad, uniform),
+        angle: curve(min: 0.3rad, max: 1.15rad) + random(-0.12rad, 0.12rad, uniform),
         taper: 0.85,
         growth: curve([0,0.05, 0.225,0.2, 0.45,0.425, 0.75,0.5, 1,1], woody_stem_growth, max: 2),
       )
@@ -75,9 +75,9 @@ group FlowerStems(
 
 group Leaves(shoots: path) -> (leaves: path) {
   frame "Narrow leaf" green {
-    let narrow_leaf = shape([50,100, 46.5,95, 45.5,85, 45.2,70, 45.2,55, 45.5,40, 46,25, 47.2,12,
-                             50,0])
-      |> leaf(size: 5.2cm, y_curve: -30deg, x_curve: -0.6rad)
+    let narrow_leaf = shape([50,100, 45.1,95, 43.7,85, 43.28,70, 43.28,55, 43.7,40, 44.4,25,
+                             46.08,12, 50,0])
+      |> leaf(size: 5cm, y_curve: -30deg, x_curve: -0.6rad)
       |> set_color(
         color: mix_color(
           #869A86,
@@ -86,8 +86,8 @@ group Leaves(shoots: path) -> (leaves: path) {
         ),
       )
 
-    let narrow_leaf_leaves = shape([50,100, 46.5,95, 45.5,85, 45.2,70, 45.2,55, 45.5,40, 46,25,
-                                    47.2,12, 50,0])
+    let narrow_leaf_leaves = shape([50,100, 45.1,95, 43.7,85, 43.28,70, 43.28,55, 43.7,40, 44.4,25,
+                                    46.08,12, 50,0])
       |> leaf(size: 4.6cm, y_curve: -48deg, y_twist: 0.5rad, x_curve: -0.6rad)
       |> set_color(
         color: mix_color(
@@ -97,8 +97,8 @@ group Leaves(shoots: path) -> (leaves: path) {
         ),
       )
 
-    let narrow_leaf_leaves2 = shape([50,100, 46.5,95, 45.5,85, 45.2,70, 45.2,55, 45.5,40, 46,25,
-                                     47.2,12, 50,0])
+    let narrow_leaf_leaves2 = shape([50,100, 45.1,95, 43.7,85, 43.28,70, 43.28,55, 43.7,40, 44.4,25,
+                                     46.08,12, 50,0])
       |> leaf(size: 4.8cm, y_curve: -8deg, y_twist: -0.4rad, x_curve: -0.6rad)
       |> set_color(
         color: mix_color(
@@ -118,7 +118,7 @@ group Leaves(shoots: path) -> (leaves: path) {
       |> set_color(color: mix_color(#8C9880, #9CAC98, factor: curve()))
       |> instance(
         geometry: join(narrow_leaf, narrow_leaf_leaves, narrow_leaf_leaves2),
-        amount: random_int(20, 32),
+        amount: random_int(28, 36),
         lowest_instance: curve([0,1, 1,0], path.index, max: 0.14),
         highest_instance: curve([0,0.95, 1,0.4], path.index),
         rotation: 90deg,
@@ -128,13 +128,13 @@ group Leaves(shoots: path) -> (leaves: path) {
       )
       |> instance(
         geometry: join(narrow_leaf, narrow_leaf_leaves, narrow_leaf_leaves2),
-        amount: 14,
+        amount: 24,
         lowest_instance: 0.2,
         highest_instance: curve([0,0.75, 1,0.32], path.index),
         rotation: 1.9rad,
         depth: 2,
         scale: curve([0,0, 0.25,0.3, 0.6,0.85, 0.8,1, 1,1], leaves_on_the_stem_age)
-          * random(0.35, 0.65, per_instance),
+          * random(0.4, 0.75, per_instance),
         angle: random(0.6rad, 1.25rad, per_instance),
       )
   }
