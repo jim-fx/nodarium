@@ -21,7 +21,7 @@ group MulleinLeaf(
 
     let veins2 = vein_stems |> branch_from_points(
       points: vein_stems |> points_on_path(
-        amount: random_int(18, 22),
+        amount: random_int(10, 13),
         lowest_point: 0.28,
         highest_point: 0.93,
         rotation: pi,
@@ -56,7 +56,7 @@ group MulleinLeaf(
         scale: size,
         smooth: 0.15,
         margin: blade_margin,
-        relief: 0.004,
+        relief: 0.0028,
         color: blade_color,
         variants: variants,
         bulge: 0.13,
@@ -126,7 +126,7 @@ group StemLeaves(
         rotation: 2.4rad,
         scale: size
           * lower_and_upper_leaf_age
-          * curve([0,1, 0.5,0.95, 0.75,0.8, 1,0.6])
+          * curve([0,1.25, 0.5,1, 0.75,0.75, 1,0.45])
           * random(0.68, 1.38, uniform, per_instance)
           * ((path.thickness + 0.01) / 0.057999999999999996),
         angle: 60deg + random(-18deg, 18deg, uniform, per_instance),
@@ -153,17 +153,17 @@ group StemLeaves(
 
   frame "Placement" green {
     let placement = leaf |> deform(amount: random(-0.35rad, 0.12rad, uniform, per_path))
-    let lower_and_upper_leaf_amount = random_int(16, 26)
+    let lower_and_upper_leaf_amount = random_int(22, 30)
     let lower_and_upper_leaf_lowest_instance = random(0.025, 0.06, uniform, once)
-    let lower_and_upper_leaf_highest_instance = random(0.4, 0.48, uniform, once)
-    let lower_and_upper_leaf_amount2 = random_int(12, 20)
-    let lower_and_upper_leaf_lowest_instance2 = random(0.5, 0.56, uniform, once)
-    let lower_and_upper_leaf_highest_instance2 = random(0.72, 0.9, uniform, once)
+    let lower_and_upper_leaf_highest_instance = random(0.36, 0.4, uniform, once)
+    let lower_and_upper_leaf_amount2 = random_int(18, 24)
+    let lower_and_upper_leaf_lowest_instance2 = random(0.39, 0.43, uniform, once)
+    let lower_and_upper_leaf_highest_instance2 = random(0.65, 0.675, uniform, once)
   }
 
   frame "Leaf bases" green {
-    let leaf_bases = shape([6,100, 7,90, 9,80, 12,70, 16,60, 21,50, 27,40, 33,30, 39,20, 44,10,
-                            48,3, 50,0])
+    let leaf_bases = shape([48,100, 39,96, 29,89, 25,80, 26,68, 30,55, 35,42, 40,30, 44,19, 47,9,
+                            49,3, 50,0])
       |> leaf(size: 0.24m, thickness: 1, x_resolution: 6, y_curve: 0.12rad, x_curve: 1.15rad)
       |> deform(mode: curl, amount: 198deg)
       |> set_color(color: #92A47C)
@@ -187,13 +187,13 @@ group FlowerSpike(
     let spike = plant
       |> branch(
         length: curve(
-          [0,0.5, 0.15,0.85, 0.35,1, 0.5,0.8, 0.65,1, 0.8,0.62, 1,0.32],
-          max: random(0.048m, 0.08m, uniform, once),
+          [0,0.75, 0.15,0.95, 0.35,1, 0.55,0.95, 0.75,0.82, 0.9,0.65, 1,0.35],
+          max: random(0.04m, 0.052m, uniform, once),
         )
-          * random(0.4, 1.8, uniform, per_path),
+          * random(0.75, 1.3, uniform, per_path),
         thickness: 0.35,
         offset_single: 0.5,
-        lowest_branch: random(0.42, 0.66, uniform, once),
+        lowest_branch: random(0.675, 0.73, uniform, once),
         amount: random_int(200, 260),
         angle: 62deg,
         taper: 0,
@@ -203,11 +203,11 @@ group FlowerSpike(
       |> set_color(color: #8C9876)
       |> instance(
         geometry: sepals_and_buds,
-        amount: random_int(22, 38),
+        amount: random_int(20, 28),
         lowest_instance: 0.1,
         rotation: 2.4rad,
         scale: spike_age * ((path.thickness + 0.01) / 0.013999999999999999),
-        angle: 45deg,
+        angle: 35deg,
       )
       |> instance(
         geometry: sepals_and_bud_leaves,
@@ -220,30 +220,32 @@ group FlowerSpike(
 
   frame "Flowering wave" blue {
     let spike_age = curve([0,0, 0.3,0.25, 1,1], path.grown)
-    let open_flower_growth = path.parent_position - age * 1.92 + random(1.54, 1.74, uniform, once)
+    let open_flower_growth = path.parent_position - age * 0.7 + random(0.39, 0.49, uniform, once)
   }
 
   frame "Sepals and buds" violet {
-    let sepals_and_buds = shape([50,100, 45,90, 41,78, 39,62, 39,45, 41,28, 44,14, 47,6, 50,0])
-      |> leaf(size: 0.05m, thickness: 1, x_resolution: 4, x_curve: 0.08rad)
+    let sepals_and_buds = shape([50,100, 33,93, 21,73, 22,48, 32,23, 43,7, 50,0])
+      |> revolve(size: 0.03m)
       |> set_color(color: mix_color(#76855F, #B4BE98, factor: alpha))
 
     let sepals_and_bud_leaves = shape([50,100, 47,95, 45,88, 42,80, 39,72, 36,64, 34,56, 33,48,
                                        32.5,40, 33,32, 34.5,24, 37,16, 40,9, 43,4, 46,0])
-      |> leaf(size: 0.034m, thickness: 2, x_resolution: 4, y_curve: 0.2rad, x_curve: 0.35rad)
+      |> leaf(size: 0.022m, thickness: 2, x_resolution: 4, y_curve: 0.2rad, x_curve: 0.35rad)
       |> set_color(color: mix_color(#76855F, #B4BE98, factor: alpha))
   }
 
   frame "Open flowers" violet {
     let open_flowers = spike
       |> branch(
-        length: 0.03m,
+        length: 0.038m,
         thickness: 0.6,
+        lowest_branch: 0.8,
         amount: random_int(1, 3),
         angle: 42deg,
         taper: 0.3,
-        growth: curve([0.5,0, 0.6,1, 0.75,1, 0.85,0], open_flower_growth)
-          * curve([0,0, 0.6,0, 0.61,1, 1,1], random(0, 1, uniform, per_path)),
+        growth: curve([0.56,0, 0.63,1, 0.74,1, 0.81,0], open_flower_growth)
+          * curve([0,0, 0.7,0, 0.76,1, 1,1], age)
+          * curve([0,0, 0.3,0, 0.31,1, 1,1], random(0, 1, uniform, per_path)),
       )
       |> noise(scale: 160, strength: 0.002)
       |> set_color(color: #8C9876)
@@ -263,7 +265,7 @@ group FlowerSpike(
   frame "Petals" violet {
     let petals = shape([50,100, 44,92, 36,80, 28,66, 22,52, 18,40, 16,28, 18,18, 23,10, 31,4, 40,1,
                         50,0])
-      |> leaf(size: 0.076m, thickness: 1, x_resolution: 4, y_curve: 0.15rad, x_curve: 0.2rad)
+      |> leaf(size: 0.02m, thickness: 1, x_resolution: 4, y_curve: 0.15rad, x_curve: 0.2rad)
       |> set_color(color: mix_color(#ECAF0F, #FAE046, factor: alpha))
   }
 
@@ -283,9 +285,10 @@ group Rosette(leaf: path, size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -
       |> instance_from_points(
         geometry: leaf |> deform(amount: random(-0.09rad, 0.21rad, uniform, per_path)),
         scale: spiral_rosette_scale,
-        angle: curve([0,0, 0.3,0.2, 0.7,0.62, 1,1], min: 15deg, max: 69deg)
+        angle: curve([0,0, 0.3,0.2, 0.7,0.62, 1,1], min: 19deg, max: 69deg)
           + random(-0.08rad, 0.12rad, uniform, per_instance),
       )
+      |> deform(amount: curve([0,0, 0.35,0.4, 1,1]) * random(-1.45rad, -0.65rad, per_instance))
   }
 
   return spiral_rosette
