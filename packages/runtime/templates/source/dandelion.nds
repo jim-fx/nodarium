@@ -5,7 +5,7 @@ settings { resolution.circle: 10, resolution.curve: 24, seed: 1, time.t: 1 }
 group Taproot(habit: float = 0.5 in 0..1, age: float = 1 in 0..1) -> (roots: path) {
   frame "Taproot and side roots" brown {
     let taproot_and_side_roots = stem(
-      vec3(y: 0.65cm),
+      vec3(y: 0.52cm),
       length: curve(habit, min: 9cm, max: 15cm),
       thickness: curve(habit, min: 0.45cm, max: 0.8cm),
       growth: curve([0,0.03, 0.5,0.3, 1,1], age),
