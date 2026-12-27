@@ -47,7 +47,7 @@ const ABOUT: Record<string, About> = {
   },
   grass: {
     species: 'Cenchrus purpurascens (fountain grass)',
-    notes: '22 arching culms, a plume of 360 bristles at the top of each and 13–20 leaf '
+    notes: '22 arching culms, a plume of 500 bristles at the top of each and 36–54 leaf '
       + 'blades at its base.'
   },
   palm: {
@@ -74,7 +74,8 @@ const ABOUT: Record<string, About> = {
   },
   bamboo: {
     species: 'Phyllostachys aurea (golden bamboo)',
-    notes: '6–14 jointed culms with 20–32 branches in pairs from half-way up, each with branchlets '
+    notes:
+      '6–14 jointed culms with 20–30 branches in pairs at their upper nodes, each with branchlets '
       + 'that end in 3–5 leaves.'
   },
   'lady-fern': {
@@ -123,7 +124,7 @@ const ABOUT: Record<string, About> = {
   yarrow: {
     species: 'Achillea millefolium (common yarrow)',
     notes: '1–3 upright stems with feathery leaves of paths, flat-topped clusters of small white '
-      + 'heads packed on a level table at the tip of the stem, reached by a few rays that split.'
+      + 'heads on a broad plate of tables at the tips of the stem and of side stalks.'
   },
   'woodland-strawberry': {
     species: 'Fragaria vesca (woodland strawberry)',

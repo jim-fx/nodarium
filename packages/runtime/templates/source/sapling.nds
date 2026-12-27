@@ -1,5 +1,5 @@
 nodarium 20
-settings { time.t: 1, resolution.circle: 24, resolution.curve: 56, resolution.leaf: 40 }
+settings { time.t: 1, resolution.circle: 24, resolution.curve: 64, resolution.leaf: 40 }
 
 group BirchLeaf(
   // How long the veins of the leaf are
@@ -71,8 +71,8 @@ group Trunk(
   frame "Trunk" brown {
     let trunk = stem(
       length: curve(habit, min: 200cm, max: 290cm) * curve(age, min: 0.75),
-      thickness: 2.4cm * curve(age, min: 0.25),
-      taper: 0.92,
+      thickness: curve([0,1.4, 0.015,1.18, 0.045,1, 1,1], max: 2.4cm) * curve(age, min: 0.25),
+      taper: 0.97,
       growth: curve([0,0.04, 0.225,0.15, 0.525,0.4, 0.75,0.5, 1,1], age, max: 2),
     )
       |> noise(scale: 5.754, strength: 0.0313, octaves: 2)
@@ -112,37 +112,46 @@ group Branches(trunk: path, habit: float = 0.5 in 0..1) -> (twigs: path) {
         angle: curve([0,0, 0.25,0, 1,1], min: 38deg, max: 62deg)
           + random(-6deg, 6deg)
           + curve(habit, min: 8deg, max: -14deg),
+        taper: curve([0,0.8, 0.3,0.8, 0.6,0.72, 1,0.45], path.parent_position),
         growth: curve([0,0, 0.7,0.5, 1,1], path.age * random(1.4, 1.8, uniform), max: 2.5),
       )
       |> gravity(strength: curve(habit, min: 0.25, max: 0.75), elasticity: 0.65)
-      |> noise(scale: 11.51, strength: 0.0521)
+      |> noise(scale: 7, strength: 0.04)
       |> set_color(color: mix_color(#C4BEB2, #7C543E, factor: curve([0,0, 0.35,0.8, 1,1])))
   }
 
   frame "Hanging twigs" brown {
     let hanging_twigs = branches
+      |> branch_from_points(
+        points: trunk |> points_on_path(amount: 4, lowest_point: 0.9, highest_point: 0.99),
+        length: random(8cm, 18cm, uniform),
+        thickness: 0.45,
+        angle: random(0.7rad, 1.1rad, uniform),
+        taper: 0.6,
+        growth: curve([0,0, 0.7,0.5, 1,1], path.age * 1.5, max: 2.5),
+      )
       |> branch(
         length: random(55cm, 85cm)
           * curve([0,0.35, 0.35,0.8, 0.7,1, 1,0.75])
           * curve([0,1, 0.3,1, 0.8,0.55, 1,0.4], path.parent_position)
           * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8)
           * curve(habit, min: 0.5),
-        thickness: 0.22,
+        thickness: curve([0,0.3, 0.6,0.34, 0.85,0.65, 1,1]),
         lowest_branch: 0.25,
-        highest_branch: 0.97,
         amount: round(
           random(9, 16)
             * (curve([0,1, 0.45,1, 1,0.3], path.parent_position) * curve(habit, min: 0.65)),
         ),
         angle: 0.55rad,
+        taper: 0.55,
         growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
       )
       |> gravity(
         strength: curve([0,0.3, 0.3,0.6, 0.7,0.95, 1,1], path.length * 2.5, max: 1.25)
           * curve([0,1, 0.35,1, 0.6,0.583, 0.8,0.4375, 1,0.35], max: 2.857),
-        elasticity: 0.125,
+        elasticity: 0.22,
       )
-      |> noise(scale: 18, strength: 0.035)
+      |> noise(scale: 8, strength: 0.025)
       |> set_color(color: #684232)
   }
 
@@ -181,8 +190,8 @@ group Leaves(twigs: path) -> (leaves: path) {
 
 group BarkMarks(plant: path, trunk: path) -> (plant: path) {
   frame "One mark" brown {
-    let one_mark_leaves = shape([50,100, 0,99, 50,0])
-      |> leaf(size: 100cm)
+    let one_mark_leaves = shape([50,100, 40,96, 37,80, 40,62, 38,44, 43,26, 46,12, 50,0])
+      |> leaf(size: 100cm, y_curve: 1rad)
       |> set_color(color: #2E2826)
 
     let one_mark_instances = stem(length: 100cm, thickness: 0.1cm)
@@ -196,14 +205,67 @@ group BarkMarks(plant: path, trunk: path) -> (plant: path) {
       )
 
     let one_mark = to_geometry(one_mark_instances, max_circle_segments: 3, max_points: 2, bake)
+
+    let one_mark_leaves2 = shape([50,100, 41,97, 42,82, 40,66, 44,48, 46,32, 48,16, 50,0])
+      |> leaf(size: 55cm, y_curve: 0.55rad)
+      |> set_color(color: #2E2826)
+
+    let one_mark_instances2 = stem(length: 100cm, thickness: 0.1cm)
+      |> rotate(axis: x, angle: 270deg)
+      |> instance(
+        geometry: one_mark_leaves2,
+        amount: 2,
+        lowest_instance: 1,
+        rotation: pi,
+        face: path,
+      )
+
+    let one_mark_to_geometrys = to_geometry(
+      one_mark_instances2,
+      max_circle_segments: 3,
+      max_points: 2,
+      bake,
+    )
+
+    let one_mark_leaves3 = shape([50,100, 16,92, 26,76, 30,60, 37,44, 43,28, 47,14, 50,0])
+      |> leaf(size: 95cm, y_curve: 0.95rad)
+      |> set_color(color: #2E2826)
+
+    let one_mark_instances3 = stem(length: 100cm, thickness: 0.1cm)
+      |> rotate(axis: x, angle: 270deg)
+      |> instance(
+        geometry: one_mark_leaves3,
+        amount: 2,
+        lowest_instance: 1,
+        rotation: pi,
+        face: path,
+      )
+
+    let one_mark_to_geometrys2 = to_geometry(
+      one_mark_instances3,
+      max_circle_segments: 3,
+      max_points: 2,
+      bake,
+    )
   }
 
   frame "Marks around the trunk" brown {
-    let marks_around_the_trunk = plant |> instance_from_points(
-      points: trunk |> points_on_path(amount: 24, lowest_point: 0.04, highest_point: 0.55),
-      geometry: one_mark,
-      scale: path.thickness * random(1.01, 1.06, uniform, per_instance),
-    )
+    let marks_around_the_trunk = plant
+      |> instance_from_points(
+        points: trunk |> points_on_path(amount: 52, lowest_point: 0.03, highest_point: 0.74),
+        geometry: join(one_mark, one_mark_to_geometrys, one_mark_to_geometrys),
+        scale: path.thickness * random(1.015, 1.03, uniform, per_instance),
+      )
+      |> instance_from_points(
+        points: trunk |> points_on_path(
+          amount: 13,
+          lowest_point: 0.015,
+          highest_point: 0.5,
+          rotation: 4.1rad,
+        ),
+        geometry: join(one_mark_to_geometrys2, one_mark),
+        scale: path.thickness * random(1.02, 1.035, uniform, per_instance),
+      )
   }
 
   return marks_around_the_trunk
