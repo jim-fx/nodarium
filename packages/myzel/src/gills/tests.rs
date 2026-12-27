@@ -607,10 +607,41 @@ fn decurrent_gills_stay_on_the_stipe_and_get_lower() {
         assert!(x < STIPE_RADIUS + 0.006 + p.thickness, "{x} from the axis, off the stipe");
     }
     // lower and lower: how far they stand off the stipe, from the top down
-    let stand_off = |y: f32| on_stipe.iter().filter(|q| (q.y - y).abs() < 0.0005).map(|q| from_axis(*q)).fold(0.0, f32::max) - STIPE_RADIUS;
+    let stand_off = |y: f32| on_stipe.iter().filter(|q| (q.y - y).abs() < 0.0011).map(|q| from_axis(*q)).fold(0.0, f32::max) - STIPE_RADIUS;
     let (high, middle, low) = (stand_off(junction - 0.013), stand_off(junction - 0.016), stand_off(junction - 0.019));
     assert!(high > middle && middle > low, "{high}, {middle}, {low} off the stipe");
     assert!(high < 0.6 * 0.006 && low < 0.1 * 0.006);
+}
+
+#[test]
+fn a_decurrent_gill_with_little_cap_runs_down_less() {
+    // the cap ends just outside the stipe on the side of -x, like that of a fan on its stipe
+    let lopsided: Vec<Vec<i32>> = rays(0.0)
+        .into_iter()
+        .map(|mut ray| {
+            let path = wrap_path_mut(&mut ray);
+            let n = path.points.len() / 4;
+            if path.points[(n - 1) * 4] < HINGE.x {
+                for p in path.points.chunks_exact_mut(4) {
+                    let (x, z) = (p[0] - HINGE.x, p[2] - HINGE.z);
+                    if x < 0.0 {
+                        let k = 1.6 * STIPE_RADIUS / RADIUS;
+                        (p[0], p[2]) = (HINGE.x + x * k, HINGE.z + z * k);
+                    }
+                }
+            }
+            ray
+        })
+        .collect();
+    let mesh = plates(&with_stipe(lopsided), &pattern(24, 0.014), &decurrent(0.02));
+    let lowest = |side: f32| {
+        vertices(&mesh)
+            .into_iter()
+            .filter(|q| from_axis(*q) < 0.008 && (q.x - HINGE.x) * side > 0.002)
+            .map(|q| q.y)
+            .fold(f32::MAX, f32::min)
+    };
+    assert!(lowest(-1.0) > lowest(1.0) + 0.008, "{} against {}", lowest(-1.0), lowest(1.0));
 }
 
 #[test]
