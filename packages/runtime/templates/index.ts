@@ -144,7 +144,7 @@ const ABOUT: Record<string, About> = {
   'champignon-groomed': { notes: 'The Stipe, Cap, Gills and Veil groups, grown by time.' },
   'fly-agaric': {
     notes: 'One fruit body, from a white egg to a flat cap, on a stout '
-      + 'stipe that swells into a bulb with scaly girdles, with the Cuticle and Volva groups.'
+      + 'stipe that swells into a bulb with scaly girdles, with the Cuticle group.'
   },
   porcini: {
     notes: 'The Stipe and Cap groups, a Pores group instead of the Gills and a Reticulation net on '
