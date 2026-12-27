@@ -3,9 +3,10 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 
 export const BENCH_USAGE = `Usage: pnpm bench [target...] [options]
 
-  target           a template of benchmark/templates, a template id of the runtime or the path
-                   of a graph or project file. Without one: the six templates of
-                   benchmark/templates, each with and without the cache, as CI runs them
+  target           a template id of the runtime, the path of a graph or project file, or
+                   bench/<name> for a graph of benchmark/templates, frozen copies that don't
+                   change with the templates. Without one: these six, each with and without
+                   the cache, as CI runs them
   --runs n         runs per benchmark, by default 100 for a plant, 8 for a mushroom and 50
                    for a mushroom with the cache
   --warmups n      runs before the measured ones, by default 10, 1 and 5
@@ -29,8 +30,8 @@ export const BENCH_USAGE = `Usage: pnpm bench [target...] [options]
 
 export const PROFILE_USAGE = `Usage: pnpm run profile <target> [options]
 
-  target               a template of benchmark/templates, a template id of the runtime or the
-                       path of a graph or project file
+  target               a template id of the runtime, the path of a graph or project file, or
+                       bench/<name> for a frozen graph of benchmark/templates
   --seed n             1 by default
   --builds n           builds of the graph, the first is cold, 3 by default
   --cache              runs with the cache of the runtime and the same seed

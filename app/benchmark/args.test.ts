@@ -85,23 +85,19 @@ describe('pnpm bench', () => {
 });
 
 describe('targets', () => {
-  const benchNames = ['plant', 'porcini'];
-  const exists = (path: string) => path === '/work/plant.json' || path === '/work/porcini';
+  const names = { bench: ['plant', 'porcini'], runtime: ['fern', 'porcini'] };
+  const exists = (path: string) => path === '/work/plant.json' || path === '/work/plant';
+  const resolve = (target: string) => resolveTarget(target, names, exists, '/work');
 
-  it('takes a template of benchmark/templates first, then a file, then a template id', () => {
-    expect(resolveTarget('plant', benchNames, exists, '/work')).toEqual({
-      kind: 'bench',
-      name: 'plant'
-    });
-    expect(resolveTarget('porcini', benchNames, exists, '/work').kind).toBe('bench');
-    expect(resolveTarget('plant.json', benchNames, exists, '/work')).toEqual({
-      kind: 'source',
-      target: '/work/plant.json'
-    });
-    expect(resolveTarget('fern', benchNames, exists, '/work')).toEqual({
-      kind: 'source',
-      target: 'fern'
-    });
+  it('takes the template of the runtime, not the frozen copy the bench has of it', () => {
+    expect(resolve('porcini')).toEqual({ kind: 'source', target: 'porcini' });
+    expect(resolve('bench/porcini')).toEqual({ kind: 'bench', name: 'porcini' });
+    expect(resolve('fern')).toEqual({ kind: 'source', target: 'fern' });
+  });
+
+  it('takes a graph only the bench has by its name, and files by their path', () => {
+    expect(resolve('plant')).toEqual({ kind: 'bench', name: 'plant' });
+    expect(resolve('plant.json')).toEqual({ kind: 'source', target: '/work/plant.json' });
   });
 
   it('scales an input of every node of a type, in groups too, whole numbers stay whole', () => {

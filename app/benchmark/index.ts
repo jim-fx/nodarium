@@ -119,14 +119,14 @@ async function benchmarks(options: BenchOptions) {
   if (!options.targets.length) {
     return Promise.all(
       Object.entries(DEFAULT_TEMPLATES).map(async ([name, runs]) => ({
-        ...(await loadTarget(name)),
+        ...(await loadTarget(`bench/${name}`)),
         ...runs
       }))
     );
   }
   return Promise.all(options.targets.map(async target => {
     const loaded = await loadTarget(target);
-    return { ...loaded, ...(DEFAULT_TEMPLATES[target] ?? defaultsFor(loaded.graph)) };
+    return { ...loaded, ...(DEFAULT_TEMPLATES[loaded.name] ?? defaultsFor(loaded.graph)) };
   }));
 }
 
