@@ -512,8 +512,15 @@ impl Slice {
     }
 }
 
-/// Rows of a plate from the top to the gill edge
-const PLATE_ROWS: usize = 8;
+/// Rows of a gill from the top to the gill edge. The sides of a plate only curve where its edge
+/// waves, a fold needs more rows for its round back.
+fn rows(profile: GillProfile) -> usize {
+    match profile {
+        GillProfile::Plate => 5,
+        GillProfile::Fold => 8,
+    }
+}
+
 /// A plate is this share of its thickness thinner at the gill edge than at the top
 const EDGE_THINNING: f32 = 0.5;
 /// A fold is this share of its width wider where it comes out of the flesh, so it grows out of
@@ -553,8 +560,8 @@ fn row(k: usize, surface: f32, profile: GillProfile) -> f32 {
         return 0.0;
     }
     let t = match profile {
-        GillProfile::Plate => (k - 1) as f32 / (PLATE_ROWS - 2) as f32,
-        GillProfile::Fold => (0.5 * PI * (k - 1) as f32 / (PLATE_ROWS - 1) as f32).sin(),
+        GillProfile::Plate => (k - 1) as f32 / (rows(profile) - 2) as f32,
+        GillProfile::Fold => (0.5 * PI * (k - 1) as f32 / (rows(profile) - 1) as f32).sin(),
     };
     surface + (1.0 - surface) * t
 }
@@ -580,13 +587,13 @@ fn add_plate(mesh: &mut impl MeshBuild, plate: &[Slice], thickness: f32, profile
         };
         place(slice.at(1.0) - slice.normal * rim, i)
     };
-    let grid = SheetGrid { columns: m, rows: PLATE_ROWS, wrap: false };
+    let grid = SheetGrid { columns: m, rows: rows(profile), wrap: false };
     add_sheet(mesh, grid, |i, k| face(1.0, i, k), |i, k| face(-1.0, i, k), Some(&edge));
 }
 
 /// The vertices and faces [`add_plate`] adds for a plate of `slices`
-fn plate_size(slices: usize) -> (usize, usize) {
-    sheet_size(SheetGrid { columns: slices, rows: PLATE_ROWS, wrap: false }, true)
+fn plate_size(slices: usize, profile: GillProfile) -> (usize, usize) {
+    sheet_size(SheetGrid { columns: slices, rows: rows(profile), wrap: false }, true)
 }
 
 /// The stipe a cap sits on, as its path: the middle line and the radius along it
@@ -900,7 +907,7 @@ fn gills_by(inputs: &GillInputs, profile: GillProfile, read_depth: impl FnMut(&m
 
 /// The vertices and faces of the mesh of `plates`
 fn plates_size(plates: &[Plate]) -> (usize, usize) {
-    plates.iter().map(|plate| plate_size(plate.slices.len())).fold((0, 0), |(v, f), (pv, pf)| (v + pv, f + pf))
+    plates.iter().map(|plate| plate_size(plate.slices.len(), plate.profile)).fold((0, 0), |(v, f), (pv, pf)| (v + pv, f + pf))
 }
 
 fn add_plates(mesh: &mut impl MeshBuild, plates: &[Plate]) {

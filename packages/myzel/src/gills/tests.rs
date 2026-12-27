@@ -403,7 +403,8 @@ fn plates_and_folds_lie_where_the_same_pattern_has_its_stripes() {
         let plate = build(&cap(0.0), &pattern(24, 0.014), &p, GillProfile::Plate);
         let fold = build(&cap(0.0), &pattern(24, 0.014), &p, GillProfile::Fold);
         assert_eq!(plate.paths.len(), fold.paths.len());
-        assert_eq!(plate.mesh.vertex_count(), fold.mesh.vertex_count());
+        let slices = |g: &Gills, profile| g.mesh.vertex_count() / (2 * rows(profile) + 1);
+        assert_eq!(slices(&plate, GillProfile::Plate), slices(&fold, GillProfile::Fold));
         // every gill is a stack of 6 paths here, ⌈(half the 4 mm flesh + 2 mm) / (0.75 × 1.1 mm)⌉ + 1
         let strands = 6;
         assert_eq!(plate.paths.len() % strands, 0);
@@ -494,7 +495,7 @@ fn a_plate_is_as_thick_as_the_input_at_its_top_and_thinner_at_its_edge() {
     let mut mesh = Mesh::default();
     add_plate(&mut mesh, &plate, 0.0004, GillProfile::Plate, |q, _| q);
     let vertex = |v: usize| Vec3::from_slice(&mesh.positions[v * 3..v * 3 + 3]);
-    let (m, rows) = (plate.len(), PLATE_ROWS);
+    let (m, rows) = (plate.len(), rows(GillProfile::Plate));
     assert_eq!(mesh.vertex_count(), m * (2 * rows + 1));
     let thick = |k: usize| vertex(2 * rows + k).distance(vertex((m + 2) * rows + k));
     assert!((thick(0) - 0.0004).abs() < 1e-6, "the top is {} thick", thick(0));
