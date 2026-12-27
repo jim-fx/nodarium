@@ -130,7 +130,7 @@ group Cap(
 
   frame "Hyphae" gray {
     let hyphae = shape2.rest
-      |> strands(amount: 28, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
+      |> strands(amount: 18, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
       |> set_fibres(fibres: 0.25)
       |> set_fill(fill: curve([0,4, 0.6,4, 0.85,1.5, 1,1]))
       |> set_color(

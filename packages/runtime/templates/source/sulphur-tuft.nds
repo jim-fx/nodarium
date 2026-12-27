@@ -122,7 +122,7 @@ group Cap(
 
   frame "Hyphae" gray {
     let hyphae = shape2.rest
-      |> strands(amount: 32, thickness: random(0.03cm, 0.05cm, uniform), wobble: 0.25)
+      |> strands(amount: 20, thickness: random(0.03cm, 0.05cm, uniform), wobble: 0.25)
       |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
       |> neighbour_sensing(strength: 1, range: 0.4cm, bundling: 0.4, max_offset: 0.08cm)
       |> set_fibres(fibres: 0.5)

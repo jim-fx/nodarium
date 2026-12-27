@@ -1411,7 +1411,7 @@
           "id": 255770899,
           "type": "max/myzel/strands",
           "props": {
-            "amount": 32,
+            "amount": 20,
             "wobble": 0.25
           },
           "position": [-180, 78.13]
