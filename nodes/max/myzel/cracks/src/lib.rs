@@ -42,6 +42,8 @@ const WAVE: f32 = 0.1;
 const WAVE_LENGTH: f32 = 0.7;
 /// Every edge is between 1 - this and 1 + this times the width wide
 const WIDTH_SPREAD: f32 = 0.5;
+/// From this many spacings on no island is left between the cracks, the pattern is solid
+const SOLID_WIDTH: f32 = 4.5;
 
 pub struct Params {
     pub radius: f32,
@@ -201,6 +203,10 @@ pub fn cracks(p: &Params) -> Pattern {
         let rings = (0..rings).map(|i| vec![0.0; ring_cells(outer * i as f32 / (rings - 1) as f32, cell)]).collect();
         return Pattern { inner: 0.0, outer, spacing, rings };
     }
+    if p.width.iter().all(|&w| w >= SOLID_WIDTH * spacing) {
+        // a node that refines a mesh along the pattern goes by the number of its rings
+        return Pattern { inner: 0.0, outer, spacing, rings: vec![vec![1.0; 3]; rings] };
+    }
     let patches = Patches::new(&p);
     let mut near = near::Near::new(&patches, spacing);
     let blur = (p.softness.clamp(0.0, 1.0) * 0.5 * spacing).max(cell);
@@ -252,6 +258,23 @@ mod tests {
 
     fn params(width: f32) -> Params {
         Params { radius: 0.03, spacing: 0.004, width: vec![width; 2], stretch: 1.0, softness: 0.0, seed: 3 }
+    }
+
+    #[test]
+    fn cracks_a_few_spacings_wide_leave_no_island() {
+        // just below the shortcut every value is computed, and there is nothing left either
+        let just_below = |p: &Params| Params { width: vec![SOLID_WIDTH * 0.999 * p.spacing; 2], ..*p };
+        for seed in 0..12 {
+            for stretch in [0.2, 0.5, 1.0, 1.6, 4.0] {
+                let p = Params { stretch, seed, ..params(0.0) };
+                let computed = cracks(&just_below(&p));
+                assert!(computed.rings.iter().flatten().all(|&v| v == 1.0), "seed {seed}, stretch {stretch}");
+            }
+        }
+        let p = params(0.0);
+        let (computed, solid) = (cracks(&just_below(&p)), cracks(&params(0.02)));
+        assert_eq!((solid.outer, solid.spacing, solid.rings.len()), (computed.outer, computed.spacing, computed.rings.len()));
+        assert!(solid.rings.iter().all(|ring| ring == &[1.0; 3]));
     }
 
     fn share_in_cracks(p: &Pattern, from: f32, to: f32) -> f32 {
