@@ -146,7 +146,7 @@ group Leaves(
         scale: stem_leaf_age,
         angle: random(0.35rad, 0.8rad, per_instance),
       )
-      |> deform(amount: random(-0.6rad, -0.1rad, per_instance))
+      |> deform(amount: round(random(-6, -1, per_instance)) * 0.1rad)
       |> instance(
         geometry: feathery_leaf,
         amount: random_int(16, 23),
@@ -155,7 +155,7 @@ group Leaves(
         scale: stem_leaf_age * 0.9,
         angle: random(0.9rad, 1.3rad, per_instance),
       )
-      |> deform(amount: random(-0.45rad, 0, per_instance))
+      |> deform(amount: round(random(-4.5, 0, per_instance)) * 0.1rad)
   }
 
   frame "Basal rosette" green {

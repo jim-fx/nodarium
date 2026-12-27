@@ -80,8 +80,8 @@ group Leaflets(fronds: path) -> (leaflets: path) {
         pick: index,
         index: path.position,
       )
-      |> deform(amount: random(-0.15rad, 0.35rad, per_instance))
-      |> deform(mode: twist, amount: random(-0.3rad, 0.3rad, per_instance))
+      |> deform(amount: round(random(-1.5, 3.5, per_instance)) * 0.1rad)
+      |> deform(mode: twist, amount: round(random(-3, 3, per_instance)) * 0.1rad)
   }
 
   return leaflets

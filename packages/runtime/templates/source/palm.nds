@@ -91,8 +91,8 @@ group Fronds(trunk: path, age: float = 1 in 0..1) -> (crown: path) {
         pick: index,
         index: curve([0,0, 0.93,0, 0.941,0.4, 0.98,0.6, 1,1], path.parent_position),
       )
-      |> deform(amount: random(-0.45rad, 0.7rad, per_instance))
-      |> deform(mode: twist, amount: random(-0.5rad, 0.5rad, per_instance))
+      |> deform(amount: round(random(-4.5, 7, per_instance)) * 0.1rad)
+      |> deform(mode: twist, amount: round(random(-5, 5, per_instance)) * 0.1rad)
   }
 
   frame "Young, green and pale leaflets" red {
