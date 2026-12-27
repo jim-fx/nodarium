@@ -10,40 +10,42 @@ group Stipes(
   age: float = 1 in 0..1,
 ) -> (stipes: path) {
   frame "Black stipes" brown {
-    let black_stipe_origin = random(0.0107, 0.107)
-    let black_stipe_origin2 = random(black_stipe_origin, black_stipe_origin * -1)
-    let black_stipe_angle = random(0, 1, uniform, per_path)
+    let black_stipe_length = random(0, 1, uniform, per_path)
 
     let black_stipes = stem(
-      vec3(black_stipe_origin2, z: black_stipe_origin2),
-      amount: random_int(10, 25),
-      length: random(21cm, 48.7cm) * size * curve(black_stipe_length, min: 0.75),
+      vec3(random(-1.8cm, 1.8cm), z: random(-1.8cm, 1.8cm)),
+      amount: random_int(15, 25),
+      length: (random(14cm, 42cm)
+        + black_stipe_length * 7cm
+        + curve([0,1, 0.45,0, 1,0], black_stipe_length) * 9cm)
+        * size
+        * curve(black_stipe_length2, min: 0.75),
       thickness: 0.095cm,
       taper: 0.5,
       growth: curve(
         [0,0, 0.05,0.01, 0.262,0.15, 0.525,0.4, 0.75,0.5, 1,1],
-        black_stipe_length,
+        black_stipe_length2,
         max: 2,
       ),
     )
-      |> rotate(axis: x, angle: curve(black_stipe_angle, min: 0.08rad, max: splay))
+      |> rotate(axis: x, angle: curve(black_stipe_length, min: 0.08rad, max: splay))
       |> rotate(axis: y, angle: tau, spread)
-      |> noise(scale: 14.02, strength: 0.02)
+      |> noise(scale: 14.02, strength: 0.008)
       |> gravity(
         strength: curve(
           [0,1, 0.4,0.45, 0.8,0.08, 1,0],
-          curve([0,0.08, 0.35,0.3, 0.7,0.8, 1,1], black_stipe_length),
-          min: curve([0,1, 0.6,0.55, 1,0.2], black_stipe_angle, min: 0.4, max: 1.45),
-          max: 5,
+          curve([0,0.08, 0.35,0.3, 0.7,0.8, 1,1], black_stipe_length2),
+          min: curve([0,0.4, 0.4,0.65, 0.6,0.55, 1,0.2], black_stipe_length, min: 0.45, max: 1.4),
+          max: 2.8,
         ),
         elasticity: 0.35,
       )
-      |> avoid(radius: 8.881cm, strength: 0.3, smoothing: 1, iterations: 18)
+      |> avoid(radius: 8.881cm, strength: 0.15, smoothing: 1, iterations: 18)
       |> set_color(color: #2C1E20)
   }
 
   frame "Stipe emergence" blue {
-    let black_stipe_length = age * 1.6 - random(0, 0.6, uniform, per_path)
+    let black_stipe_length2 = age * 1.6 - random(0, 0.6, uniform, per_path)
   }
 
   return black_stipes
@@ -56,7 +58,7 @@ group Pinnae(stipes: path) -> (pinnae: path) {
         length: curve([0,1, 0.461,0.829, 0.8,0.45, 1,0.1], max: 130cm)
           * (path.length * random(0.36, 0.5, uniform))
           * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
-        thickness: 0.7,
+        thickness: 0.6,
         lowest_branch: 0.47,
         amount: random_int(8, 13),
         rotation: pi,
@@ -64,7 +66,7 @@ group Pinnae(stipes: path) -> (pinnae: path) {
         taper: 0.8,
         growth: leaflet_stalk_age,
       )
-      |> gravity(strength: random(0.8, 1.6))
+      |> gravity(strength: random(0.7, 1.5))
       |> set_color(color: #342424)
   }
 
@@ -77,14 +79,15 @@ group Pinnae(stipes: path) -> (pinnae: path) {
       |> branch(
         length: curve([0,1, 0.5,0.65, 1,0.2], max: 4.494cm)
           * curve([0,0, 0.5,0.7, 1,1], path.length * 80),
+        thickness: 0.55,
         lowest_branch: 0.08,
         amount: random_int(6, 10),
         rotation: 33deg,
         angle: 40deg,
-        taper: 0.6,
+        taper: 0.9,
         growth: leaflet_stalk_age,
       )
-      |> gravity(strength: random(0.5, 1.3))
+      |> gravity(strength: random(0.5, 1.2))
       |> set_color(color: #3E2E2A)
   }
 
@@ -118,9 +121,8 @@ group Leaflets(
         geometry: join(leaflet_colour, leaflet_colour_leaves),
         amount: random_int(6, 8),
         lowest_instance: 0.175,
-        highest_instance: 0.881,
         rotation: pi,
-        scale: curve([0,1, 0.578,0.788, 1,0])
+        scale: curve([0,1, 0.578,0.82, 1,0.7])
           * random(0.93, 1.07)
           * leaflet_size
           * curve([0,0, 0.25,0.4, 0.6,0.8, 1,1], leaflets_on_the_stalk_age)
@@ -131,6 +133,16 @@ group Leaflets(
       |> shade(
         turn: random(0.35, 0.85, uniform, per_instance),
         drop: random(0, 0.06, uniform, per_instance),
+      )
+      |> instance(
+        geometry: join(leaflet_colour, leaflet_colour_leaves),
+        amount: 1,
+        lowest_instance: 1,
+        depth: 3,
+        scale: leaflet_size
+          * curve([0,0, 0.25,0.4, 0.6,0.8, 1,1], leaflets_on_the_stalk_age)
+          * random(0.6, 0.9, per_instance),
+        angle: random(1.1rad, 1.5rad, per_instance),
       )
   }
 
