@@ -5,7 +5,7 @@ settings { resolution.circle: 12, resolution.curve: 32, time.t: 1 }
 group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems: path) {
   frame "Woody stems" brown {
     let woody_stems = spiral(
-      origin: vec3(0, 0.5cm, 0),
+      origin: vec3(0, 0.15cm, 0),
       amount: random_int(7, 11),
       height: 0.9cm,
       radius: 3.2cm,
