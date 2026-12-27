@@ -27,12 +27,12 @@ group Canes(
 
   frame "Zigzag canes" brown {
     let zigzag_canes = stem(
-      vec3(random(-45cm, 45cm), z: random(-45cm, 45cm)),
+      vec3(random(-28cm, 28cm), z: random(-28cm, 28cm)),
       amount: random_int(4, 10),
       length: random(160cm, 250cm) * size * curve(zigzag_cane_length, min: 0.7),
       thickness: curve(
         [0,1, 0.5,0.72, 0.85,0.45, 1,0.03],
-        max: 1.35cm * curve(zigzag_cane_length, min: 0.3),
+        max: 1.7cm * curve(zigzag_cane_length, min: 0.3),
       ),
       taper: 0,
       growth: curve([0,0.03, 0.3,0.2, 0.8,0.667, 1,1], zigzag_cane_length, max: 1.5),
@@ -40,12 +40,12 @@ group Canes(
       |> rotate(axis: x, angle: random(0.05rad, tilt))
       |> rotate(axis: y, angle: tau, spread)
       |> noise(scale: 4, strength: 0.03)
-      |> gravity(strength: arch, elasticity: 0.7)
+      |> gravity(strength: arch * random(0.9, 2, uniform, per_path), elasticity: 0.8)
       |> trunk_kink(
         amount: 18,
         lowest_kink: 0.06,
         highest_kink: 0.96,
-        angle: random(0.07rad, 0.2rad) * curve([0,0.3, 0.5,0.75, 1,1.4]),
+        angle: random(0.1rad, 0.24rad) * curve([0,0.3, 0.5,0.75, 1,1.4]),
       )
   }
 
@@ -62,13 +62,19 @@ group Canes(
   return (cane_colour, zigzag_canes.points)
 }
 
-group CaneLeaves(canes: path, kinks: points) -> (plant: path) {
+group CaneLeaves(canes: path, kinks: points, bare: float = 0.25 in 0..1) -> (plant: path) {
   frame "Leaf unfolding" blue {
     let leaves_on_the_cane_age = curve(
       [0,0, 0.25,0.1, 0.55,0.7, 0.8,1, 1,1],
       path.age * 4 - random(-0.05, 0.2, uniform, per_instance),
     )
-      * curve([0,0, 0.27,0, 0.3,1, 1,1])
+      * curve(
+        [0,0, 0.49,0, 0.6,1, 1,1],
+        alpha
+          - bare
+          + 0.5
+          + curve([0,0, 0.86,0, 0.88,1, 1,1], random(0, 1, uniform, per_instance)) * 0.2,
+      )
   }
 
   frame "Leaves on the canes" green {
@@ -88,23 +94,27 @@ group CaneLeaves(canes: path, kinks: points) -> (plant: path) {
   return leaves_on_the_canes
 }
 
-group SideBranches(plant: path, kinks: points) -> (plant: path, branches: path, kinks: points) {
+group SideBranches(
+  plant: path,
+  kinks: points,
+  bare: float = 0.25 in 0..1,
+) -> (plant: path, branches: path, kinks: points) {
   frame "Zigzag branches" brown {
     let zigzag_branche_branches = plant
       |> branch_from_points(
         points: kinks,
-        length: curve([0,0.5, 0.45,1, 0.75,0.75, 1,0.25], max: 75cm)
+        length: curve([0,0.3, 0.2,0.6, 0.45,1, 0.75,0.75, 1,0.25], max: 64cm)
           * (random(0.75, 1.2) * random(0.65, 1.3, uniform, once))
           * curve([0,0, 0.5,1, 1,1], path.age, min: 0.75),
         thickness: curve([0,1, 0.6,0.75, 0.88,0.5, 1,0.04], max: 0.45),
         angle: random(0.25rad, 0.75rad),
         taper: 0,
         growth: curve([0,0, 0.06,0, 0.4,0.6, 1,1], path.age, max: 2.2)
-          * curve([0,0, 0.27,0, 0.3,1, 1,1]),
+          * curve([0,0, 0.49,0, 0.55,1, 1,1], alpha - bare + 0.5),
       )
       |> gravity(strength: random(0.15, 0.6), elasticity: 0.5)
       |> trunk_kink(
-        amount: random_int(7, 12),
+        amount: random_int(9, 13),
         lowest_kink: 0.08,
         highest_kink: 0.97,
         angle: random(0.16rad, 0.34rad),
@@ -116,7 +126,7 @@ group SideBranches(plant: path, kinks: points) -> (plant: path, branches: path, 
   }
 
   frame "Leaf unfolding" blue {
-    let leaves_on_the_branche_age = curve([0,1, 0.6,0.95, 1,0.6], max: 2.1)
+    let leaves_on_the_branche_age = curve([0,1, 0.6,0.97, 1,0.82], max: 2.1)
       * random(0.6, 1.3)
       * curve(
         [0,0, 0.25,0.1, 0.55,0.7, 0.8,1, 1,1],
@@ -141,7 +151,7 @@ group SideBranches(plant: path, kinks: points) -> (plant: path, branches: path, 
             color: mix_color(#769E38, #9EBA54, factor: curve()),
           ),
         ),
-        scale: (path.thickness + 0.01) / 0.01 * leaves_on_the_branche_age,
+        scale: 1.1 * leaves_on_the_branche_age,
         angle: random(-0.6rad, 0.9rad, uniform, per_instance),
       )
       |> shade(turn: random(0.35, 0.85, uniform, per_instance))
@@ -175,21 +185,23 @@ group SwollenNodes(plant: path, kinks: points) -> (plant: path) {
 
 group FlowerSprays(plant: path, branches: path, age: float = 1 in 0..1) -> (plant: path) {
   frame "One spray" violet {
-    let one_spray_leaves = shape([50,100, 20,55, 50,0])
-      |> leaf(size: 16cm)
+    let one_spray_leaves = shape([50,100, 0,55, 50,0])
+      |> leaf(size: 13cm)
       |> set_color(color: #EEEFD8)
 
-    let one_spray_instances = stem(length: 100cm, thickness: 1cm, taper: 0.6)
-      |> rotate(axis: x, angle: 270deg)
-      |> noise(scale: 2, strength: 0.05)
+    let one_spray_instances = stem(amount: 4, length: 100cm, thickness: 0.9cm, taper: 0.6)
+      |> rotate(axis: z, angle: 1.3rad, spread)
+      |> rotate(axis: z, angle: -0.49rad)
+      |> rotate(axis: x, angle: 325deg)
+      |> noise(scale: 2, strength: 0.08)
       |> set_color(color: #A8B470)
       |> instance(
         geometry: one_spray_leaves,
-        amount: 30,
-        lowest_instance: 0.08,
+        amount: 40,
+        lowest_instance: 0.1,
         rotation: golden,
-        scale: random(0.6, 1.1, uniform, per_instance),
-        angle: random(0.2rad, 0.9rad, uniform, per_instance),
+        scale: random(0.7, 1.2, uniform, per_instance),
+        angle: random(0.3rad, 1.1rad, uniform, per_instance),
       )
 
     let one_spray = to_geometry(
@@ -203,12 +215,13 @@ group FlowerSprays(plant: path, branches: path, age: float = 1 in 0..1) -> (plan
 
   frame "Sprays on the branches" violet {
     let sprays_on_the_branches = plant |> instance_from_points(
-      points: branches |> points_on_path(amount: 2, lowest_point: 0.5, highest_point: 0.95),
+      points: branches |> points_on_path(amount: 4, lowest_point: 0.25, highest_point: 0.92),
       geometry: one_spray,
-      scale: random(0.11, 0.18, uniform, per_instance)
+      scale: random(0.1, 0.14, uniform, per_instance)
+        * curve([0,0, 0.48,0, 0.55,1, 1,1], path.parent_position)
         * curve([0,0, 0.8,0, 1,1], age)
-        * curve([0,0, 0.68,0, 0.69,1, 1,1], random(0, 1, uniform, per_instance)),
-      angle: random(0.5rad, 1.2rad, uniform, per_instance),
+        * curve([0,0, 0.15,0, 0.16,1, 1,1], random(0, 1, uniform, per_instance)),
+      angle: random(0.4rad, 1rad, uniform, per_instance),
     )
   }
 
@@ -221,11 +234,18 @@ frame "Cane height" gray {
 
 frame "Cane tilt and arch" brown {
   let tilt = random(0.12, 0.45, uniform, once)
-  let arch = random(0.35, 1, uniform, once)
+  let arch = random(0.5, 1, uniform, once)
+}
+
+frame "Bare foot of the canes" brown {
+  let bare = random(0.08, 0.45, uniform, per_path)
 }
 
 let canes = Canes(size, tilt: tilt, arch: arch, age: time)
-let side_branches = canes |> CaneLeaves(kinks: canes.kinks) |> SideBranches(kinks: canes.kinks)
+
+let side_branches = canes
+  |> CaneLeaves(kinks: canes.kinks, bare: bare)
+  |> SideBranches(kinks: canes.kinks, bare: bare)
 
 output(
   to_geometry(

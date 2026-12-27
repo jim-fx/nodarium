@@ -65,11 +65,11 @@ const ABOUT: Record<string, About> = {
   lavender: {
     species: 'Lavandula angustifolia (English lavender)',
     notes: '11–18 woody stems from a spiral, each with up to 4 upright flower stems of '
-      + 'linear leaves and a spike of 110 florets, and a short leafy side shoot.'
+      + 'linear leaves and a spike of 90 buds and open flowers, and a short leafy side shoot.'
   },
   sage: {
     species: 'Salvia officinalis (common sage)',
-    notes: '9 woody stems from a spiral, each with 7 shoots of opposite, decussate leaf '
+    notes: '7–11 woody stems from a spiral, each with 5–8 shoots of opposite, decussate leaf '
       + 'pairs.'
   },
   bamboo: {
@@ -106,8 +106,8 @@ const ABOUT: Record<string, About> = {
   },
   knotweed: {
     species: 'Reynoutria japonica (Japanese knotweed)',
-    notes: '4–10 arching, jointed canes that zigzag, a swollen node every 11 cm, a large leaf and '
-      + 'a branch of hanging leaves at each of the upper 13 nodes, sprays of small flowers last.'
+    notes: '4–10 nodding, jointed canes that zigzag, a swollen node every 11 cm, a large leaf and '
+      + 'a branch of hanging leaves at the nodes above its bare foot, fluffy panicles last.'
   },
   'wild-carrot': {
     species: "Daucus carota (Queen Anne's lace)",

@@ -13,41 +13,44 @@ group Stems(
   }
 
   frame "Main stems" brown {
-    let main_stem_origin = random(-0.1, 0.1)
-
     let main_stems = stem(
-      vec3(main_stem_origin, z: main_stem_origin),
+      vec3(random(-1.8cm, 1.8cm), z: random(-1.8cm, 1.8cm)),
       amount: random_int(4, 8),
       length: random(42cm, 66cm) * size * curve(main_stem_length, min: 0.75),
       thickness: random(0.3cm, 0.55cm) * curve([0,0.2, 0.5,0.7, 1,1], main_stem_length),
       taper: 0.95,
       growth: curve([0,0.025, 0.225,0.15, 0.525,0.425, 0.75,0.5, 1,1], main_stem_length, max: 2),
     )
+      |> rotate(axis: x, angle: random(0.08rad, 0.42rad, per_path))
+      |> rotate(axis: y, angle: path.index * golden)
       |> noise(
-        scale: 30,
-        strength: 0.07 * curve([0,0.05, 0.3,0.3, 0.7,0.85, 1,1], main_stem_length, max: size),
+        scale: 7,
+        strength: 0.032 * curve([0,0.05, 0.3,0.3, 0.7,0.85, 1,1], main_stem_length, max: size),
+        octaves: 2,
       )
-      |> gravity(strength: droop)
+      |> gravity(strength: droop * 0.7)
       |> set_color(color: mix_color(#685638, #587836, factor: curve([0,0, 0.35,0.85, 1,1])))
   }
 
   frame "Twigs" brown {
     let twigs = main_stems
       |> branch(
-        length: curve([0,1, 0.225,0.976, 0.809,0.638, 1,0.018])
+        length: curve([0,0.45, 0.2,0.65, 0.45,1, 0.8,0.72, 1,0.3])
           * 12cm
           * random(0.6, 1.25, per_path)
           * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
-        thickness: 0.69,
+        thickness: 0.6,
         offset_single: 0.5,
-        lowest_branch: 0.46,
+        lowest_branch: random(0.14, 0.34, per_path),
+        highest_branch: 0.94,
         amount: random_int(26, 40),
         rotation: pi,
-        angle: curve([0,0.25, 0.6,0.4, 1,1], max: 80deg) + random(-0.18rad, 0.18rad, per_path),
+        angle: curve([0,0.55, 0.6,0.7, 1,1], max: 62deg) + random(-0.18rad, 0.18rad, per_path),
+        taper: 0.6,
         growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
       )
-      |> gravity(strength: droop + random(0, 0.35, per_path), elasticity: 0.2)
-      |> noise(scale: 60, strength: 0.03)
+      |> gravity(strength: droop + random(0.05, 0.35, per_path), elasticity: 0.2)
+      |> noise(scale: 9, strength: 0.008)
       |> set_color(color: mix_color(#5E6A38, #6A8A42, factor: alpha))
   }
 
@@ -69,7 +72,7 @@ group Leaves(
       color: mix_color(leaf_colour_color, leaf_colour_color3, factor: alpha),
     )
 
-    let leaf_colour_leaves = leaf_blade |> set_color(
+    let leaf_colour_leaves = leaf_blade_leaves |> set_color(
       color: mix_color(leaf_colour_color3, leaf_colour_color2, factor: alpha),
     )
   }
@@ -81,6 +84,9 @@ group Leaves(
   frame "Leaf blade" green {
     let leaf_blade = shape_param(aspect: 2.1, widest: 0.38, base: 0.55, apex: 0.05, points: 14)
       |> leaf(size: 1.97cm, x_resolution: 5, y_curve: 0.6rad, y_twist: 0.2rad, x_curve: 0.35rad)
+
+    let leaf_blade_leaves = shape_param(aspect: 2.3, widest: 0.42, apex: 0.1, points: 14)
+      |> leaf(size: 1.97cm, x_resolution: 5, y_curve: 0.15rad, y_twist: -0.25rad, x_curve: 0.55rad)
   }
 
   frame "Leaves on the twigs" green {
@@ -104,7 +110,7 @@ group Leaves(
 
 frame "Stem length and droop" brown {
   let size = random(0.75, 1.25, uniform, once)
-  let droop = random(0.2, 0.55, uniform, once)
+  let droop = random(0.1, 0.35, uniform, once)
 }
 
 frame "Leaves per twig" green {
