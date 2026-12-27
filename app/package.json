@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite dev",
     "predev": "rm -f static/CHANGELOG.md && ln -s ../../CHANGELOG.md static/CHANGELOG.md && tsx scripts/fetch-roadmap.ts static/roadmap.json",
-    "build": "svelte-kit sync && vite build",
+    "build": "svelte-kit sync && vite build && node ../scripts/strip-wasm-names.mjs build/nodes",
     "test:unit": "vitest --browser=false",
     "test": "npm run test:unit -- --run && npm run test:e2e",
     "test:e2e": "playwright test",
