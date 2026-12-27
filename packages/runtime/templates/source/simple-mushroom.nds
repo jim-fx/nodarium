@@ -2,28 +2,36 @@ nodarium 20
 meta { unit: cm }
 settings { time.t: 1, resolution.field: 128, resolution.curve: 24 }
 
-let stems = stem(length: 4.5cm, thickness: 0.9cm, taper: 0.15)
+let stems = stem(
+  vec3(y: 0.4cm),
+  length: curve([0,0.3, 0.3,0.48, 0.7,0.85, 1,1], time, max: random(3.8cm, 5.4cm, uniform, once)),
+  thickness: curve([0,0.35, 0.05,0.85, 0.14,1.12, 0.32,0.98, 0.7,0.86, 1,0.9], max: 0.75cm),
+  taper: 0,
+)
+  |> noise(scale: 2.5, strength: 0.0016)
 
 let stems2 = stems
   |> cap(
     points: stems |> points_on_path(amount: 1, lowest_point: 1),
+    radius: curve([0,0.55, 0.5,0.72, 1,1], time, max: random(2.1cm, 2.9cm, uniform, once)),
     profile: [50,0, 40,1.5, 30,6, 20,14, 12,23, 6,33, 2,44, 0,52],
-    thickness: curve([0,1, 0.5,0.7, 1,0], min: 0.15cm, max: 0.8cm),
+    thickness: curve([0,1, 0.5,0.7, 1,0], min: 0.19cm, max: 0.8cm),
     rays: 64,
   )
+  |> margin_waves(waves: 4, amplitude: 0.045, uneven_spacing: 0.8)
   |> cap_open(opening: time)
 
 let points = stems
   |> points_on_path(amount: 1, lowest_point: 0.67, highest_point: 0.67)
-  |> skirt(length: 0.5cm, flare: 0.3)
+  |> skirt(flare: 0.36, thickness: 0.14cm)
 
 output(
   to_geometry(
     join(
       stems2 |> hyphae_to_mesh(fibres: 0.3, fill: 0.3),
       stems2 |> lamellae(
-        pattern: reaction_diffusion(radius: 3.4cm),
-        depth: curve([0,0.5, 0.3,1, 0.75,0.75, 1,0], max: 0.6cm),
+        pattern: reaction_diffusion(radius: 4.4cm),
+        depth: curve([0,0.5, 0.3,1, 0.75,0.8, 0.88,0.55, 0.95,0.3, 1,0.05], max: 0.55cm),
         free_distance: 0.15cm,
       ),
       points,
