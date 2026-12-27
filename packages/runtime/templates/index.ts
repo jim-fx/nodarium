@@ -52,7 +52,8 @@ const ABOUT: Record<string, About> = {
   },
   palm: {
     species: 'Cocos nucifera (coconut palm)',
-    notes: 'A leaning trunk with 23–31 fronds at the golden angle in its top, each with 170 narrow, '
+    notes:
+      'A leaning trunk with 23–31 fronds at the golden angle in its top, each with 170 narrow, '
       + 'folded leaflets.'
   },
   sapling: {
@@ -79,8 +80,8 @@ const ABOUT: Record<string, About> = {
   },
   'lady-fern': {
     species: 'Athyrium filix-femina (lady fern)',
-    notes: 'A shuttlecock of 8–14 lanceolate fronds on a spiral, 22–28 pairs of pinnae each, small '
-      + 'pinnules with gaps between them. The fronds unroll one after another.'
+    notes: 'A shuttlecock of 10–18 arching, lanceolate fronds on a spiral, 20–25 pairs of pinnae '
+      + 'each with toothed pinnules side by side. The fronds unroll one after another.'
   },
   maidenhair: {
     species: 'Adiantum raddianum (delta maidenhair)',

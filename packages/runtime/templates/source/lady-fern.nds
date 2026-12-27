@@ -12,15 +12,16 @@ group Fronds(
   frame "Crown and rachis" brown {
     let crown_and_rachis = spiral(
       origin: vec3(0, 0.2cm, 0),
-      amount: round(curve(habit, min: 8, max: 14) + random(-0.9, 0.9)),
-      height: 3cm,
+      amount: round(curve(habit, min: 10, max: 18) + random(-0.9, 0.9)),
+      height: 1.2cm,
+      radius: 1.8cm,
     )
       |> branch_from_points(
-        length: random(72cm, 92cm)
+        length: random(42cm, 94cm)
           * curve(habit, min: 0.6, max: 1.2)
           * curve(crown_and_rachi_length, min: 0.75),
         thickness: 0.0038,
-        angle: curve([0,0, 0.5,0.45, 1,1], min: 1rad, max: 1.36rad) + random(-0.1rad, 0.1rad),
+        angle: curve([0,0, 0.5,0.45, 1,1], min: 0.85rad, max: 1.36rad) + random(-0.14rad, 0.14rad),
         taper: 0.85,
         growth: curve(
           [0,0.015, 0.225,0.125, 0.525,0.425, 0.75,0.5, 1,1],
@@ -31,9 +32,9 @@ group Fronds(
       |> noise(scale: 11.31, strength: 0.025)
       |> gravity(
         strength: arch
-          * random(0.75, 1.2, per_path)
+          * random(0.7, 1.3, per_path)
           * curve([0,1, 0.4,0.5, 0.8,0.08, 1,0], age, min: 1, max: 3.5),
-        elasticity: 0.35,
+        elasticity: 0.45,
       )
   }
 
@@ -59,18 +60,24 @@ group Pinnae(fronds: path) -> (pinnae: path) {
     let pinnae_and_fiddleheads = fronds
       |> branch(
         length: curve(
-          [0.13,0.16, 0.2,0.34, 0.32,0.7, 0.44,0.94, 0.52,1, 0.65,0.9, 0.8,0.6, 0.92,0.28, 1,0.05],
+          [0.13,0.16, 0.2,0.34, 0.32,0.7, 0.44,0.94, 0.52,1, 0.65,0.9, 0.8,0.6, 0.92,0.3, 1,0.13],
           max: path.length * 15cm,
         )
           * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
         thickness: 0.55,
         lowest_branch: 0.13,
-        amount: random_int(44, 56),
+        amount: random_int(40, 50),
         rotation: pi,
-        angle: curve([0,0.1, 0.4,0.3, 1,0.75]) + random(-0.07rad, 0.07rad),
+        angle: curve([0,0.1, 0.4,0.3, 1,0.75])
+          + random(-0.09rad, 0.09rad) * curve([0,1, 0.5,0.9, 0.75,0.45, 1,0.2]),
         growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
       )
-      |> gravity(strength: random(0.2, 0.6))
+      |> gravity(
+        strength: random(0.3, 0.55, per_path)
+          * curve([0,1.1, 0.5,0.9, 0.75,0.55, 1,0.3], path.parent_position),
+        elasticity: 0.45,
+      )
+      |> noise(scale: 9, strength: 0.005)
       |> roll(roll: curve([0,1, 0.3,0.85, 0.7,0.35, 1,0], path.grown), turns: 2.5, depth: 2)
       |> set_color(color: #7CA640)
   }
@@ -94,25 +101,27 @@ group Leaflets(pinnae: path) -> (leaflets: path) {
   }
 
   frame "Toothed leaflet" green {
-    let toothed_leaflet = shape([50,100, 42,93, 33,82, 38,73, 31,60, 36,51, 32,38, 38,29, 41,15,
-                                 50,0])
-      |> leaf(size: 2.05cm, y_curve: 0.6rad, y_twist: 0.3rad, x_curve: 0.35rad)
+    let toothed_leaflet = shape([50,100, 36,92, 28,80, 36,72, 25,60, 35,51, 27,39, 37,30, 34,19,
+                                 43,10, 50,0])
+      |> leaf(size: 2.15cm, y_curve: 0.6rad, y_twist: 0.3rad, x_curve: 0.35rad)
   }
 
   frame "Leaflets on the pinnae" green {
-    let leaflets_on_the_pinnae = pinnae |> instance(
-      geometry: join(leaflet_colour, leaflet_colour_leaves),
-      amount: 22,
-      lowest_instance: 0.05,
-      highest_instance: 0.97,
-      rotation: pi,
-      scale: curve([0,0.85, 0.1,1, 0.5,0.88, 0.85,0.6, 1,0.3])
-        * random(0.9, 1.1)
-        * (path.length * 10)
-        * curve([0,0, 0.35,0.25, 0.65,0.7, 0.9,1, 1,1], leaflets_on_the_pinnae_age),
-      angle: curve([0,0.9, 0.6,0.6, 1,0.2], min: 0.25rad, max: 0.62rad)
-        + random(-0.1rad, 0.1rad, per_instance),
-    )
+    let leaflets_on_the_pinnae = pinnae
+      |> instance(
+        geometry: join(leaflet_colour, leaflet_colour_leaves),
+        amount: 24,
+        lowest_instance: 0.03,
+        rotation: pi,
+        scale: curve([0,0.85, 0.1,1, 0.5,0.9, 0.85,0.68, 1,0.45])
+          * random(0.9, 1.1)
+          * (path.length * 10)
+          * curve([0,0, 0.35,0.25, 0.65,0.7, 0.9,1, 1,1], leaflets_on_the_pinnae_age),
+        angle: curve([0,0.9, 0.6,0.6, 1,0.2], min: 0.25rad, max: 0.62rad)
+          + random(-0.1rad, 0.1rad, per_instance),
+      )
+      |> deform(amount: random(-0.2rad, 0.28rad, per_instance))
+      |> deform(mode: twist, amount: random(-0.3rad, 0.3rad, per_instance))
   }
 
   return leaflets_on_the_pinnae
@@ -123,7 +132,7 @@ frame "Fern habit" gray {
 }
 
 frame "Frond arch" brown {
-  let arch = random(0.6, 1.1, uniform, once)
+  let arch = random(0.95, 1.45, uniform, once)
 }
 
 let leaflets = Leaflets(Pinnae(Fronds(habit, arch: arch, age: time)))
