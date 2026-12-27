@@ -26,12 +26,12 @@ group Stipe(
     let shape_angle = curve(
       [0,0.3, 0.6,0.8, 1,1],
       age,
-      max: curve([0,1, 0.5,0.8, 1,0.65], path.position, max: lean),
+      max: curve([0,0.66, 0.5,0.76, 1,0.65], path.position, max: lean),
     )
 
     let shape2 = points
       |> stem(
-        origin: vec3(random(-0.7cm, 0.7cm, uniform), z: random(-0.7cm, 0.7cm, uniform)),
+        origin: vec3(random(-0.25cm, 0.25cm, uniform), z: random(-0.25cm, 0.25cm, uniform)),
         amount: random_int(4, 8),
         length: curve(
           [0,0, 0.4,0.22, 0.75,0.7, 1,1],
@@ -41,13 +41,13 @@ group Stipe(
             * random(0.92, 1.08, uniform),
         ),
         thickness: curve(
-          [0,0.5, 0.35,0.56, 0.7,0.72, 0.9,0.92, 1,1],
+          [0,0.28, 0.12,0.45, 0.35,0.56, 0.7,0.72, 0.9,0.92, 1,1],
           max: radius * curve([0,0.35, 0.6,0.8, 1,1], age, max: 0.2),
         ),
         taper: 0,
       )
       |> trunk_kink(amount: 1, lowest_kink: 0.06, highest_kink: 0.06, angle: shape_angle)
-      |> gravity(strength: shape_angle * -0.56, elasticity: 0.15)
+      |> gravity(strength: shape_angle * -0.62, elasticity: 0.15)
       |> rotate(
         axis: y,
         angle: curve(
@@ -93,11 +93,18 @@ group Cap(
         points: stipe |> points_on_path(amount: 1, lowest_point: 1),
         radius: shape_radius
           * curve(
-            [0,0.6, 0.125,0.9, 0.25,1, 0.375,0.9, 0.5,0.6, 0.625,0.2, 0.75,0, 0.875,0.2, 1,0.6],
+            [0,0.52, 0.125,0.98, 0.25,0.9, 0.375,0.98, 0.5,0.52, 0.625,0.12, 0.75,0, 0.875,0.12,
+             1,0.52],
             min: back,
+          )
+          * curve([0,0, 0.125,1, 0.25,0, 1,0], min: 1, max: random(0.7, 1.3, uniform, per_path))
+          * curve(
+            [0,0, 0.25,0, 0.375,1, 0.5,0, 1,0],
+            min: 1,
+            max: random(0.7, 1.2, uniform, per_path),
           ),
         profile: [0,30, 8,29.2, 18,29.8, 30,31, 42,31, 50,29.5],
-        thickness: curve([0,1, 0.45,0.72, 0.85,0.36, 1,0.16], min: 0.1cm, max: shape_radius * 0.13),
+        thickness: curve([0,1, 0.45,0.72, 0.85,0.42, 1,0.3], min: 0.14cm, max: shape_radius * 0.13),
         rays: 16,
       )
       |> fill_gaps()
@@ -105,7 +112,7 @@ group Cap(
         waves: round(random(3, 6.4, uniform, per_path)),
         amplitude: curve(
           [0,0, 0.45,0.06, 0.75,0.4, 1,1],
-          max: curve([0,0, 0.5,0.15, 1,1], age, max: random(0.04, 0.15, uniform, per_path)),
+          max: curve([0,0, 0.5,0.15, 1,1], age, max: random(0.07, 0.16, uniform, per_path)),
         )
           * random(0.4, 1),
         uneven_spacing: 0.8,
@@ -123,10 +130,9 @@ group Cap(
 
   frame "Hyphae" gray {
     let hyphae = shape2.rest
-      |> strands(amount: 20, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
-      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
+      |> strands(amount: 28, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
       |> set_fibres(fibres: 0.25)
-      |> set_fill(fill: 4)
+      |> set_fill(fill: curve([0,4, 0.6,4, 0.85,1.5, 1,1]))
       |> set_color(
         color: mix_color(
           color_young,
@@ -167,7 +173,7 @@ group Gills(
         forking: 0.5,
       ),
       depth: curve(
-        [0,0.9, 0.25,1, 0.7,0.75, 0.86,0.3, 0.93,0, 1,0],
+        [0,0.9, 0.25,1, 0.7,0.78, 0.88,0.36, 0.97,0, 1,0],
         max: curve([0,0.15, 0.6,0.7, 1,1], age, max: depth),
       ),
       free_distance: 0,
@@ -202,7 +208,7 @@ frame "Stipe" brown {
     stipe_age,
     radius: stipe_radius3,
     length_old_min: stipe_radius * 2.2cm,
-    length_old_max: stipe_radius * 6cm,
+    length_old_max: stipe_radius * 5.8cm,
     lean: random(0.8rad, 1.3rad, once),
     fan: random(1.2rad, 5.5rad, uniform, once),
   )
@@ -213,7 +219,7 @@ frame "Cap" violet {
     age: stipe_age,
     t: time,
     radius: stipe_radius3,
-    back: random(0.05, 0.3, uniform, per_path),
+    back: random(0.12, 0.22, uniform, per_path),
     color: mix_color(#BEAE96, #60626C, factor: random(0, 1, uniform, once)),
   )
 }

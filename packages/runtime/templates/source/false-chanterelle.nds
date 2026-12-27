@@ -30,6 +30,7 @@ group Stipe(
             max: 4.8cm,
           )
             + random(-2cm, 2cm),
+          y: -0.2cm,
           z: curve(
             [0,0.5333, 0.25,0.8, 0.5,1, 0.75,0.2, 1,0],
             shape_origin,
@@ -46,8 +47,8 @@ group Stipe(
           max: random(length_old_min, length_old_max, uniform),
         ),
         thickness: curve(
-          [0,0.86, 0.2,0.74, 0.55,0.7, 0.8,0.78, 0.92,0.9, 1,1],
-          max: path.length * curve([0,1, 1,0], age, min: random(8.5cm, 10.5cm), max: 19cm),
+          [0,0.42, 0.06,0.55, 0.2,0.48, 0.55,0.45, 0.76,0.52, 0.9,0.7, 1,1],
+          max: path.length * curve([0,1, 1,0], age, min: random(13cm, 16cm), max: 29cm),
         ),
         taper: 0,
       )
@@ -55,7 +56,7 @@ group Stipe(
         amount: 3,
         lowest_kink: 0.1,
         highest_kink: 0.6,
-        angle: random(-0.2094rad, 0.2094rad),
+        angle: random(-0.42rad, 0.42rad),
         rotation: random(-0.8727rad, 0.8727rad),
       )
       |> rotate(axis: y, angle: random(0, 6.2832rad, uniform))
@@ -99,9 +100,19 @@ group Cap(
                0.875,0.253, 1,0.35],
               min: -1,
             )
-            + 1),
-        profile: [0,30, 7,30.8, 18,33.4, 32,35.8, 44,36.4, 50,35.8],
-        thickness: curve([0,0.67, 0.4,0.8, 0.75,0.3, 1,0.16], min: 0.09cm, max: path.length * 16cm),
+            + 1)
+          * curve([0,0, 0.125,1, 0.375,0, 1,0], min: 1, max: random(0.74, 1.2, uniform, per_path))
+          * curve(
+            [0,0, 0.5,0, 0.667,1, 0.833,0, 1,0],
+            min: 1,
+            max: random(0.78, 1.22, uniform, per_path),
+          ),
+        profile: [0,29, 7,30, 18,33.6, 32,37, 43,38.4, 50,37.2],
+        thickness: curve(
+          [0,0.67, 0.4,0.8, 0.75,0.38, 1,0.28],
+          min: 0.13cm,
+          max: path.length * 16cm,
+        ),
         rays: 16,
       )
       |> fill_gaps()
@@ -109,7 +120,12 @@ group Cap(
         waves: round(shape_waves),
         amplitude: curve(
           [0,0, 0.4,0.05, 0.75,0.45, 1,1],
-          max: curve([0,0, 0.6,0.55, 1,1], age, min: 0.2, max: random(0.45, 0.8, uniform, per_path))
+          max: curve(
+            [0,0, 0.3,0.4, 0.7,0.75, 1,1],
+            age,
+            min: 0.3,
+            max: random(0.6, 1.1, uniform, per_path),
+          )
             / shape_waves,
         )
           * random(0.3, 0.6),
@@ -129,9 +145,8 @@ group Cap(
   frame "Hyphae" gray {
     let hyphae = shape2.rest
       |> strands(amount: 40, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
-      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
       |> set_fibres(fibres: 0.15)
-      |> set_fill(fill: 4)
+      |> set_fill(fill: curve([0,4, 0.6,4, 0.85,1.5, 1,1]))
       |> set_color(color: color, depth: 10)
   }
 
@@ -148,9 +163,9 @@ group Gills(
   let set_colors = rays
     |> lamellae(
       pattern: reaction_diffusion(reach, inner_radius: 0.3cm, spacing: spacing, forking: 1),
-      depth: curve([0,0.55, 0.25,1, 0.7,0.9, 0.84,0.4, 0.92,0, 1,0], max: depth),
+      depth: curve([0,0.55, 0.25,1, 0.75,0.9, 0.92,0.55, 1,0.2], max: depth),
       free_distance: 0,
-      decurrent: 1.2cm,
+      decurrent: random(1.5cm, 2.3cm, uniform, per_path),
       thickness: 0.025cm,
       edge_wave: 0.15,
     )

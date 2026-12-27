@@ -1,6 +1,6 @@
 nodarium 20
 meta { unit: cm, title: "Devil's Backbone" }
-settings { time.t: 1, seed: 1, resolution.circle: 16, resolution.curve: 48 }
+settings { time.t: 1, seed: 1, resolution.circle: 12, resolution.curve: 48 }
 
 group ZigzagStems(
   // 0 = a low bush of many stems, 1 = a tall open plant
@@ -34,13 +34,15 @@ group ZigzagStems(
     )
       |> rotate(axis: x, angle: zigzag_stem_angle)
       |> rotate(axis: y, angle: tau, spread)
-      |> noise(scale: 14, strength: 0.03)
+      |> noise(scale: 22, strength: 0.035)
       |> gravity(strength: 0.434, elasticity: 0.7)
       |> trunk_kink(
         amount: round(path.length * 27),
         lowest_kink: 0.08,
         highest_kink: 0.975,
-        angle: random(0.24rad, 0.52rad, uniform, once) * random(0.75, 1.25),
+        angle: random(0.48rad, 0.72rad, uniform, once)
+          * random(0.85, 1.15)
+          * curve([0,0.65, 0.5,0.95, 1,1.15]),
       )
   }
 
@@ -85,14 +87,16 @@ group Leaves(
   }
 
   frame "Leaf variants" green {
-    let leaf_variant_shapes = shape([50,100, 45,98, 34,93, 24,85, 18,75, 16,64, 16,54, 19,44, 24,34,
-                                     30,26, 36,18, 42,11, 46,6, 48.6,2.5, 50,0])
+    let leaf_variant_shapes = shape([50,100, 47.8,99.2, 45,98, 39.8,96, 34,93, 29,89.5, 24,85,
+                                     20.6,80.2, 18,75, 16.5,69.5, 15.8,64, 15.6,59, 16,54, 17.2,49,
+                                     19,44, 21.3,39, 24,34, 26.8,30, 30,26, 33,22, 36,18, 39,14.5,
+                                     42,11, 46,6, 48.6,2.5, 50,0])
 
     let leaf_variants = join(
       leaf_variant_shapes |> leaf(
         size: 7.8cm,
         thickness: 6.3,
-        x_resolution: 16,
+        x_resolution: 11,
         y_curve: 0.35rad,
         y_twist: 0.05rad,
         x_curve: 0.5rad,
@@ -100,7 +104,7 @@ group Leaves(
       leaf_variant_shapes |> leaf(
         size: 7.8cm,
         thickness: 6.3,
-        x_resolution: 16,
+        x_resolution: 11,
         y_curve: 0.75rad,
         y_twist: -0.28rad,
         x_curve: 0.34rad,
@@ -108,7 +112,7 @@ group Leaves(
       leaf_variant_shapes |> leaf(
         size: 7.2cm,
         thickness: 6.3,
-        x_resolution: 16,
+        x_resolution: 11,
         y_curve: 0.08rad,
         y_twist: 0.3rad,
         x_curve: 0.72rad,
@@ -131,23 +135,65 @@ group Leaves(
   return a_leaf_on_every_bend
 }
 
+group SwollenNodes(plant: path, kinks: points) -> (plant: path) {
+  frame "Swollen nodes" brown {
+    let swollen_node_shapes = shape([50,100, 23,99, 25,70, 37,28, 50,0])
+
+    let swollen_node_bodies = swollen_node_shapes
+      |> revolve(size: 100cm)
+      |> set_color(color: #5A8C48)
+
+    let swollen_node_bodies2 = swollen_node_shapes
+      |> revolve(size: 100cm)
+      |> set_color(color: #78705A)
+
+    let swollen_nodes = plant
+      |> instance_from_points(
+        points: kinks,
+        geometry: swollen_node_bodies,
+        scale: path.thickness * 4.3 * curve([0,0, 0.16,0, 0.18,1, 1,1]),
+        angle: 90deg,
+      )
+      |> instance_from_points(
+        points: kinks,
+        geometry: swollen_node_bodies,
+        scale: path.thickness * 4.3 * curve([0,0, 0.16,0, 0.18,1, 1,1]),
+        angle: -90deg,
+      )
+      |> instance_from_points(
+        points: kinks,
+        geometry: swollen_node_bodies2,
+        scale: path.thickness * 4.3 * curve([0,1, 0.16,1, 0.18,0, 1,0]),
+        angle: 90deg,
+      )
+      |> instance_from_points(
+        points: kinks,
+        geometry: swollen_node_bodies2,
+        scale: path.thickness * 4.3 * curve([0,1, 0.16,1, 0.18,0, 1,0]),
+        angle: -90deg,
+      )
+  }
+
+  return swollen_nodes
+}
+
 group Cyathia(plant: path) -> (plant: path) {
   frame "Cyathium" violet {
-    let cyathium = shape([50,100, 47,96, 45,84, 42,70, 39,55, 37,42, 36,30, 40,20, 46,12, 45,4,
-                          50,0])
-      |> revolve(size: 2.57cm)
-      |> deform(amount: 0.6rad)
+    let cyathium = shape([50,100, 47,97, 46,86, 44,74, 40,62, 36,50, 35,40, 38,31, 44,25, 47.5,19,
+                          48.6,9, 47.6,4, 50,0])
+      |> revolve(size: 2.2cm)
+      |> deform(amount: 0.8rad)
       |> set_color(color: mix_color(#8A9C52, #D83C74, factor: curve([0,0, 0.12,0, 0.3,1, 1,1])))
   }
 
   frame "Cyathia on the tips" violet {
     let cyathia_on_the_tips = plant |> instance(
       geometry: cyathium,
-      amount: random_int(3, 6),
-      lowest_instance: 1,
+      amount: random_int(7, 12),
+      lowest_instance: 0.95,
       rotation: golden,
-      scale: curve([0,0, 0.8,0, 0.93,1, 1,1], path.grown / 1.3) * random(0.8, 1.2),
-      angle: random(-0.1rad, 0.45rad),
+      scale: curve([0,0, 0.8,0, 0.93,1, 1,1], path.grown / 1.3) * random(0.6, 1.1, per_instance),
+      angle: random(0.1rad, 1.35rad, uniform, per_instance),
     )
   }
 
@@ -163,5 +209,10 @@ frame "Variegation" green {
 }
 
 let zigzag_stems = ZigzagStems(habit, age: time)
-let cyathia = zigzag_stems |> Leaves(kinks: zigzag_stems.kinks, margin: margin) |> Cyathia()
+
+let cyathia = zigzag_stems
+  |> Leaves(kinks: zigzag_stems.kinks, margin: margin)
+  |> SwollenNodes(kinks: zigzag_stems.kinks)
+  |> Cyathia()
+
 output(to_geometry(cyathia))

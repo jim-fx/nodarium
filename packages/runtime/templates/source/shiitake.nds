@@ -30,7 +30,7 @@ group Stipe(
 
     let shape2 = points
       |> stem(
-        origin: vec3(random(-3.5cm, 3.5cm, uniform), y: 0.15cm, z: random(-3.5cm, 3.5cm, uniform)),
+        origin: vec3(random(-3.5cm, 3.5cm, uniform), y: -0.1cm, z: random(-3.5cm, 3.5cm, uniform)),
         amount: random_int(2, 6),
         length: curve(
           [0,0, 0.2,0.15, 0.35,0.36, 0.45,0.58, 0.6,0.8, 0.8,0.94, 1,1],
@@ -39,7 +39,7 @@ group Stipe(
           max: length_open,
         ),
         thickness: curve(
-          [0,0.66, 0.3,0.76, 0.7,0.92, 1,1],
+          [0,0.42, 0.07,0.68, 0.3,0.76, 0.7,0.92, 1,1],
           max: curve([0,0, 0.5,0.6, 1,1], t, min: radius_button, max: radius_open),
         ),
         taper: 0,
@@ -56,7 +56,7 @@ group Stipe(
         amount: 2,
         lowest_kink: 0.3,
         highest_kink: 0.75,
-        angle: random(0, 0.2rad),
+        angle: random(0, 0.48rad),
         rotation: random(-1.5708rad, 1.5708rad),
       )
       |> rotate(
@@ -65,7 +65,7 @@ group Stipe(
           + random(-0.3rad, 0.3rad, uniform)
           + random(0, 6.2832rad, uniform, once),
       )
-      |> keep_apart(radius: radius_open * 6.5)
+      |> keep_apart(radius: radius_open * random(3.6, 6.5, uniform, per_path))
   }
 
   frame "Hyphae" gray {
@@ -107,15 +107,29 @@ group Cap(
     let shape_cap_opens = stipe
       |> cap(
         points: stipe |> points_on_path(amount: 1, lowest_point: 1),
-        radius: curve([0,0.82, 0.25,1, 0.5,0.82, 0.75,0.66, 1,0.82], max: out_4),
+        radius: curve([0,0.82, 0.25,1, 0.5,0.82, 0.75,0.66, 1,0.82], max: out_4)
+          * curve([0,0, 0.125,1, 0.375,0, 1,0], min: 1, max: random(0.74, 1.18, uniform, per_path))
+          * curve(
+            [0,0, 0.5,0, 0.667,1, 0.833,0, 1,0],
+            min: 1,
+            max: random(0.74, 1.2, uniform, per_path),
+          ),
         profile: profile,
         thickness: curve(
-          [0,1, 0.45,0.8, 0.8,0.45, 1,0.18],
+          [0,1, 0.45,0.8, 0.8,0.5, 1,0.3],
           max: curve([0,0, 0.4,0.75, 1,1], t, min: flesh_button, max: flesh_open),
         ),
         rays: 16,
       )
       |> fill_gaps()
+      |> margin_waves(
+        waves: round(random(2, 5.4, uniform, per_path)),
+        amplitude: curve(
+          [0,0, 0.45,0.05, 0.75,0.45, 1,1],
+          max: curve([0,0, 0.3,0.1, 0.7,0.6, 1,1], t, max: random(0.03, 0.13, uniform, per_path)),
+        ),
+        uneven_spacing: 0.9,
+      )
       |> margin_curl(
         amount: curve(
           [0,0, 0.65,0, 0.69375,0.042969, 0.7375,0.15625, 0.78125,0.316406, 0.825,0.5,
@@ -144,10 +158,9 @@ group Cap(
   frame "Hyphae" gray {
     let hyphae = shape_separates.rest
       |> strands(amount: 40, thickness: random(0.025cm, 0.05cm, uniform), wobble: 0.25)
-      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
-      |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 1, max_offset: 0.3cm)
+      |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 0.5, max_offset: 0.1cm)
       |> set_fibres(fibres: 0.4)
-      |> set_fill(fill: 4)
+      |> set_fill(fill: curve([0,4, 0.6,4, 0.85,1.5, 1,1]))
       |> set_color(
         color: mix_color(color_button, color_open, factor: curve([0,0, 0.5,0.25, 1,1], t)),
         depth: 10,
@@ -170,11 +183,11 @@ group Gills(
     |> lamellae(
       pattern: reaction_diffusion(reach, inner_radius: 0.8cm, spacing: spacing),
       depth: curve(
-        [0,0.3, 0.2,0.85, 0.45,1, 0.8,0.65, 1,0.1],
+        [0,0.3, 0.2,0.85, 0.45,1, 0.8,0.65, 0.95,0.15, 1,0],
         max: curve([0,0, 0.3,0.25, 0.6,0.75, 1,1], t, min: 0.05cm, max: depth),
       ),
       thickness: 0.035cm,
-      edge_wave: 0.25,
+      edge_wave: 0.15,
     )
     |> set_color(
       color: mix_color(
@@ -245,7 +258,7 @@ group Cuticle(
 frame "Size" gray {
   let cuticle_age = curve(
     time * random(1, 1.25, once)
-      + random(random(-0.7, -0.4, once), random(0.1, 0.3, once), uniform, per_path),
+      + random(random(-0.85, -0.55, once), random(0.1, 0.3, once), uniform, per_path),
   )
 
   let stipe_length_open = random(0.805, 1.19, uniform, once)

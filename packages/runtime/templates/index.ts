@@ -36,8 +36,8 @@ type About = { species?: string; notes: string };
 const ABOUT: Record<string, About> = {
   fern: {
     species: 'Nephrolepis exaltata (Boston fern)',
-    notes: '22 fronds from a spiral at the golden angle, arched by gravity, each with 92 '
-      + 'pinnae in two ranks.'
+    notes: '20–36 fronds from a spiral at the golden angle, arched by gravity, each with 92 '
+      + 'flat pinnae in two ranks. Young and upright or wide and arching by seed.'
   },
   agave: {
     species: 'Agave americana (century plant)',
@@ -47,12 +47,13 @@ const ABOUT: Record<string, About> = {
   },
   grass: {
     species: 'Cenchrus purpurascens (fountain grass)',
-    notes: '22 arching culms, a plume of 360 bristles at the top of each and 13–20 leaf '
+    notes: '22 arching culms, a plume of 500 bristles at the top of each and 36–54 leaf '
       + 'blades at its base.'
   },
   palm: {
     species: 'Cocos nucifera (coconut palm)',
-    notes: 'A leaning trunk with 26 fronds at the golden angle in its top, each with 170 narrow, '
+    notes:
+      'A leaning trunk with 23–31 fronds at the golden angle in its top, each with 170 narrow, '
       + 'folded leaflets.'
   },
   sapling: {
@@ -65,22 +66,23 @@ const ABOUT: Record<string, About> = {
   lavender: {
     species: 'Lavandula angustifolia (English lavender)',
     notes: '11–18 woody stems from a spiral, each with up to 4 upright flower stems of '
-      + 'linear leaves and a spike of 110 florets, and a short leafy side shoot.'
+      + 'linear leaves and a spike of 90 buds and open flowers, and a short leafy side shoot.'
   },
   sage: {
     species: 'Salvia officinalis (common sage)',
-    notes: '9 woody stems from a spiral, each with 7 shoots of opposite, decussate leaf '
+    notes: '7–11 woody stems from a spiral, each with 5–8 shoots of opposite, decussate leaf '
       + 'pairs.'
   },
   bamboo: {
     species: 'Phyllostachys aurea (golden bamboo)',
-    notes: '6–14 jointed culms with 20–32 branches in pairs from half-way up, each with branchlets '
+    notes:
+      '6–14 jointed culms with 20–30 branches in pairs at their upper nodes, each with branchlets '
       + 'that end in 3–5 leaves.'
   },
   'lady-fern': {
     species: 'Athyrium filix-femina (lady fern)',
-    notes: 'A shuttlecock of 8–14 lanceolate fronds on a spiral, 22–28 pairs of pinnae each, small '
-      + 'pinnules with gaps between them. The fronds unroll one after another.'
+    notes: 'A shuttlecock of 10–18 arching, lanceolate fronds on a spiral, 20–25 pairs of pinnae '
+      + 'each with toothed pinnules side by side. The fronds unroll one after another.'
   },
   maidenhair: {
     species: 'Adiantum raddianum (delta maidenhair)',
@@ -94,8 +96,8 @@ const ABOUT: Record<string, About> = {
   },
   horsetail: {
     species: 'Equisetum arvense (field horsetail)',
-    notes: 'A colony of 6–15 shoots that come up one after another, each with 16 nodes: a sheath '
-      + 'with dark teeth and, above the lowest fifth, a whorl of 5–7 branches. Low and open or '
+    notes: 'A colony of 6–15 shoots that come up one after another, each with 18 nodes: a sheath '
+      + 'with dark teeth and, above the lowest fifth, a whorl of 9 branches. Low and open or '
       + 'tall and dense by seed.'
   },
   'devils-backbone': {
@@ -106,8 +108,8 @@ const ABOUT: Record<string, About> = {
   },
   knotweed: {
     species: 'Reynoutria japonica (Japanese knotweed)',
-    notes: '4–10 arching, jointed canes that zigzag, a swollen node every 11 cm, a large leaf and '
-      + 'a branch of hanging leaves at each of the upper 13 nodes, sprays of small flowers last.'
+    notes: '4–10 nodding, jointed canes that zigzag, a swollen node every 11 cm, a large leaf and '
+      + 'a branch of hanging leaves at the nodes above its bare foot, fluffy panicles last.'
   },
   'wild-carrot': {
     species: "Daucus carota (Queen Anne's lace)",
@@ -123,7 +125,7 @@ const ABOUT: Record<string, About> = {
   yarrow: {
     species: 'Achillea millefolium (common yarrow)',
     notes: '1–3 upright stems with feathery leaves of paths, flat-topped clusters of small white '
-      + 'heads packed on a level table at the tip of the stem, reached by a few rays that split.'
+      + 'heads on a broad plate of tables at the tips of the stem and of side stalks.'
   },
   'woodland-strawberry': {
     species: 'Fragaria vesca (woodland strawberry)',
@@ -144,7 +146,7 @@ const ABOUT: Record<string, About> = {
   'champignon-groomed': { notes: 'The Stipe, Cap, Gills and Veil groups, grown by time.' },
   'fly-agaric': {
     notes: 'One fruit body, from a white egg to a flat cap, on a stout '
-      + 'stipe that swells into a bulb with scaly girdles, with the Cuticle and Volva groups.'
+      + 'stipe that swells into a bulb with scaly girdles, with the Cuticle group.'
   },
   porcini: {
     notes: 'The Stipe and Cap groups, a Pores group instead of the Gills and a Reticulation net on '
@@ -173,7 +175,7 @@ const ABOUT: Record<string, About> = {
   },
   'simple-mushroom': {
     species: 'Agaricus bisporus (button mushroom)',
-    notes: 'A young button mushroom in 15 nodes, no groups: one cap of rays meshed straight by '
+    notes: 'A young button mushroom in 22 nodes, no groups: one cap of rays meshed straight by '
       + 'hyphae_to_mesh, lamellae on a reaction_diffusion pattern, a skirt for the torn veil, '
       + 'time opens the cap.'
   },

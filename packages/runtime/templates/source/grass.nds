@@ -50,25 +50,25 @@ group Plumes(
   frame "Bristles" violet {
     let bristle_color = mix_color(#5E3A55, #7E5866, factor: tone)
 
-    let bristles = shape([50,100, 49.4,85, 49.25,60, 49.45,30, 50,0])
-      |> leaf(size: 5.65cm, y_curve: -0.45rad)
+    let bristles = shape([50,100, 48.9,85, 48.6,60, 49,30, 50,0])
+      |> leaf(size: 3cm, y_curve: -0.45rad)
       |> set_color(color: mix_color(#857C58, bristle_color, factor: curve([0,0, 0.35,1, 1,1])))
 
-    let bristle_leaves = shape([50,100, 48.2,70, 48,45, 49,20, 50,0])
-      |> leaf(size: 1.8cm, y_curve: -0.2rad)
+    let bristle_leaves = shape([50,100, 47.4,70, 47,45, 48.5,20, 50,0])
+      |> leaf(size: 1.2cm, y_curve: -0.2rad)
       |> set_color(color: mix_color(#8A9450, bristle_color, factor: curve([0,0, 0.7,0.8, 1,1])))
   }
 
   frame "Bristles on the tips" violet {
     let bristles_on_the_tips = culms |> instance(
       geometry: join(bristles, bristles, bristle_leaves),
-      amount: 360,
+      amount: 500,
       lowest_instance: 0.82,
       rotation: golden,
       scale: curve([0,0.49, 0.82,0.49, 0.86,0.77, 0.95,0.93, 1,0.52])
         * curve([0,0, 0.55,0, 0.7,0.3, 0.88,0.85, 1,1], bristles_on_the_tip_scale)
         * random(0.7, 1.2, per_instance),
-      angle: random(0.3rad, 0.95rad, per_instance),
+      angle: random(0.3rad, 0.75rad, per_instance),
     )
   }
 
@@ -94,7 +94,7 @@ group LeafBlades(plant: path, age: float = 1 in 0..1) -> (plant: path) {
       |> set_color(color: mix_color(#688C42, #B2A06C, factor: curve([0,0, 0.7,0.15, 1,1])))
 
     let blade_variant_leaves2 = blade_variant_shapes
-      |> leaf(size: 70cm, y_curve: 1.7rad * blade_variant_y_curve, y_twist: 0.8rad)
+      |> leaf(size: 70cm, y_curve: 1.35rad * blade_variant_y_curve, y_twist: 0.8rad)
       |> set_color(
         color: mix_color(#5E8A40, #B2A06C, factor: curve([0,0, 0.55,0.1, 0.85,0.7, 1,1])),
       )
@@ -103,7 +103,7 @@ group LeafBlades(plant: path, age: float = 1 in 0..1) -> (plant: path) {
   frame "Blades at the base" green {
     let blades_at_the_base = plant |> instance(
       geometry: join(blade_variants, blade_variant_leaves, blade_variant_leaves2),
-      amount: random_int(13, 20),
+      amount: random_int(36, 54),
       lowest_instance: 0,
       highest_instance: 0.04,
       rotation: 2.4rad,
@@ -112,7 +112,7 @@ group LeafBlades(plant: path, age: float = 1 in 0..1) -> (plant: path) {
       angle: curve(
         [0,1, 0.45,0.35, 0.8,0, 1,0],
         blades_at_the_base_scale,
-        min: random(58deg, 80deg, uniform, per_instance),
+        min: random(66deg, 83deg, uniform, per_instance),
         max: 86deg,
       ),
     )

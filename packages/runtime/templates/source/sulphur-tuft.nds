@@ -13,7 +13,7 @@ group Stipe(
   radius_young: float = 0.28cm in 0..3cm,
   radius_old: float = 0.43cm in 0..3cm,
   // How far apart the tips of the stipes keep, about the radius of a cap
-  room: float = 1.8cm in 0..10cm,
+  room: float = 2.8cm in 0..10cm,
   color: color = #E4CE76,
   // Where the stipes start, the places on the substrate. Without them the stipes stand where the
   // template puts them
@@ -28,17 +28,17 @@ group Stipe(
           curve(
             [0,0.5, 0.2,0.92, 0.4,0.25, 0.6,0.13, 0.8,0.7, 1,1],
             shape_origin,
-            min: -0.6cm,
-            max: 0.6cm,
+            min: -0.35cm,
+            max: 0.35cm,
           )
-            + random(-0.3cm, 0.3cm, uniform),
+            + random(-0.15cm, 0.15cm, uniform),
           z: curve(
             [0,0.5, 0.2,0.63, 0.4,0.87, 0.6,0.27, 0.8,0.1, 1,0.3],
             shape_origin,
-            min: -0.6cm,
-            max: 0.6cm,
+            min: -0.35cm,
+            max: 0.35cm,
           )
-            + random(-0.3cm, 0.3cm, uniform),
+            + random(-0.15cm, 0.15cm, uniform),
         ),
         amount: random_int(8, 14),
         length: curve(
@@ -48,7 +48,7 @@ group Stipe(
           max: random(length_old_min, length_old_max, uniform, per_path),
         ),
         thickness: curve(
-          [0,1, 0.15,0.9, 0.5,0.82, 1,0.78],
+          [0,0.55, 0.15,0.86, 0.5,0.82, 0.92,0.77, 1,0.78],
           max: curve([0,0, 0.5,0.6, 1,1], age, min: radius_young, max: radius_old),
         ),
         taper: 0,
@@ -100,7 +100,7 @@ group Cap(
           max: radius * random(curve([0,0.94, 1,0.86], age), 1, uniform),
         ),
         profile: profile,
-        thickness: curve([0,1, 0.25,0.75, 1,0.28], max: flesh),
+        thickness: curve([0,1, 0.25,0.78, 0.8,0.5, 1,0.38], max: flesh),
         rays: 14,
       )
       |> fill_gaps()
@@ -122,11 +122,11 @@ group Cap(
 
   frame "Hyphae" gray {
     let hyphae = shape2.rest
-      |> strands(amount: 20, thickness: random(0.03cm, 0.05cm, uniform), wobble: 0.25)
+      |> strands(amount: 32, thickness: random(0.03cm, 0.05cm, uniform), wobble: 0.25)
       |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
-      |> neighbour_sensing(strength: 1, range: 0.4cm, bundling: 1, max_offset: 0.2cm)
+      |> neighbour_sensing(strength: 1, range: 0.4cm, bundling: 0.4, max_offset: 0.08cm)
       |> set_fibres(fibres: 0.5)
-      |> set_fill(fill: 4)
+      |> set_fill(fill: curve([0,4, 0.6,4, 0.85,1.5, 1,1]))
       |> set_color(color: color, depth: 10)
   }
 
@@ -227,8 +227,8 @@ frame "Size" gray {
 frame "Stipe" brown {
   let stipe = Stipe(
     stipe_age,
-    length_old_min: random(5cm, 6.5cm, once),
-    length_old_max: random(7.5cm, 9.5cm, once),
+    length_old_min: random(4cm, 5.5cm, once),
+    length_old_max: random(8cm, 10cm, once),
   )
 }
 

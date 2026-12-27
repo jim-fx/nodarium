@@ -62,6 +62,10 @@ const RAY_RAMP: f32 = 4.0;
 /// Where a gill turns from the stipe onto the cap, the way it hangs turns over about this many
 /// depths on either side. Under 0.8 the edge folds over itself in a right-angled corner.
 const CORNER: f32 = 1.2;
+/// A decurrent gill with less cap than this share of the usual room runs down shorter and shallower
+const SHORT_ROOM: f32 = 0.6;
+/// The radius of the stipe mesh can lie this share inside its path, a gill comes out of it there
+const BURIED: f32 = 0.8;
 /// The depth is read at this many steps from the stipe to the margin, and in between linearly
 const DEPTH_STEPS: usize = 64;
 
@@ -498,6 +502,14 @@ impl Slice {
         let sway = if top < 1.0 { (rim - top) / (1.0 - top) } else { f };
         self.top - self.normal * (f * self.reach) + self.sway * sway
     }
+
+    /// Keeps `share` of the depth outside the flesh
+    fn shallow(&mut self, share: f32) {
+        let inside = self.reach * self.surface;
+        self.reach = inside + (self.reach - inside) * share;
+        self.surface = surface(inside, self.reach);
+        self.sway *= share;
+    }
 }
 
 /// Rows of a plate from the top to the gill edge
@@ -623,6 +635,11 @@ impl Stipe {
         let t = if span > 0.0 { ((s - self.along[k - 1]) / span).clamp(0.0, 1.0) } else { 0.0 };
         let up = (self.points[k] - self.points[k - 1]).try_normalize().unwrap_or(Vec3::Y);
         (self.points[k - 1].lerp(self.points[k], t), up, self.radius[k - 1] + (self.radius[k] - self.radius[k - 1]) * t)
+    }
+
+    fn holds(&self, p: Vec3) -> bool {
+        let (middle, _, radius) = self.at(self.nearest(p));
+        p.distance(middle) < BURIED * radius
     }
 
     fn length(&self) -> f32 {
@@ -814,13 +831,26 @@ fn cap_gills(
         // a gill that leaves the stipe runs on down it
         let down = match &stipe_path {
             Some(stipe) if decurrent > 0.0 && !gill.free_start && start - lo < spacing => {
-                run_down(stipe, &frame, &plate[0], points[0].0, decurrent, POINT_SPACING * spacing)
+                // the gill starts where it comes out of the stipe: the part inside it would fold the
+                // edge back on its way onto the stipe and cut it into a tooth
+                let buried = plate.iter().take_while(|s| stipe.holds(s.top - s.normal * (s.reach * s.surface))).count();
+                let buried = buried.min(plate.len() - 2);
+                plate.drain(..buried);
+                angles.drain(..buried);
+                // where the cap ends close to the stipe the gill has little to run down from, run
+                // down in full it would hang there as a loose triangle
+                let room: f32 = plate.windows(2).map(|w| w[0].top.distance(w[1].top)).sum();
+                let share = (room / (SHORT_ROOM * (hi - lo))).min(1.0);
+                for slice in &mut plate {
+                    slice.shallow(share);
+                }
+                run_down(stipe, &frame, &plate[0], angles[0], decurrent * share, POINT_SPACING * spacing)
             }
             _ => Vec::new(),
         };
         let corner = down.len();
         if corner > 0 {
-            angles.splice(0..0, std::iter::repeat_n(points[0].0, corner));
+            angles.splice(0..0, std::iter::repeat_n(angles[0], corner));
             plate.splice(0..0, down.into_iter().rev());
             round_corner(&mut plate, corner);
         }

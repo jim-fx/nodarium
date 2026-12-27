@@ -22,6 +22,9 @@ const EDGES: [[usize; 2]; 12] =
 const GUARD: f32 = 0.5;
 /// Blur of the closing relative to its radius, it smooths out the hyphae that stand out of the tissue
 const SMOOTHING: f32 = 0.75;
+/// Closing radii up to this factor apart are blurred as one. Every radius costs two blurs of the
+/// whole grid, and a fill that changes along a path has a radius of its own at every point.
+const SAME_BLUR: f32 = 1.25;
 
 /// The surface of the blurred closing goes through samples that are this much
 /// inside, below a half so the blur doesn't shrink the tissue below its outer hyphae.
@@ -1270,7 +1273,8 @@ fn closing_row(
 /// fills wider gaps is as smooth as it would be alone. Every radius blurs the whole closing,
 /// and every sample takes the blurs weighted by how many samples of each radius are around
 /// it, blurred by the largest blur: where tissues of different radii meet, the surface goes
-/// over from the one blur to the other within about that blur.
+/// over from the one blur to the other within about that blur. Radii within [`SAME_BLUR`] of
+/// each other share the blur of their middle.
 fn blur_by_radius(solid: &mut Vec<f32>, grid: &SparseGrid, frame: &Frame) {
     let [nx, _, _] = grid.samples;
     let mut radii: Vec<f32> = Vec::new();
@@ -1280,23 +1284,25 @@ fn blur_by_radius(solid: &mut Vec<f32>, grid: &SparseGrid, frame: &Frame) {
         }
     }
     radii.sort_by(f32::total_cmp);
-    if radii.len() < 2 {
-        let rho = radii.first().copied().unwrap_or(frame.close_min);
+    let blurs: Vec<&[f32]> = same_blur(&radii).collect();
+    let middle = |radii: &[f32]| 0.5 * (radii[0] + radii[radii.len() - 1]);
+    if blurs.len() < 2 {
+        let rho = blurs.first().map_or(frame.close_min, |radii| middle(radii));
         blur(solid, grid.samples, SMOOTHING * rho / grid.cell);
         return;
     }
     let sharp = std::mem::take(solid);
     let n = sharp.len();
-    // per sample which of the radii closes it, `u16::MAX` where no tube is
+    // per sample which of the blurs it gets, `u16::MAX` where no tube is
     let mut which = vec![u16::MAX; n];
     for (i, s) in grid.samples_in_blocks().filter(|&(_, s)| grid.tube[s].is_finite()) {
-        which[i] = radii.iter().position(|&rho| rho == grid.tube_close[s]).unwrap_or(0) as u16;
+        which[i] = blurs.iter().position(|radii| radii.contains(&grid.tube_close[s])).unwrap_or(0) as u16;
     }
     let mut sum = vec![0.0f32; n];
     let mut total = vec![0.0f32; n];
-    // the same buffers for every radius, and the copy each blur reads from
+    // the same buffers for every blur, and the copy each of them reads from
     let (mut weight, mut blurred, mut source) = (vec![0.0f32; n], vec![0.0f32; n], Vec::new());
-    for (k, &rho) in radii.iter().enumerate() {
+    for (k, radii) in blurs.iter().enumerate() {
         for (w, &which) in weight.iter_mut().zip(&which) {
             *w = (which as usize == k) as u8 as f32;
         }
@@ -1304,7 +1310,7 @@ fn blur_by_radius(solid: &mut Vec<f32>, grid: &SparseGrid, frame: &Frame) {
         // the closing blurred by this radius only counts where its weight does, the rest of the grid isn't blurred
         let wanted: Vec<bool> = weight.chunks_exact(nx).map(|row| row.iter().any(|&w| w != 0.0)).collect();
         blurred.copy_from_slice(&sharp);
-        blur_rows(&mut blurred, grid.samples, SMOOTHING * rho / grid.cell, Some(&wanted), &mut source);
+        blur_rows(&mut blurred, grid.samples, SMOOTHING * middle(radii) / grid.cell, Some(&wanted), &mut source);
         for (((sum, total), weight), blurred) in
             sum.chunks_mut(nx).zip(total.chunks_mut(nx)).zip(weight.chunks(nx)).zip(blurred.chunks(nx))
         {
@@ -1316,6 +1322,17 @@ fn blur_by_radius(solid: &mut Vec<f32>, grid: &SparseGrid, frame: &Frame) {
         *s = if t > 0.0 { *s / t } else { 0.0 };
     }
     *solid = sum;
+}
+
+/// The sorted radii in runs that share a blur, see [`SAME_BLUR`]
+fn same_blur(radii: &[f32]) -> impl Iterator<Item = &[f32]> {
+    let mut rest = radii;
+    std::iter::from_fn(move || {
+        let end = rest.partition_point(|&rho| rho <= rest.first().unwrap_or(&0.0) * SAME_BLUR);
+        let (run, after) = rest.split_at(end);
+        rest = after;
+        (!run.is_empty()).then_some(run)
+    })
 }
 
 /// Adds the blurred closing to `sum` and its weight to `total`, where the weight isn't 0
@@ -2653,6 +2670,17 @@ mod tests {
     /// Every segment closed into one tissue, those for which `strand` holds keep their tube out of it
     fn strand_surface(segments: &[Segment], close: f32, strand: impl Fn(usize) -> bool) -> SegmentSurface {
         surface(segments, 64, 3.0, close, |_| true, strand, |_| 1.0)
+    }
+
+    #[test]
+    fn radii_close_together_share_a_blur() {
+        let along_a_path: Vec<f32> = (0..=60).map(|i| 1.0 + i as f32 * 0.05).collect();
+        let blurs: Vec<&[f32]> = same_blur(&along_a_path).collect();
+        assert_eq!(blurs.concat(), along_a_path);
+        assert!(blurs.len() <= 7, "{} blurs for a fill from 1 to 4", blurs.len());
+        assert!(blurs.iter().all(|radii| radii[radii.len() - 1] <= radii[0] * SAME_BLUR));
+        assert_eq!(same_blur(&[1.0, 4.0]).count(), 2);
+        assert_eq!(same_blur(&[0.0, 0.0]).count(), 1);
     }
 
     #[test]

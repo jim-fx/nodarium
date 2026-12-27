@@ -1,6 +1,6 @@
 nodarium 20
 meta { unit: cm }
-settings { resolution.circle: 6, resolution.curve: 28, time.t: 1, seed: 1 }
+settings { resolution.circle: 6, resolution.curve: 46, time.t: 1, seed: 1 }
 
 group Shoots(
   // 0 = a few short shoots, 1 = many tall ones
@@ -8,14 +8,14 @@ group Shoots(
   age: float = 1 in 0..1,
 ) -> (shoots: path, stems: path) {
   frame "Shoot age" blue {
-    let shoot_length = age * 1.45 - random(0, 0.45, uniform, per_path)
+    let shoot_length = age * 1.45 - random(0, 0.8, uniform, per_path)
   }
 
   frame "Shoots" brown {
     let shoots = stem(
       vec3(random(-13cm, 13cm, uniform), y: 0.1cm, z: random(-13cm, 13cm, uniform)),
       amount: round(curve(habit, min: 6, max: 15) + random(-1, 1)),
-      length: random(68cm, 100cm, uniform)
+      length: random(52cm, 100cm, uniform)
         * curve(habit, min: 0.26, max: 0.62)
         * curve(shoot_length, min: 0.75),
       thickness: curve([0,1, 0.5,0.86, 0.85,0.52, 1,0.12], max: 0.22cm),
@@ -26,9 +26,12 @@ group Shoots(
         max: 2,
       ),
     )
-      |> rotate(axis: x, angle: random(0, curve([0,1, 1,0], habit, min: 0.1rad, max: 0.42rad)))
+      |> rotate(
+        axis: x,
+        angle: random(0.03rad, curve([0,1, 1,0], habit, min: 0.15rad, max: 0.34rad)),
+      )
       |> rotate(axis: y, angle: tau, spread)
-      |> noise(scale: 22.42, strength: 0.008)
+      |> noise(scale: 14, strength: 0.008)
       |> set_color(color: mix_color(#788A4A, #5C8A34, factor: curve([0,0, 0.2,1, 1,1])))
   }
 
@@ -37,8 +40,8 @@ group Shoots(
       length: 0.0134cm,
       thickness: 1,
       lowest_branch: 0.07,
-      highest_branch: 0.965,
-      amount: 16,
+      highest_branch: 0.985,
+      amount: 18,
       rotation: 0,
       angle: 90deg,
       taper: 0,
@@ -54,30 +57,52 @@ group Whorls(shoots: path, habit: float = 0.5 in 0..1) -> (whorls: path) {
     let whorls_of_branches = shoots
       |> branch(
         length: curve(
-          [0,0, 0.2,0, 0.25,0.62, 0.32,0.9, 0.42,1, 0.6,0.72, 0.808,0.36, 0.96,0.1, 1,0.08],
+          [0,0, 0.2,0, 0.25,0.72, 0.34,1, 0.45,0.95, 0.6,0.72, 0.75,0.48, 0.85,0.32, 0.95,0.18,
+           1,0.14],
           path.parent_position,
           max: curve(habit, min: 5cm, max: 12cm),
         )
-          * random(0.7, 1.12),
-        thickness: 0.52,
+          * random(0.9, 1.1),
+        thickness: 0.4,
         lowest_branch: 0,
         highest_branch: 0,
-        amount: round(curve([0,0, 0.2,0, 0.24,1, 1,1], path.parent_position) * random(5, 7.4)),
-        rotation: 0.87rad,
-        angle: curve([0,0.72, 0.4,0.84, 0.8,0.98, 1,1.1], path.parent_position)
-          + random(-0.12rad, 0.12rad),
+        amount: round(curve([0,0, 0.2,0, 0.24,1, 1,1], path.parent_position) * 9),
+        rotation: 40deg,
+        angle: curve([0,0.36, 0.4,0.46, 0.8,0.75, 1,1.15], path.parent_position)
+          + random(-0.09rad, 0.09rad),
         taper: 0.35,
-        growth: curve([0,0.02, 0.3,0.02, 0.55,0.4, 0.8,0.9, 1,1], whorls_of_branche_age),
+        growth: curve([0,0.12, 0.15,0.25, 0.55,0.55, 0.8,0.9, 1,1], whorls_of_branche_age),
       )
-      |> gravity(strength: random(-0.14, -0.02), elasticity: 0.35)
+      |> gravity(
+        strength: curve([0,0.03, 0.3,-0.15, 0.7,-0.2, 1,-0.18], path.parent_position)
+          + random(-0.025, 0.025),
+        elasticity: 0.7,
+      )
       |> set_color(color: mix_color(#5C8A34, #82AC44, factor: alpha))
   }
 
   frame "Branch age" blue {
-    let whorls_of_branche_age = path.age - random(0, 0.2, uniform)
+    let whorls_of_branche_age = path.age - random(0, 0.1, uniform)
   }
 
-  return whorls_of_branches
+  frame "Joints of the branches" green {
+    let joints_of_the_branche_leaves = shape([50,100, 30,72, 4,4, 34,40, 50,30])
+      |> leaf(size: 0.28cm, x_curve: 2.4rad)
+      |> set_color(color: #96A668)
+
+    let joints_of_the_branches = whorls_of_branches |> instance(
+      geometry: joints_of_the_branche_leaves,
+      amount: 2,
+      lowest_instance: 0.36,
+      highest_instance: 0.7,
+      rotation: golden,
+      scale: curve([0,0, 0.5,0, 0.9,1], path.age)
+        * curve([0,1, 0.6,1, 0.8,0], path.parent_position),
+      angle: 75deg,
+    )
+  }
+
+  return joints_of_the_branches
 }
 
 group Sheaths(plant: path, stems: path) -> (plant: path) {
@@ -87,7 +112,7 @@ group Sheaths(plant: path, stems: path) -> (plant: path) {
       |> set_color(color: mix_color(#96A668, #34281E, factor: curve([0,0, 0.55,0.15, 0.85,1, 1,1])))
 
     let sheath_with_teeth_leaves = shape([50,100, 36,92, 38,55, 44,22, 50,0])
-      |> leaf(size: 0.83cm)
+      |> leaf(size: 0.62cm)
       |> set_color(color: mix_color(#60603E, #1E1814, factor: curve([0,0, 0.3,0.6, 0.6,1, 1,1])))
 
     let sheath_with_teeth_instances = stem(length: 0.01cm, thickness: 0.01cm)
@@ -98,7 +123,7 @@ group Sheaths(plant: path, stems: path) -> (plant: path) {
         amount: 10,
         lowest_instance: 1,
         rotation: 36deg,
-        angle: 1.15rad,
+        angle: 1.43rad,
       )
 
     let sheath_with_teeth = to_geometry(
@@ -111,9 +136,13 @@ group Sheaths(plant: path, stems: path) -> (plant: path) {
 
   frame "Sheaths on the nodes" green {
     let sheaths_on_the_nodes = plant |> instance_from_points(
-      points: stems |> points_on_path(amount: 16, lowest_point: 0.07, highest_point: 0.965),
+      points: stems |> points_on_path(amount: 18, lowest_point: 0.07, highest_point: 0.985),
       geometry: sheath_with_teeth,
-      scale: (path.thickness + 0.01) / 0.011000000000000001 * curve([0,0, 0.3,1, 1,1], path.age),
+      scale: (path.thickness + 0.01)
+        / 0.011000000000000001
+        * curve([0,0, 0.3,1, 1,1], path.age)
+        * curve([0,0.85, 0.2,1, 0.55,0.82, 0.85,0.55, 1,0.3])
+        * random(0.8, 1.12, per_instance),
       angle: 90deg,
     )
   }

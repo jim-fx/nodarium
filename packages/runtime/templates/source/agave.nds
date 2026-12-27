@@ -10,14 +10,18 @@ group AgaveLeaf(
   twist: float = 0deg,
   // How far a deform folds the leaf over above its middle
   bend: float = 0deg,
+  // Teeth on each margin
+  teeth: integer = 14 in 1..40,
 ) -> (leaf: path) {
   frame "Blade" green {
-    let blade = shape([50,100, 39,97, 39.2,90, 39.2,80, 37.6,68, 36.4,58, 36.3,48, 37.3,38, 39.8,28,
-                       43.2,18, 46.4,9.5, 48.9,3, 50,0])
+    let blade = shape([50,100, 42,100, 37.1,97, 39.7,92, 41.8,86, 41.8,80, 41.3,75, 40.8,70,
+                       40.4,66, 40,62, 39.7,58, 39.6,54, 39.6,50, 39.7,46, 40,42, 40.3,38, 41.3,33,
+                       42.2,28, 43.5,23, 44.8,18, 46.1,13.5, 47.3,9.5, 48.2,6.5, 49.3,5, 49.5,2.5,
+                       50,0])
       |> leaf(
         size: 100cm,
-        thickness: thickness,
-        x_resolution: 14,
+        thickness: curve([0,0.9, 0.1,0.75, 0.3,0.38, 0.5,0.27, 1,0.18], max: 4) * thickness,
+        x_resolution: 8,
         y_curve: arch,
         y_twist: twist,
         x_curve: fold,
@@ -25,17 +29,27 @@ group AgaveLeaf(
       |> set_color(
         color: mix_color(
           mix_color(#A9B596, color, factor: curve([0,0, 0.25,1, 1,1])),
-          #463426,
-          factor: curve([0,0, 0.92,0, 0.97,1, 1,1]),
+          #3A2A1E,
+          factor: curve([0,0, 0.915,0, 0.94,1, 1,1]),
         ),
       )
   }
 
   frame "Margin with teeth" red {
-    let margin_with_teeth = shape([50,100, 38.1,97, 38.3,90, 38.3,80, 36.7,68, 35.5,58, 35.4,48,
-                                   36.4,38, 38.9,28, 42.6,18, 46,10, 48.2,5, 49.3,2, 50,0])
-      |> serrate(teeth: 24, depth: curve([0,0, 0.05,1, 0.86,1, 0.92,0, 1,0], max: 1.2), skew: 0.5)
-      |> leaf(size: 100cm, x_resolution: 14, y_curve: arch, y_twist: twist, x_curve: fold)
+    let margin_with_teeth = shape([50,100, 41,100, 36,97, 39.4,92, 40.4,86, 40.4,80, 40.7,75,
+                                   39.4,70, 39.8,66, 39.3,62, 37.9,58, 38.9,54, 38.6,50, 38.6,46,
+                                   39.7,42, 38.8,38, 40,33, 41.7,28, 42.2,23, 44.3,18, 45.2,13.5,
+                                   45.5,9.5, 49.5,6, 50,5.5])
+      |> serrate(
+        teeth: teeth,
+        depth: curve(
+          [0,0, 0.08,0.5, 0.17,1, 0.26,0.4, 0.37,0.85, 0.46,0.45, 0.55,1, 0.67,0.55, 0.76,0.9,
+           0.88,0.4, 0.93,0, 1,0],
+          max: 2.4,
+        ),
+        skew: 0.85,
+      )
+      |> leaf(size: 100cm, x_resolution: 6, y_curve: arch, y_twist: twist, x_curve: fold)
       |> set_color(color: #6B4F38)
   }
 
@@ -88,9 +102,10 @@ group OuterLeaves(
 
     let spiral2 = spiral(
       vec3(y: spiral_origin * 0.433cm * spiral_origin2),
-      amount: round(curve(habit, min: 6, max: 11) + random(-1, 1)),
+      amount: round(curve(habit, min: 12, max: 20) + random(-1, 1)),
       height: 5cm * spiral_origin2,
       rotation: random(2.1rad, 2.8rad),
+      radius: 11cm * spiral_origin2,
     )
       |> instance_from_points(
         geometry: leaf_variants,
@@ -104,9 +119,23 @@ group OuterLeaves(
 
     let leaf_variants = join(
       AgaveLeaf(leaf_variant_color, fold: 0.6rad),
-      AgaveLeaf(leaf_variant_color, arch: 0.1rad, fold: 0.5rad, twist: 0.1rad, bend: -3.6rad),
-      AgaveLeaf(leaf_variant_color, arch: -0.1rad, fold: 0.7rad, twist: -0.08rad, bend: -2.6rad),
-      AgaveLeaf(leaf_variant_color, arch: -0.05rad, fold: 0.6rad, bend: -3.8rad),
+      AgaveLeaf(
+        leaf_variant_color,
+        arch: 0.1rad,
+        fold: 0.5rad,
+        twist: 0.1rad,
+        bend: -3.6rad,
+        teeth: 12,
+      ),
+      AgaveLeaf(
+        leaf_variant_color,
+        arch: -0.1rad,
+        fold: 0.7rad,
+        twist: -0.08rad,
+        bend: -2.6rad,
+        teeth: 16,
+      ),
+      AgaveLeaf(leaf_variant_color, arch: -0.05rad, fold: 0.6rad, bend: -3.8rad, teeth: 11),
     )
   }
 
@@ -144,9 +173,10 @@ group InnerCone(
     let cone_of_young_leaves = leaves |> instance_from_points(
       points: spiral(
         vec3(y: 5cm * cone_of_young_leaf_origin),
-        amount: round(curve(habit, min: 7, max: 13) + random(-1, 1)),
+        amount: round(curve(habit, min: 10, max: 18) + random(-1, 1)),
         height: 9cm * cone_of_young_leaf_origin,
         rotation: random(2.1rad, 2.8rad),
+        radius: 6cm * cone_of_young_leaf_origin,
       ),
       geometry: folded_leaf,
       scale: curve([0,1, 0.5,1, 0.8,0.94, 1,0.82], max: curve(habit, min: 0.97, max: 1.68))
