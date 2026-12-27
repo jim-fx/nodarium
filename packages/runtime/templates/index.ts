@@ -106,8 +106,8 @@ const ABOUT: Record<string, About> = {
   },
   knotweed: {
     species: 'Reynoutria japonica (Japanese knotweed)',
-    notes: '4–10 arching, jointed canes that zigzag, a swollen node every 11 cm, a large leaf and '
-      + 'a branch of hanging leaves at each of the upper 13 nodes, sprays of small flowers last.'
+    notes: '4–10 nodding, jointed canes that zigzag, a swollen node every 11 cm, a large leaf and '
+      + 'a branch of hanging leaves at most nodes, from a different height on each cane, plumes last.'
   },
   'wild-carrot': {
     species: "Daucus carota (Queen Anne's lace)",
