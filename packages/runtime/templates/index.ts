@@ -94,8 +94,8 @@ const ABOUT: Record<string, About> = {
   },
   horsetail: {
     species: 'Equisetum arvense (field horsetail)',
-    notes: 'A colony of 6–15 shoots that come up one after another, each with 16 nodes: a sheath '
-      + 'with dark teeth and, above the lowest fifth, a whorl of 5–7 branches. Low and open or '
+    notes: 'A colony of 6–15 shoots that come up one after another, each with 18 nodes: a sheath '
+      + 'with dark teeth and, above the lowest fifth, a whorl of 9 branches. Low and open or '
       + 'tall and dense by seed.'
   },
   'devils-backbone': {
