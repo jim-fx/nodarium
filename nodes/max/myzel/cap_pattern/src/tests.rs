@@ -176,6 +176,23 @@ fn the_pattern_lands_on_the_top_of_the_cap_only() {
     assert!(raised as f32 > 0.9 * top as f32);
 }
 
+#[test]
+fn the_apex_of_a_pointed_cap_is_painted_too() {
+    let cap = cap();
+    let mesh = body(&cap);
+    let after = Mesh::decode(&run(&mesh, &cap, &disc(|_, _| 1.0), &value(0.0), &value(1.0)));
+    let frame = testing::frame(&cap);
+    let apex: Vec<usize> = (0..mesh.vertex_count())
+        .filter(|&v| {
+            let p = position(&mesh, v) - frame.hinge;
+            mesh.groups[v] == 1 && mesh.normals[v * 3 + 1] > 0.5 && p.reject_from(frame.axis).length() < 0.002
+        })
+        .collect();
+    assert!(!apex.is_empty());
+    let bare = apex.iter().filter(|&&v| !changed(&mesh, &after, v)).count();
+    assert_eq!(bare, 0, "{bare} of {} vertices over the centre stay bare", apex.len());
+}
+
 /// A spot of the pattern at `angle` and `s` from the axis along the cap, 1 cm across
 fn spot(angle: f32, s: f32) -> Vec<i32> {
     disc(move |a, r| {

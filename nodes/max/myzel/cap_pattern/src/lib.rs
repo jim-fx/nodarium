@@ -258,7 +258,12 @@ impl Top {
         if distance > radius + self.shell {
             return None;
         }
-        let facing = if distance > 0.0 { offset.dot(normal) / distance } else { 1.0 };
+        let mut facing = if distance > 0.0 { offset.dot(normal) / distance } else { 1.0 };
+        // over the centre the top faces along the axis: the rays of a pointed cap tie a loop
+        // there, whose side would be taken for the nearest place and leave the apex bare
+        if distance > 0.0 && place.x < radius {
+            facing = facing.max(offset.y / distance);
+        }
         let weight = smoothstep(SIDE_FROM, SIDE_TO, facing);
         if weight <= 0.0 {
             return None;
