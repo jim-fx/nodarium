@@ -123,7 +123,7 @@ const ABOUT: Record<string, About> = {
   yarrow: {
     species: 'Achillea millefolium (common yarrow)',
     notes: '1–3 upright stems with feathery leaves of paths, flat-topped clusters of small white '
-      + 'heads packed on a level table at the tip of the stem, reached by a few rays that split.'
+      + 'heads on a broad plate of tables at the tips of the stem and of side stalks.'
   },
   'woodland-strawberry': {
     species: 'Fragaria vesca (woodland strawberry)',
