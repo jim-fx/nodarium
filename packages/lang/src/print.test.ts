@@ -184,10 +184,21 @@ describe('printGraph', () => {
   });
 
   it('prints the frames in reading order, then the free nodes, then the output', () => {
-    const fern = template('fern');
-    const reversed = { ...fern, frames: [...fern.frames!].reverse() };
+    const plant = compiled([
+      `nodarium ${CURRENT_GRAPH_VERSION}`,
+      'frame "Stems" { let stems = stem() }',
+      'frame "Bend" { let bent = stems |> gravity(elasticity: 0.5) }',
+      'frame "Branches" { let twigs = bent |> branch(amount: 4) }',
+      'output(to_geometry(twigs))'
+    ].join('\n'));
+    plant.frames!.forEach((frame, i) => {
+      for (const node of plant.nodes) {
+        if (frame.nodes.includes(node.id)) node.position = [i * 100, 0];
+      }
+    });
+    const reversed = { ...plant, frames: [...plant.frames!].reverse() };
     const frames = [...printGraph(reversed, definitions).matchAll(/frame "([^"]+)"/g)];
-    expect(frames.map((m) => m[1])).toEqual(['Fronds', 'Growth and time', 'Leaflets']);
+    expect(frames.map((m) => m[1])).toEqual(['Stems', 'Bend', 'Branches']);
   });
 
   it('drops values an edge replaces, defaults and the alpha a curve reads anyway', () => {
