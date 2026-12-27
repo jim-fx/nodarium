@@ -8,12 +8,12 @@ group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems:
       origin: vec3(0, 0.5cm, 0),
       amount: random_int(7, 11),
       height: 0.9cm,
-      radius: 1.2cm,
+      radius: 3.2cm,
     )
       |> branch_from_points(
         length: random(12.75cm, 21cm) * size * curve(age, min: 0.75),
         thickness: curve([0,0.2, 0.5,0.6, 1,1], age) * 0.0056,
-        angle: random(0.65rad, 1.2rad, uniform),
+        angle: random(0.35rad, 1.1rad, uniform),
         taper: 0.7,
         growth: curve(
           [0,0.01, 0.12,0.08, 0.36,0.32, 0.62,0.47, 0.8,0.5, 1,1],
@@ -31,14 +31,15 @@ group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems:
       |> branch(
         length: random(9.75cm, 16.5cm) * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
         thickness: 0.65,
-        lowest_branch: 0.4,
+        lowest_branch: 0.28,
         amount: random_int(5, 8),
         rotation: pi,
         angle: curve([0,1, 0.4042,1, 0.4242,0, 1,0], min: 55deg, max: 80deg),
         taper: 0.55,
         growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
       )
-      |> tropism(strength: random(0.85, 1.05))
+      |> gravity(strength: random(-0.75, -0.45), elasticity: 0.1)
+      |> tropism(strength: 0.75, settle: 0.45)
       |> noise(scale: 29.33, strength: 0.009)
       |> set_color(color: mix_color(#7A6C56, #82926C, factor: curve([0,0, 0.35,1, 1,1])))
   }
@@ -70,31 +71,43 @@ group Leaves(shoots: path) -> (leaves: path) {
                                      31.71,40, 30.82,37, 32.81,34, 32.15,31, 34.36,28, 33.92,25,
                                      36.36,22, 36.14,19, 38.79,16.25, 38.79,13.5, 41.66,11,
                                      40.38,8.5, 41.5,5.5, 43.75,2.8, 47,0.8, 50,0])
-      |> leaf(size: 7.2cm, y_curve: 0.2rad, y_twist: 0.25rad, x_curve: 0.3rad)
+      |> leaf(size: 7.2cm, y_curve: 0.35rad, y_twist: 0.25rad, x_curve: 0.3rad)
       |> set_color(
         color: mix_color(#80926A, wavy_and_plain_leaf_color, factor: curve([0,0, 0.3,1, 1,1])),
       )
 
-    let wavy_and_plain_leaf_leaves = shape([50,100, 47.94,96, 47.64,82, 38.2,74, 30.82,64, 29.35,50,
-                                            31.56,34, 36.73,20, 40,9, 43.75,3, 50,0])
-      |> leaf(size: 6cm, y_curve: 0.15rad, y_twist: -0.25rad, x_curve: 0.3rad)
+    let wavy_and_plain_leaf_leaves = shape([50,100, 47.94,98, 47.64,88, 47.35,78, 44.1,75.5,
+                                            38.2,73, 37.46,71.5, 34.07,70, 34.07,68, 31.41,66,
+                                            32.07,63.5, 30.09,61, 31.12,58, 29.5,55, 30.82,52,
+                                            29.5,49, 31.05,46, 29.94,43, 31.71,40, 30.82,37,
+                                            32.81,34, 32.15,31, 34.36,28, 33.92,25, 36.36,22,
+                                            36.14,19, 38.79,16.25, 38.79,13.5, 41.66,11, 40.38,8.5,
+                                            41.5,5.5, 43.75,2.8, 47,0.8, 50,0])
+      |> leaf(size: 6.6cm, y_curve: 0.15rad, y_twist: -0.3rad, x_curve: 0.3rad)
+      |> set_color(
+        color: mix_color(#80926A, wavy_and_plain_leaf_color, factor: curve([0,0, 0.3,1, 1,1])),
+      )
+
+    let wavy_and_plain_leaf_leaves2 = shape([50,100, 47.94,96, 47.64,82, 38.2,74, 30.82,64,
+                                             29.35,50, 31.56,34, 36.73,20, 40,9, 43.75,3, 50,0])
+      |> leaf(size: 6cm, y_curve: 0.3rad, y_twist: -0.25rad, x_curve: 0.3rad)
       |> set_color(color: mix_color(wavy_and_plain_leaf_color, #ACBC8C, factor: curve()))
   }
 
   frame "Decussate pairs" green {
     let decussate_pairs = shoots
       |> instance(
-        geometry: wavy_and_plain_leaf,
+        geometry: join(wavy_and_plain_leaf, wavy_and_plain_leaf_leaves),
         amount: 8,
         lowest_instance: 0.12,
         highest_instance: 0.97,
         rotation: 90deg,
         scale: decussate_pair_age2 * random(0.75, 1.1, per_instance),
-        angle: random(0.65rad, 1.3rad, per_instance),
+        angle: curve([0,0, 0.55,0.35, 1,1], max: 0.8rad) + random(0.2rad, 0.75rad, per_instance),
       )
       |> shade(turn: random(0.2, 0.65, uniform, per_instance))
       |> instance(
-        geometry: wavy_and_plain_leaf,
+        geometry: join(wavy_and_plain_leaf, wavy_and_plain_leaf_leaves),
         amount: 10,
         lowest_instance: -0.12286,
         highest_instance: 0.97,
@@ -102,11 +115,11 @@ group Leaves(shoots: path) -> (leaves: path) {
         scale: decussate_pair_age2
           * curve([0,0, 0.0471,0, 0.0714,1, 1,1], max: 0.32)
           * random(0.75, 1.1, per_instance),
-        angle: random(0.65rad, 1.3rad, per_instance),
+        angle: curve([0,0, 0.55,0.35, 1,1], max: 0.8rad) + random(0.2rad, 0.75rad, per_instance),
       )
       |> shade(turn: random(0.2, 0.65, uniform, per_instance))
       |> instance(
-        geometry: wavy_and_plain_leaf_leaves,
+        geometry: wavy_and_plain_leaf_leaves2,
         amount: 9,
         lowest_instance: -0.00143,
         highest_instance: 0.97,
@@ -115,7 +128,7 @@ group Leaves(shoots: path) -> (leaves: path) {
         angle: random(0.4rad, 1.1rad, per_instance),
       )
       |> instance(
-        geometry: wavy_and_plain_leaf_leaves,
+        geometry: wavy_and_plain_leaf_leaves2,
         amount: 11,
         lowest_instance: -0.24429,
         highest_instance: 0.97,
@@ -145,8 +158,8 @@ group FlowerSpikes(plant: path) -> (spikes: path) {
             random(0, 1, uniform, per_path) + random(-0.15, 0.15, uniform, once),
           ),
       )
-      |> tropism(strength: 0.85)
-      |> noise(scale: 18.67, strength: 0.006)
+      |> gravity(strength: -0.4, elasticity: 0.4)
+      |> noise(scale: 18.67, strength: 0.011)
       |> set_color(color: mix_color(#82885C, #7E4450, factor: curve()))
   }
 
@@ -159,7 +172,7 @@ group Bracts(spikes: path) -> (spikes: path) {
                         36.32,77.5, 34.59,74, 35.34,69.5, 34.24,65, 35.34,60.5, 34.59,56,
                         35.97,51.5, 35.51,47, 37.12,42.5, 36.89,38, 38.73,33.5, 38.73,29, 40.8,24.5,
                         41.03,20, 43.33,16, 43.79,12, 46.09,8.75, 46.55,5.5, 48.62,2, 50,0])
-      |> leaf(size: 3.7cm, y_curve: 0.55rad, x_curve: 0.4rad)
+      |> leaf(size: 3.7cm, y_curve: 0.35rad, x_curve: 0.4rad)
       |> set_color(color: #8E9A70)
 
     let bracts_below_the_flower_age = curve([0,0.85, 0.15,0.62, 0.3,0.4, 1,0.3])
@@ -199,6 +212,59 @@ group Flowers(spikes: path) -> (flowers: path) {
     )
 
     let whorls_of_flower_age2 = random(0.7, 1) * whorls_of_flower_age
+
+    let whorls_of_flower_scale = curve(
+      [0,0.75, 0.4,0.9, 0.55,1.05, 0.85,0.85, 1,0.3],
+      path.parent_position,
+    )
+      * curve([0,0, 0.15,0, 0.18,1, 1,1], random(0, 1, uniform, per_instance))
+  }
+
+  frame "Whorls of flowers" violet {
+    let whorls_of_flowers = spikes
+      |> branch_from_points(
+        points: spikes |> points_on_path(
+          amount: random_int(2, 3),
+          lowest_point: 0.36,
+          highest_point: 0.62,
+        ),
+        length: 0.015cm,
+        thickness: 0.7,
+        taper: 0,
+        growth: path.age * 3,
+      )
+      |> branch_from_points(
+        points: spikes |> points_on_path(amount: random_int(4, 6), lowest_point: 0.69),
+        length: 0.015cm,
+        thickness: 0.7,
+        taper: 0,
+        growth: path.age * 3,
+      )
+      |> instance(
+        geometry: calyx,
+        amount: 6,
+        lowest_instance: 0,
+        rotation: 60deg,
+        scale: whorls_of_flower_age * curve([0,0.9, 0.6,1, 1,0.55], path.parent_position),
+        angle: random(35deg, 65deg, per_instance)
+          + curve([0,0, 0.6,0, 1,1], path.parent_position, max: 30deg),
+      )
+      |> instance(
+        geometry: upper_and_lower_lip,
+        amount: 3,
+        lowest_instance: 0,
+        rotation: 120deg + random(-0.5rad, 0.5rad, per_instance),
+        scale: whorls_of_flower_age2 * whorls_of_flower_scale,
+        angle: random(0.4rad, 1.2rad, per_instance),
+      )
+      |> instance(
+        geometry: upper_and_lower_lip_leaves,
+        amount: 3,
+        lowest_instance: 0,
+        rotation: 120deg + random(-0.5rad, 0.5rad, per_instance),
+        scale: whorls_of_flower_age2 * whorls_of_flower_scale,
+        angle: random(0, 0.7rad, per_instance),
+      )
   }
 
   frame "Upper and lower lip" violet {
@@ -218,44 +284,6 @@ group Flowers(spikes: path) -> (flowers: path) {
           mix_color(upper_and_lower_lip_color, #C4B8E2, factor: 0.35),
           factor: curve([0,0, 0.45,0.1, 0.6,1, 1,1]),
         ),
-      )
-  }
-
-  frame "Whorls of flowers" violet {
-    let whorls_of_flowers = spikes
-      |> branch(
-        length: 0.015cm,
-        thickness: 0.7,
-        lowest_branch: 0.4,
-        amount: random_int(6, 9),
-        rotation: 0,
-        angle: 90deg,
-        taper: 0,
-        growth: path.age * 3,
-      )
-      |> instance(
-        geometry: calyx,
-        amount: 6,
-        lowest_instance: 0,
-        rotation: 60deg,
-        scale: whorls_of_flower_age,
-        angle: random(15deg, 55deg, per_instance),
-      )
-      |> instance(
-        geometry: upper_and_lower_lip,
-        amount: 3,
-        lowest_instance: 0,
-        rotation: 120deg,
-        scale: whorls_of_flower_age2,
-        angle: random(0.5rad, 1rad, per_instance),
-      )
-      |> instance(
-        geometry: upper_and_lower_lip_leaves,
-        amount: 3,
-        lowest_instance: 0,
-        rotation: 120deg,
-        scale: whorls_of_flower_age2,
-        angle: random(0.15rad, 0.6rad, per_instance),
       )
   }
 
