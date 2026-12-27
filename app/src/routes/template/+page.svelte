@@ -4,6 +4,8 @@
   import { materials } from '#lib/result-viewer/materials/materials.ts';
   import ResultStats from '#lib/result-viewer/ResultStats.svelte';
   import Viewer from '#lib/result-viewer/Viewer.svelte';
+  import { REST_MS } from '#lib/runtime/drag-hold.ts';
+  import { previewSettings } from '#lib/runtime/preview-quality.ts';
   import { appSettings } from '#lib/settings/app-settings.svelte.ts';
   import {
     type ChangedValues,
@@ -49,7 +51,10 @@
   let seed = $state<number>();
   let isLoading = $state(false);
   let isExecuting = $state(false);
-  let queued: 'frame' | 'hold' | undefined;
+  type Run = { camera: 'frame' | 'hold'; preview?: boolean };
+  let queued: Run | undefined;
+  /** The full build after the time came to rest */
+  let restTimer: ReturnType<typeof setTimeout> | undefined;
 
   const graph = $derived(template && withValues(template, values));
   const hasTime = $derived(template?.nodes.some((n) => n.type === 'max/core/time') ?? false);
@@ -115,19 +120,21 @@
     await run();
   }
 
-  async function run(camera: 'frame' | 'hold' = 'frame') {
+  async function run(next: Run = { camera: 'frame' }) {
+    clearTimeout(restTimer);
     if (!graph || !viewer) return;
     // a scrub asks for more builds than there is time for, only the last one asked for is built
     if (isExecuting) {
-      if (queued !== 'frame') queued = camera;
+      queued = { ...next, camera: queued?.camera === 'frame' ? 'frame' : next.camera };
       return;
     }
     isExecuting = true;
     do {
-      camera = queued ?? camera;
+      const { camera, preview } = queued ?? next;
       queued = undefined;
+      const coarse = preview ? previewSettings(graph.settings) : undefined;
       const settings = {
-        ...graph.settings,
+        ...(coarse ?? graph.settings),
         ...(hasTime && { 'time.t': time }),
         ...(seed !== undefined && { seed })
       };
@@ -139,6 +146,7 @@
       } finally {
         perf.stopRun();
       }
+      if (coarse && !queued) restTimer = setTimeout(() => void run({ camera: 'hold' }), REST_MS);
     } while (queued && graph);
     isExecuting = false;
   }
@@ -176,7 +184,7 @@
 
   function scrub(t: number) {
     time = t;
-    void run('hold');
+    void run({ camera: 'hold', preview: true });
   }
 
   function select(id: string) {

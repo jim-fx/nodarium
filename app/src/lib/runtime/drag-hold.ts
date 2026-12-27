@@ -118,6 +118,8 @@ export function downstreamCost(
 
 type DragHoldOptions = {
   build: (graph: Graph) => void;
+  /** Shows a held value in a hurry, until `build` gets it or a later one */
+  preview?: (graph: Graph) => void;
   /** The time of every node the last time it ran, group nodes with the sum of their nodes */
   timings: () => Record<number, number>;
   /** Without them no change of a setting is held */
@@ -139,6 +141,7 @@ type DragHoldOptions = {
  */
 export function createDragHold({
   build,
+  preview,
   timings,
   inputs,
   holdOverMs = HOLD_OVER_MS,
@@ -199,6 +202,7 @@ export function createDragHold({
       return;
     }
     held = graph;
+    preview?.(graph);
     clearTimeout(timer);
     timer = setTimeout(flush, restMs);
   }

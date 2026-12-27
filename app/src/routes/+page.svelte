@@ -42,6 +42,7 @@
   import { createDragHold } from '#lib/runtime/drag-hold.ts';
   import { errorLog } from '#lib/runtime/error-log.svelte.ts';
   import { WorkerRuntimeExecutor } from '#lib/runtime/index.ts';
+  import { previewSettings } from '#lib/runtime/preview-quality.ts';
   import { errorInfo } from '#lib/runtime/run-error.ts';
   import type { AppRuntime } from '#lib/runtime/types.ts';
   import { appSettings, AppSettingTypes } from '#lib/settings/app-settings.svelte.ts';
@@ -555,7 +556,9 @@
   async function showAt(time?: number) {
     if (!lastBuild) return;
     const { graph } = lastBuild;
-    const settings = { ...graph.settings, ...(time !== undefined && { 'time.t': time }) };
+    const settings = time === undefined
+      ? { ...graph.settings }
+      : { ...(previewSettings(graph.settings) ?? graph.settings), 'time.t': time };
     const run = await runtime.run(graph, settings);
     if (pm.graph?.id !== graph.id) return;
     viewerComponent?.update(run.result, { hold: time !== undefined });
@@ -583,9 +586,23 @@
     return () => void growth.cancel();
   });
 
+  const previewDrag = debounceAsyncFunction(async (g: Graph) => {
+    const settings = previewSettings(g.settings);
+    // without the worker the page would stand still for every preview
+    if (!settings || runtime !== workerRuntime || !dragHold.holding) return;
+    // an error is reported by the full build
+    const run = await runtime.run(g, settings).catch(() => undefined);
+    if (run && dragHold.holding && pm.graph?.id === g.id) {
+      viewerComponent?.update(run.result, { hold: true });
+      // a drag back to where it began asks for the last build again, the viewer shows another one
+      runs.failed();
+    }
+  });
+
   // a build can't be stopped, on a slow graph one of an early value of a drag delays the last one
   const dragHold = createDragHold({
     build,
+    preview: previewDrag,
     timings: () => nodeTimings,
     inputs: (type) => nodeRegistry.getNode(type)?.inputs
   });
