@@ -69,7 +69,7 @@ const ABOUT: Record<string, About> = {
   },
   sage: {
     species: 'Salvia officinalis (common sage)',
-    notes: '9 woody stems from a spiral, each with 7 shoots of opposite, decussate leaf '
+    notes: '7–11 woody stems from a spiral, each with 5–8 shoots of opposite, decussate leaf '
       + 'pairs.'
   },
   bamboo: {
