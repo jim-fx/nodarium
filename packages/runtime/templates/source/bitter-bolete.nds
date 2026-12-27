@@ -48,9 +48,10 @@ group Stipe(
       |> strands(amount: 420, thickness: random(0.07cm, 0.14cm, uniform), wobble: 0.25)
       |> twist()
       |> random_break(chance: 0.5, lowest_break: 0.85, highest_break: 1)
+      |> clump(strength: 0.32, clumps: 5, profile: [0,1, 0.2,0.8, 0.5,0.4, 1,0.1])
       |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 0, max_offset: 0.1cm)
       |> set_fill(fill: 4)
-      |> set_fibres(fibres: 0.35)
+      |> set_fibres(fibres: curve([0,2.6, 0.12,2.1, 0.25,0.85, 1,0.7]))
       |> set_color(color: color, depth: 10)
   }
 
