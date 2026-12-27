@@ -65,7 +65,7 @@ const ABOUT: Record<string, About> = {
   lavender: {
     species: 'Lavandula angustifolia (English lavender)',
     notes: '11–18 woody stems from a spiral, each with up to 4 upright flower stems of '
-      + 'linear leaves and a spike of 110 florets, and a short leafy side shoot.'
+      + 'linear leaves and a spike of 90 buds and open flowers, and a short leafy side shoot.'
   },
   sage: {
     species: 'Salvia officinalis (common sage)',

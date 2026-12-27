@@ -8,6 +8,7 @@ group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems:
       origin: vec3(0, 0.2264cm, 0),
       amount: random_int(11, 18),
       height: 1.8112cm,
+      radius: 3.5cm,
     )
       |> branch_from_points(
         length: curve([0,0.955, 1,0.595], max: 16.5cm)
@@ -15,11 +16,18 @@ group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems:
           * size
           * curve(age, min: 0.75),
         thickness: 0.0071 * curve(age, min: 0.3),
-        angle: curve(min: 0.42rad, max: 1.15rad) + random(-0.12rad, 0.12rad, uniform),
-        taper: 0.5,
+        angle: curve(min: 0.22rad, max: 1.15rad) + random(-0.12rad, 0.12rad, uniform),
+        taper: 0.85,
         growth: curve([0,0.05, 0.225,0.2, 0.45,0.425, 0.75,0.5, 1,1], woody_stem_growth, max: 2),
       )
       |> set_color(color: mix_color(#6E5E4C, #7E8064, factor: curve()))
+      |> trunk_kink(
+        amount: 3,
+        lowest_kink: 0.15,
+        highest_kink: 0.75,
+        angle: 14deg,
+        rotation: 2.4rad,
+      )
   }
 
   frame "Stem age" blue {
@@ -40,15 +48,16 @@ group FlowerStems(
       |> branch(
         length: random(30cm, 36cm)
           * curve([0,1, 1,0], habit, min: 1, max: 1.5)
-          * curve([0.3,0.42, 0.4,1, 1,1])
+          * curve([0.3,0.62, 0.4,1, 1,1])
           * size
           * curve([0,0, 0.5,1, 1,1], path.age, min: 0.8),
-        thickness: 0.5,
+        thickness: 0.95,
         lowest_branch: 0.3,
         amount: 5,
         rotation: curve([0.3,0.8375, 0.475,0.825, 0.65,0.1353, 0.825,0.9204, 1,0.9204], max: tau),
         angle: curve(path.position, min: curve(habit, min: 0.7rad, max: 1.15rad), max: 70deg)
           + random(-0.2rad, 0.2rad, uniform),
+        taper: 0.6,
         growth: curve([0,0, 0.4,0.5, 1,1], path.age * random(1, 1.4, uniform), max: 2.5)
           * curve(
             [0,0, 0.5,0, 0.51,1, 1,1],
@@ -65,14 +74,32 @@ group FlowerStems(
 }
 
 group Leaves(shoots: path) -> (leaves: path) {
-  frame "Leaf unfolding" blue {
-    let leaves_on_the_stem_age = path.age * 3 - random(0, 0.3, uniform, per_instance)
-  }
-
   frame "Narrow leaf" green {
     let narrow_leaf = shape([50,100, 46.5,95, 45.5,85, 45.2,70, 45.2,55, 45.5,40, 46,25, 47.2,12,
                              50,0])
-      |> leaf(size: 6.4cm, y_curve: -40deg, x_curve: -0.6rad)
+      |> leaf(size: 5.2cm, y_curve: -30deg, x_curve: -0.6rad)
+      |> set_color(
+        color: mix_color(
+          #869A86,
+          mix_color(#98AA9A, #AAB8A8, factor: random(0, 1, uniform, once)),
+          factor: curve(),
+        ),
+      )
+
+    let narrow_leaf_leaves = shape([50,100, 46.5,95, 45.5,85, 45.2,70, 45.2,55, 45.5,40, 46,25,
+                                    47.2,12, 50,0])
+      |> leaf(size: 4.6cm, y_curve: -48deg, y_twist: 0.5rad, x_curve: -0.6rad)
+      |> set_color(
+        color: mix_color(
+          #869A86,
+          mix_color(#98AA9A, #AAB8A8, factor: random(0, 1, uniform, once)),
+          factor: curve(),
+        ),
+      )
+
+    let narrow_leaf_leaves2 = shape([50,100, 46.5,95, 45.5,85, 45.2,70, 45.2,55, 45.5,40, 46,25,
+                                     47.2,12, 50,0])
+      |> leaf(size: 4.8cm, y_curve: -8deg, y_twist: -0.4rad, x_curve: -0.6rad)
       |> set_color(
         color: mix_color(
           #869A86,
@@ -82,18 +109,33 @@ group Leaves(shoots: path) -> (leaves: path) {
       )
   }
 
+  frame "Leaf unfolding" blue {
+    let leaves_on_the_stem_age = path.age * 3 - random(0, 0.3, uniform, per_instance)
+  }
+
   frame "Leaves on the stems" green {
     let leaves_on_the_stems = shoots
       |> set_color(color: mix_color(#8C9880, #9CAC98, factor: curve()))
       |> instance(
-        geometry: narrow_leaf,
+        geometry: join(narrow_leaf, narrow_leaf_leaves, narrow_leaf_leaves2),
         amount: random_int(20, 32),
-        lowest_instance: curve([0,1, 1,0], path.index, min: 0.02, max: 0.25),
+        lowest_instance: curve([0,1, 1,0], path.index, max: 0.14),
         highest_instance: curve([0,0.95, 1,0.4], path.index),
         rotation: 90deg,
         scale: curve([0,0, 0.25,0.3, 0.6,0.85, 0.8,1, 1,1], leaves_on_the_stem_age)
           * random(0.75, 1.15, per_instance),
-        angle: random(0.4rad, 0.95rad, per_instance),
+        angle: random(0.3rad, 1.05rad, per_instance),
+      )
+      |> instance(
+        geometry: join(narrow_leaf, narrow_leaf_leaves, narrow_leaf_leaves2),
+        amount: 14,
+        lowest_instance: 0.2,
+        highest_instance: curve([0,0.75, 1,0.32], path.index),
+        rotation: 1.9rad,
+        depth: 2,
+        scale: curve([0,0, 0.25,0.3, 0.6,0.85, 0.8,1, 1,1], leaves_on_the_stem_age)
+          * random(0.35, 0.65, per_instance),
+        angle: random(0.6rad, 1.25rad, per_instance),
       )
   }
 
@@ -104,28 +146,43 @@ group FlowerSpikes(plant: path) -> (plant: path) {
   frame "Spikes of whorls" violet {
     let spikes_of_whorl_lowest_instance = random(0.78, 0.88, uniform, once)
 
-    let spikes_of_whorls = plant |> instance(
-      geometry: floret,
-      amount: 110,
-      lowest_instance: spikes_of_whorl_lowest_instance,
-      rotation: 2.4rad,
-      scale: curve(
-        [0,0.65, 0.09,0.65, 0.11,0, 0.21,0, 0.23,0.75, 0.36,0.75, 0.38,0, 0.45,0, 0.47,0.9,
-         0.62,0.9, 0.64,0, 0.69,0, 0.71,1, 0.85,1, 1,0.55],
-        (alpha - spikes_of_whorl_lowest_instance) / (1 - spikes_of_whorl_lowest_instance),
+    let spikes_of_whorls = plant
+      |> instance(
+        geometry: floret,
+        amount: 90,
+        lowest_instance: spikes_of_whorl_lowest_instance,
+        rotation: 2.4rad,
+        scale: curve(
+          [0,0.75, 0.09,0.75, 0.11,0, 0.27,0, 0.29,0.85, 0.42,0.85, 0.44,0, 0.51,0, 0.53,0.95,
+           0.66,0.95, 0.68,0, 0.73,0, 0.75,1, 0.86,0.95, 1,0.6],
+          (alpha - spikes_of_whorl_lowest_instance) / (1 - spikes_of_whorl_lowest_instance),
+        )
+          * curve(
+            [0,0, 0.55,0, 0.75,0.5, 0.95,1, 1,1],
+            path.age - random(0, 0.3, uniform, per_instance),
+          )
+          * curve(path.index),
+        angle: random(0, 0.8rad, per_instance),
       )
-        * curve(
+      |> instance(
+        geometry: open_flowers,
+        amount: 12,
+        lowest_instance: spikes_of_whorl_lowest_instance,
+        highest_instance: 0.97,
+        rotation: 2.4rad,
+        scale: curve(
           [0,0, 0.55,0, 0.75,0.5, 0.95,1, 1,1],
           path.age - random(0, 0.3, uniform, per_instance),
         )
-        * curve(path.index),
-      angle: random(0.65rad, 0.9rad, per_instance),
-    )
+          * curve(path.index)
+          * curve([0,0, 0.45,0, 0.55,1, 1,1], random(0, 1, uniform, per_instance)),
+        angle: random(-0.3rad, 0.35rad, per_instance),
+      )
   }
 
   frame "Floret" violet {
-    let floret = shape([50,100, 45,94, 40,82, 37,66, 37,48, 39,32, 42,18, 46,8, 50,0])
-      |> leaf(size: 2.6cm, y_curve: -1.9rad, x_curve: 1.1rad)
+    let floret = shape([50,100, 45,94, 33,80, 26,60, 24,40, 26,22, 31,12, 39,8, 50,6])
+      |> leaf(size: 1.3cm, x_resolution: 3, y_curve: -0.9rad, x_curve: 2.6rad)
       |> set_color(
         color: mix_color(
           #685C7A,
@@ -133,6 +190,12 @@ group FlowerSpikes(plant: path) -> (plant: path) {
           factor: curve([0,0, 0.45,0.3, 0.7,1, 1,1]),
         ),
       )
+  }
+
+  frame "Open flowers" violet {
+    let open_flowers = shape([50,100, 47,75, 44,52, 22,42, 6,28, 12,12, 30,8, 40,18, 50,6])
+      |> leaf(size: 1.5cm, y_curve: -0.2rad, x_curve: 0.6rad)
+      |> set_color(color: mix_color(#A894E0, #6C50AC, factor: random(0, 1, uniform, once)))
   }
 
   return spikes_of_whorls
