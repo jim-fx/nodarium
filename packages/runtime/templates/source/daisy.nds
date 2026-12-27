@@ -92,8 +92,8 @@ group Rosette(size: float, age: float) -> (leaves: path) {
         lowest_instance: 0,
         rotation: golden,
         scale: leaves_on_the_crown_scale,
-        angle: curve([0,0.14, 0.4,0.34, 0.7,0.66, 1,1.15])
-          + random(-0.08rad, 0.34rad, uniform, per_instance),
+        angle: curve([0,0.25, 0.4,0.38, 0.7,0.66, 1,1.15])
+          + random(0, 0.34rad, uniform, per_instance),
       )
       |> set_color(
         color: mix_color(
@@ -140,7 +140,7 @@ group Scapes(size: float, age: float) -> (scapes: path, scape_age: float) {
     )
       |> rotate(axis: x, angle: random(0.1rad, random(0.3rad, 0.9rad, uniform, once)))
       |> rotate(axis: y, angle: 6.28rad, spread)
-      |> noise(scale: 14, strength: 0.003 * lean_and_curve_toward_the_light_length)
+      |> noise(scale: 6, strength: 0.0017 * lean_and_curve_toward_the_light_length)
       |> tropism(
         settle: 0.8,
         setpoint: curve([0,0.05, 0.6,0.1, 1,0.4]),

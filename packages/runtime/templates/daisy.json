@@ -1159,9 +1159,9 @@
           "props": {
             "curve": [
               0,
-              0.14,
+              0.25,
               0.4,
-              0.34,
+              0.38,
               0.7,
               0.66,
               1,
@@ -1174,7 +1174,7 @@
           "id": 1552897311,
           "type": "max/core/random",
           "props": {
-            "min": -0.08,
+            "min": 0,
             "max": 0.34,
             "uniform": 1,
             "per_instance": 1
@@ -1881,7 +1881,7 @@
           "id": 1667747210,
           "type": "max/plantarium/noise",
           "props": {
-            "scale": 14
+            "scale": 6
           },
           "position": [-150, -148.81]
         },
@@ -1890,7 +1890,7 @@
           "type": "max/core/math",
           "props": {
             "op_type": 2,
-            "a": 0.003
+            "a": 0.0017
           },
           "position": [-180, -125.06]
         },
