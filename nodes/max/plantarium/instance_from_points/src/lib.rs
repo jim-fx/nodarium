@@ -66,9 +66,9 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             ctx.thickness = point.scale;
             let size = ctx.float(args[3]);
             let angle = ctx.float(args[4]);
-            // the path has not grown up to this point yet, it reads its inputs like the others
-            // so their random values stay
-            if parent.is_some_and(|link| link.spot(point.alpha).is_none()) {
+            // the path has not grown up to this point yet, or nothing is to be seen here. It reads
+            // its inputs like the others so their random values stay
+            if size == 0.0 || parent.is_some_and(|link| link.spot(point.alpha).is_none()) {
                 continue;
             }
             let hash = path_id(seed, point.parent_id, point.index);
@@ -148,6 +148,40 @@ mod tests {
             // the scale is the scale input, whatever the thickness of the path
             assert!((out.length() - 10.0).abs() < 1e-5);
         }
+    }
+
+    #[test]
+    fn a_point_with_the_size_0_gets_no_instance() {
+        let plant = create_multiple_paths(1, 4, 1, 6);
+        let stem_id = path_link(split_args(&plant)[0]).id;
+        let points: Vec<Point> = [0.0, 0.5, 0.0, 1.0]
+            .iter()
+            .enumerate()
+            .map(|(i, &scale)| Point {
+                position: Vec3::new(0.0, i as f32, 0.0),
+                direction: Vec3::X,
+                tangent: Vec3::Y,
+                scale,
+                parent_id: stem_id,
+                alpha: i as f32 / 3.0,
+                depth: 1,
+                index: i as i32,
+            })
+            .collect();
+        let run = |points: &[Point]| {
+            // the size of every instance is the thickness of its point
+            let thickness = concat_args(vec![&[5], &[8]]);
+            __nodarium_execute_inner(&[&plant, &encode_points(points), &triangle(), &thickness, &[encode_float(0.0)]])
+        };
+
+        let mut item = split_args(&run(&points))[1].to_vec();
+        let instances = wrap_instance_data(&mut item);
+        let heights: Vec<f32> = instances.instances.chunks_exact(16).map(|m| m[13]).collect();
+        assert_eq!(heights, [1.0, 3.0]);
+        assert_eq!(instances.path_ids, &[stem_id; 2]);
+
+        // like a link that brings no geometry
+        assert_eq!(split_args(&run(&points[..1])), split_args(&plant));
     }
 
     #[test]
