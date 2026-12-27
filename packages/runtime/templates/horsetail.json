@@ -1999,7 +1999,7 @@
     }
   ],
   "settings": {
-    "resolution.circle": 4,
+    "resolution.circle": 6,
     "resolution.curve": 46,
     "time.t": 1,
     "seed": 1

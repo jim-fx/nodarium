@@ -1,6 +1,6 @@
 nodarium 20
 meta { unit: cm }
-settings { resolution.circle: 4, resolution.curve: 46, time.t: 1, seed: 1 }
+settings { resolution.circle: 6, resolution.curve: 46, time.t: 1, seed: 1 }
 
 group Shoots(
   // 0 = a few short shoots, 1 = many tall ones
