@@ -140,7 +140,7 @@ group Scapes(size: float, age: float) -> (scapes: path, scape_age: float) {
     )
       |> rotate(axis: x, angle: random(0.1rad, random(0.3rad, 0.9rad, uniform, once)))
       |> rotate(axis: y, angle: 6.28rad, spread)
-      |> noise(scale: 6, strength: 0.0017 * lean_and_curve_toward_the_light_length)
+      |> noise(scale: 11, strength: 0.0024 * lean_and_curve_toward_the_light_length)
       |> tropism(
         settle: 0.8,
         setpoint: curve([0,0.05, 0.6,0.1, 1,0.4]),

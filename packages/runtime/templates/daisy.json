@@ -1881,7 +1881,7 @@
           "id": 1667747210,
           "type": "max/plantarium/noise",
           "props": {
-            "scale": 6
+            "scale": 11
           },
           "position": [-150, -148.81]
         },
@@ -1890,7 +1890,7 @@
           "type": "max/core/math",
           "props": {
             "op_type": 2,
-            "a": 0.0017
+            "a": 0.0024
           },
           "position": [-180, -125.06]
         },
