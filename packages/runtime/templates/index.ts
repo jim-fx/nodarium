@@ -36,8 +36,8 @@ type About = { species?: string; notes: string };
 const ABOUT: Record<string, About> = {
   fern: {
     species: 'Nephrolepis exaltata (Boston fern)',
-    notes: '22 fronds from a spiral at the golden angle, arched by gravity, each with 92 '
-      + 'pinnae in two ranks.'
+    notes: '20–36 fronds from a spiral at the golden angle, arched by gravity, each with 92 '
+      + 'flat pinnae in two ranks. Young and upright or wide and arching by seed.'
   },
   agave: {
     species: 'Agave americana (century plant)',
@@ -52,7 +52,8 @@ const ABOUT: Record<string, About> = {
   },
   palm: {
     species: 'Cocos nucifera (coconut palm)',
-    notes: 'A leaning trunk with 26 fronds at the golden angle in its top, each with 170 narrow, '
+    notes:
+      'A leaning trunk with 23–31 fronds at the golden angle in its top, each with 170 narrow, '
       + 'folded leaflets.'
   },
   sapling: {
@@ -80,8 +81,8 @@ const ABOUT: Record<string, About> = {
   },
   'lady-fern': {
     species: 'Athyrium filix-femina (lady fern)',
-    notes: 'A shuttlecock of 8–14 lanceolate fronds on a spiral, 22–28 pairs of pinnae each, small '
-      + 'pinnules with gaps between them. The fronds unroll one after another.'
+    notes: 'A shuttlecock of 10–18 arching, lanceolate fronds on a spiral, 20–25 pairs of pinnae '
+      + 'each with toothed pinnules side by side. The fronds unroll one after another.'
   },
   maidenhair: {
     species: 'Adiantum raddianum (delta maidenhair)',
@@ -95,8 +96,8 @@ const ABOUT: Record<string, About> = {
   },
   horsetail: {
     species: 'Equisetum arvense (field horsetail)',
-    notes: 'A colony of 6–15 shoots that come up one after another, each with 16 nodes: a sheath '
-      + 'with dark teeth and, above the lowest fifth, a whorl of 5–7 branches. Low and open or '
+    notes: 'A colony of 6–15 shoots that come up one after another, each with 18 nodes: a sheath '
+      + 'with dark teeth and, above the lowest fifth, a whorl of 9 branches. Low and open or '
       + 'tall and dense by seed.'
   },
   'devils-backbone': {

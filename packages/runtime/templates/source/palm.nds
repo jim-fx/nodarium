@@ -1,5 +1,5 @@
 nodarium 20
-settings { time.t: 1, resolution.circle: 24, resolution.curve: 40 }
+settings { time.t: 1, resolution.circle: 24, resolution.curve: 64 }
 
 group Trunk(
   // The thickness of the trunk at its foot
@@ -8,10 +8,12 @@ group Trunk(
 ) -> (trunk: path) {
   frame "Leaning trunk" brown {
     let leaning_trunk = stem(
-      origin: vec3(15.5264cm, 6.5934cm, -4.2538cm),
+      vec3(x: 15.5264cm, z: -4.2538cm),
       length: random(1063.45cm, 3190.35cm) * leaning_trunk_length,
-      thickness: curve([0,1, 0.05,0.7, 0.2,0.6, 0.86,0.5, 1,0.15], max: width)
-        * leaning_trunk_thickness,
+      thickness: curve([0,0.82, 0.012,1, 0.04,0.68, 0.2,0.5, 0.86,0.43, 1,0.3], max: width * 1.2)
+        * leaning_trunk_thickness
+        * (wave(shape: saw, count: 21) * 0.14 + 0.93)
+        * random(0.96, 1.04),
       taper: 0,
     )
       |> noise(
@@ -45,18 +47,16 @@ group Trunk(
 }
 
 group Fronds(trunk: path, age: float = 1 in 0..1) -> (crown: path) {
-  frame "Frond emergence" blue {
-    let frond_growth = age * random(1.25, 1.6, uniform) - curve([0,0, 0.93,0, 1,1], max: 0.25)
-    let leaflets_on_the_frond_age = path.age * 3 - random(0, 0.25, uniform, per_instance)
-  }
-
   frame "Fronds" brown {
     let fronds = trunk
       |> branch(
-        length: random(425.38cm, 1191.064cm) * curve([0,1, 0.95,1, 1,0.7]) * curve(age, min: 0.75),
-        thickness: 0.4,
+        length: random(425.38cm, 1191.064cm)
+          * curve([0,1, 0.95,1, 1,0.7])
+          * random(0.85, 1.1)
+          * curve(age, min: 0.75),
+        thickness: 0.6,
         lowest_branch: 0.93,
-        amount: random_int(15, 25),
+        amount: random_int(23, 31),
         angle: curve([0,0, 0.93,0, 0.965,0.4, 1,1], min: -20deg, max: 75deg),
         growth: curve([0,0.05, 0.225,0.175, 0.525,0.425, 0.75,0.5, 1,1], frond_growth, max: 2),
       )
@@ -67,24 +67,32 @@ group Fronds(trunk: path, age: float = 1 in 0..1) -> (crown: path) {
       |> set_color(color: mix_color(#A8A060, #7A923E, factor: curve([0,0, 0.2,1, 1,1])))
   }
 
+  frame "Frond emergence" blue {
+    let frond_growth = age * random(1.25, 1.6, uniform) - curve([0,0, 0.93,0, 1,1], max: 0.25)
+    let leaflets_on_the_frond_age = path.age * 3 - random(0, 0.25, uniform, per_instance)
+  }
+
   frame "Leaflets on the fronds" green {
-    let leaflets_on_the_fronds = fronds |> instance(
-      geometry: young_green_and_pale_leaflets,
-      amount: 170,
-      lowest_instance: 0.14,
-      rotation: pi,
-      scale: (path.thickness + 0.01)
-        / 0.01
-        * curve(
-          [0,0.28, 0.14,0.28, 0.3,0.52, 0.45,0.72, 0.6,0.85, 0.75,0.92, 0.9,0.855, 1,0.61],
-          max: 0.62,
-        )
-        * random(1.25, 2)
-        * curve([0,0, 0.25,0.2, 0.6,0.75, 0.85,1, 1,1], leaflets_on_the_frond_age),
-      angle: curve([0,0.35, 0.5,0.55, 1,1.1]) + random(-0.13rad, 0.13rad, per_instance),
-      pick: index,
-      index: curve([0,0, 0.93,0, 0.941,0.4, 0.98,0.6, 1,1], path.parent_position),
-    )
+    let leaflets_on_the_fronds = fronds
+      |> instance(
+        geometry: young_green_and_pale_leaflets,
+        amount: 170,
+        lowest_instance: 0.14,
+        rotation: pi,
+        scale: (path.thickness + 0.01)
+          / 0.01
+          * curve(
+            [0,0.28, 0.14,0.28, 0.3,0.52, 0.45,0.72, 0.6,0.85, 0.75,0.92, 0.9,0.855, 1,0.61],
+            max: 0.43,
+          )
+          * random(1.25, 2)
+          * curve([0,0, 0.25,0.2, 0.6,0.75, 0.85,1, 1,1], leaflets_on_the_frond_age),
+        angle: curve([0,0.35, 0.5,0.55, 1,1.1]) + random(-0.24rad, 0.24rad, per_instance),
+        pick: index,
+        index: curve([0,0, 0.93,0, 0.941,0.4, 0.98,0.6, 1,1], path.parent_position),
+      )
+      |> deform(amount: random(-0.45rad, 0.7rad, per_instance))
+      |> deform(mode: twist, amount: random(-0.5rad, 0.5rad, per_instance))
   }
 
   frame "Young, green and pale leaflets" red {
@@ -96,12 +104,29 @@ group Fronds(trunk: path, age: float = 1 in 0..1) -> (crown: path) {
   }
 
   frame "Folded leaflet" green {
-    let folded_leaflet = shape([50,100, 48.6,95, 46.2,84.6, 45.6,70.1, 45.8,55, 46.3,40.5,
-                                47.2,25.1, 48.5,12.1, 50,0])
+    let folded_leaflet = shape([50,100, 48.4,95, 45.5,84.6, 44.8,70.1, 45,55, 45.7,40.5, 46.8,25.1,
+                                48.3,12.1, 50,0])
       |> leaf(size: 49cm, y_curve: 1.25rad, y_twist: 0.25rad, x_curve: -0.6rad)
   }
 
-  return leaflets_on_the_fronds
+  frame "Leaf base sheaths" brown {
+    let leaf_base_sheath_leaves = shape([50,100, 16,93, 10,70, 24,44, 41,20, 50,0])
+      |> leaf(size: 120cm, x_resolution: 6, y_curve: -0.15rad, x_curve: 2.6rad)
+      |> set_color(color: mix_color(#605446, #92826C, factor: curve()))
+
+    let leaf_base_sheaths = leaflets_on_the_fronds |> instance(
+      geometry: leaf_base_sheath_leaves,
+      amount: 1,
+      lowest_instance: 0,
+      highest_instance: 0,
+      scale: curve([0,0, 0.5,1], path.age * 2)
+        * curve([0,0.1, 0.3,0.3, 0.7,0.8, 1,1], age)
+        * random(0.8, 1.15, per_instance),
+      angle: 88deg,
+    )
+  }
+
+  return leaf_base_sheaths
 }
 
 group Coconuts(plant: path, trunk: path, age: float = 1 in 0..1) -> (plant: path) {
@@ -118,15 +143,16 @@ group Coconuts(plant: path, trunk: path, age: float = 1 in 0..1) -> (plant: path
   }
 
   frame "Cluster" violet {
-    let cluster = stem(amount: 4, length: random(75cm, 100cm), thickness: 3.5cm, taper: 0.6)
+    let cluster = stem(amount: 4, length: random(100cm, 160cm), thickness: 3.5cm, taper: 0.6)
       |> rotate(axis: x, angle: 270deg)
+      |> gravity(strength: random(0.35, 0.7))
       |> set_color(color: #B88E34)
       |> instance(
         geometry: to_geometry(coconut, max_circle_segments: 8, max_points: 8, bake, variants),
-        amount: 16,
-        lowest_instance: 0.45,
+        amount: 10,
+        lowest_instance: 0.4,
         rotation: 2.4rad,
-        scale: (path.thickness + 0.01) / 0.01 * random(0.42, 0.56),
+        scale: (path.thickness + 0.01) / 0.01 * random(0.27, 0.44),
         angle: 20deg,
       )
   }
@@ -134,20 +160,20 @@ group Coconuts(plant: path, trunk: path, age: float = 1 in 0..1) -> (plant: path
   frame "Clusters below the crown" violet {
     let clusters_below_the_crown = plant |> instance_from_points(
       points: trunk |> points_on_path(
-        amount: random_int(4, 7),
+        amount: random_int(3, 6),
         lowest_point: 0.9,
-        highest_point: 0.93,
+        highest_point: 0.945,
         rotation: 2.4rad,
       ),
       geometry: to_geometry(cluster, max_circle_segments: 6, max_points: 8, bake, variants),
       scale: (path.thickness + 0.01)
         / 0.01
-        * random(0.07, 0.09)
+        * random(0.06, 0.092)
         * curve(
           [0,0, 0.6,0, 0.8,0.5, 0.95,1, 1,1],
           age * 1.25 - random(0, 0.25, uniform, per_instance),
         ),
-      angle: -55deg,
+      angle: -30deg,
     )
   }
 
