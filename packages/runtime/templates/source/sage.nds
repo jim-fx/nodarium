@@ -39,7 +39,9 @@ group WoodyStems(size: float = 1 in 0.5..1.5, age: float = 1 in 0..1) -> (stems:
         growth: curve([0,0, 0.4,0.5, 1,1], path.age, max: 2.5),
       )
       |> gravity(strength: random(-0.75, -0.45), elasticity: 0.1)
-      |> tropism(strength: 0.75, settle: 0.45)
+      |> tropism(
+        strength: curve([0,1, 0.25,1, 0.5,0, 1,0], path.parent_position, min: 0.75, max: 1.5),
+      )
       |> noise(scale: 29.33, strength: 0.009)
       |> set_color(color: mix_color(#7A6C56, #82926C, factor: curve([0,0, 0.35,1, 1,1])))
   }
