@@ -36,8 +36,8 @@ type About = { species?: string; notes: string };
 const ABOUT: Record<string, About> = {
   fern: {
     species: 'Nephrolepis exaltata (Boston fern)',
-    notes: '22 fronds from a spiral at the golden angle, arched by gravity, each with 92 '
-      + 'pinnae in two ranks.'
+    notes: '20–36 fronds from a spiral at the golden angle, arched by gravity, each with 92 '
+      + 'flat pinnae in two ranks. Young and upright or wide and arching by seed.'
   },
   agave: {
     species: 'Agave americana (century plant)',
