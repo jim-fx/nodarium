@@ -146,7 +146,7 @@ const ABOUT: Record<string, About> = {
   'champignon-groomed': { notes: 'The Stipe, Cap, Gills and Veil groups, grown by time.' },
   'fly-agaric': {
     notes: 'One fruit body, from a white egg to a flat cap, on a stout '
-      + 'stipe that swells into a bulb with scaly girdles, with the Cuticle and Volva groups.'
+      + 'stipe that swells into a bulb with scaly girdles, with the Cuticle group.'
   },
   porcini: {
     notes: 'The Stipe and Cap groups, a Pores group instead of the Gills and a Reticulation net on '
@@ -175,7 +175,7 @@ const ABOUT: Record<string, About> = {
   },
   'simple-mushroom': {
     species: 'Agaricus bisporus (button mushroom)',
-    notes: 'A young button mushroom in 15 nodes, no groups: one cap of rays meshed straight by '
+    notes: 'A young button mushroom in 22 nodes, no groups: one cap of rays meshed straight by '
       + 'hyphae_to_mesh, lamellae on a reaction_diffusion pattern, a skirt for the torn veil, '
       + 'time opens the cap.'
   },

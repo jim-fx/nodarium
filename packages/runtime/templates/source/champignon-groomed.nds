@@ -12,6 +12,7 @@ group Stipe(
 ) -> (stipe: path, strands: path) {
   frame "Shape" brown {
     let shape2 = stem(
+      vec3(y: -0.25cm),
       length: curve(
         [0,0, 0.2,0.15, 0.35,0.36, 0.45,0.58, 0.6,0.8, 0.8,0.94, 1,1],
         t,
@@ -19,7 +20,7 @@ group Stipe(
         max: length_open,
       ),
       thickness: curve(
-        [0,1, 0.12,0.93, 0.5,0.88, 1,0.9],
+        [0,0.3, 0.05,0.85, 0.13,1.15, 0.28,1, 0.5,0.88, 1,0.9],
         max: curve([0,0, 0.5,0.6, 1,1], t, min: radius_button, max: radius_open),
       ),
       taper: 0,
@@ -39,9 +40,9 @@ group Stipe(
       |> strands(amount: 240, thickness: random(0.025cm, 0.05cm, uniform), wobble: 0.25)
       |> twist()
       |> random_break(chance: 0.5, lowest_break: 0.85, highest_break: 1)
-      |> clump(strength: 0.05, clumps: 16)
+      |> clump(strength: 0.22, clumps: 5, profile: [0,1, 0.2,0.7, 0.45,0.15, 1,0.05])
       |> neighbour_sensing(strength: 0.35, bundling: 0.3, max_offset: 0.04cm)
-      |> set_fibres(fibres: 0.35)
+      |> set_fibres(fibres: curve([0,0.6, 0.25,0.35, 1,0.35]))
       |> set_fill(fill: 4)
       |> set_color(color: color, depth: 10)
   }
@@ -72,7 +73,7 @@ group Cap(
         ),
         profile: profile,
         thickness: curve(
-          [0,1, 0.45,0.8, 0.8,0.45, 1,0.18],
+          [0,1, 0.45,0.8, 0.8,0.52, 1,0.34],
           max: curve([0,0, 0.4,0.75, 1,1], t, min: flesh_button, max: flesh_open),
         ),
         rays: 14,
@@ -101,10 +102,9 @@ group Cap(
   frame "Hyphae" gray {
     let hyphae = shape_separates.rest
       |> strands(amount: 40, thickness: random(0.025cm, 0.05cm, uniform), wobble: 0.25)
-      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
-      |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 1, max_offset: 0.3cm)
+      |> neighbour_sensing(strength: 1, range: 0.4cm, bundling: 0.4, max_offset: 0.08cm)
       |> set_fibres(fibres: 0.4)
-      |> set_fill(fill: 4)
+      |> set_fill(fill: curve([0,4, 0.6,4, 0.85,1.5, 1,1]))
       |> set_color(
         color: mix_color(color_button, color_open, factor: curve([0,0, 0.5,0.25, 1,1], t)),
         depth: 10,
@@ -128,9 +128,11 @@ group Gills(
     |> lamellae(
       pattern: reaction_diffusion(reach, inner_radius: 0.65cm, spacing: spacing),
       depth: curve(
-        [0,0.3, 0.2,0.85, 0.45,1, 0.8,0.65, 1,0.1],
+        [0,0.3, 0.2,0.85, 0.45,1, 0.8,0.75, 0.93,0.6, 1,0.3],
         max: curve([0,0, 0.3,0.25, 0.6,0.75, 1,1], t, min: 0.05cm, max: depth),
       ),
+      thickness: 0.085cm,
+      edge_wave: 0.12,
     )
     |> set_color(
       color: mix_color(
@@ -163,7 +165,6 @@ group Veil(
   )
 
   let thickness = curve([0,0, 0.35,0, 0.6,1, 1,1], t)
-  let flare = curve([0,0.55, 0.25,0.55, 0.8,0, 1,0], thickness)
 
   let set_colors = join(
     membrane(
@@ -173,17 +174,11 @@ group Veil(
     ),
     points |> skirt(
       length: curve([0,0, 0.25,0, 0.26,1, 1,1], thickness, max: 0.34cm),
-      flare: curve([0,0.7, 0.4,0.5, 1,0.3], min: flare),
-      thickness: 0.05cm,
-    ),
-    margin |> skirt(
-      length: random(
-        -curve([0,0, 0.25,0, 0.26,0.5, 0.7,0.8, 1,1], thickness, max: 0.4cm),
-        curve([0,0, 0.25,0, 0.26,1, 1,0.6], thickness, max: 0.16cm),
-        uniform,
+      flare: curve(
+        [0,0.65, 0.4,0.42, 1,0.3],
+        min: curve([0,0.55, 0.25,0.55, 0.8,0, 1,0], thickness),
       ),
-      flare: curve([0,0.45, 0.4,0.25, 1,0.12], min: flare, max: random(0.2, 1.6, uniform)),
-      thickness: 0.03cm,
+      thickness: 0.11cm,
     ),
   )
     |> set_color(color: color)
@@ -217,7 +212,7 @@ frame "Gills" violet {
   let gills = cap2 |> Gills(
     reach: cap2.reach,
     t: time,
-    spacing: random(0.09cm, 0.12cm, once),
+    spacing: random(0.09cm, 0.11cm, once),
     depth: random(0.42cm, 0.58cm, once),
     color_young: #ECD0C8,
   )
@@ -228,5 +223,14 @@ frame "Veil" brown {
 }
 
 let stipe_length_open = random(0.797, 1.25, uniform, once)
-let mesh2 = join(stipe.strands, cap2.strands) |> hyphae_to_mesh(fill: 1.5)
+
+let mesh2 = join(stipe.strands, cap2.strands)
+  |> hyphae_to_mesh(fill: 1.5)
+  |> cap_pattern(
+    cap: stipe,
+    pattern: cracks(radius: 12cm, spacing: 0.5cm, width: 0.18cm, stretch: 0.5, softness: 0.7),
+    relief: curve([0,1, 0.1,0.85, 0.2,0.45, 0.33,0, 1,0], max: 0.03cm),
+    opacity: 0,
+  )
+
 output(to_geometry(join(mesh2, gills, veil)))
