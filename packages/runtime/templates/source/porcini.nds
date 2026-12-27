@@ -20,6 +20,7 @@ group Stipe(
 
     let shape2 = points
       |> stem(
+        origin: vec3(y: -0.7cm),
         length: curve(
           [0,0, 0.2,0.15, 0.35,0.36, 0.45,0.58, 0.6,0.8, 0.8,0.94, 1,1],
           t,
@@ -27,7 +28,7 @@ group Stipe(
           max: length_open,
         ),
         thickness: curve(
-          [0,0.4, 0.04,0.8, 0.12,0.96, 0.28,1, 0.55,0.8, 0.8,0.55, 1,0.42],
+          [0,0.15, 0.04,0.55, 0.1,0.85, 0.22,1, 0.55,0.8, 0.8,0.55, 1,0.42],
           min: shape_thickness * random(0, 0.6, uniform, once),
           max: shape_thickness,
         ),
@@ -47,8 +48,9 @@ group Stipe(
       |> strands(amount: 420, thickness: random(0.07cm, 0.14cm, uniform), wobble: 0.25)
       |> twist()
       |> random_break(chance: 0.5, lowest_break: 0.85, highest_break: 1)
-      |> clump(strength: 0.15, clumps: 16)
-      |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 0.7, max_offset: 0.2cm)
+      |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 0, max_offset: 0.1cm)
+      |> set_fill(fill: 4)
+      |> set_fibres(fibres: 0.35)
       |> set_color(color: color, depth: 10)
   }
 
@@ -135,11 +137,11 @@ group Pores(
     |> pores(
       pattern: cracks(reach, spacing: spacing, width: spacing * 0.28, softness: 0.6),
       depth: curve(
-        [0,0.1, 0.1,0.35, 0.22,0.75, 0.38,0.97, 0.5,1, 0.6,1, 0.7,0.97, 0.8,0.87, 0.87,0.74,
-         0.93,0.52, 0.97,0.26, 1,0],
+        [0,0.3, 0.1,0.5, 0.22,0.82, 0.38,0.97, 0.5,1, 0.6,1, 0.7,0.98, 0.8,0.93, 0.87,0.86,
+         0.93,0.74, 0.97,0.55, 1,0.25],
         max: curve([0,0, 0.35,0.3, 0.7,0.8, 1,1], t, min: 0.3cm, max: depth),
       ),
-      free_distance: 0.4cm,
+      free_distance: 0.08cm,
       pore_depth: curve([0,0, 0.3,0.15, 0.7,0.75, 1,1], t, min: 0.005cm, max: 0.07cm),
     )
     |> set_color(
@@ -153,17 +155,23 @@ group Reticulation(
   mesh: geometry,
   stipe: path,
   // How wide the meshes of the net are around the stipe, they are longer down it
-  spacing: float = 0.3cm in 0.05cm..2cm,
+  spacing: float = 0.65cm in 0.05cm..2cm,
   // How far the net stands out of the stipe at its top
-  height: float = 0.035cm in 0..0.5cm,
+  height: float = 0.06cm in 0..0.5cm,
   color: color = #FAF8F0,
 ) -> (body: geometry) {
   return mesh |> cap_pattern(
     cap: stipe,
-    pattern: cracks(radius: 9cm, spacing: spacing, width: spacing * 0.24, stretch: 1.8),
-    relief: curve([0,0, 0.4,0, 0.62,0.55, 0.8,0.9, 1,1], max: height),
+    pattern: cracks(
+      radius: 18cm,
+      spacing: spacing,
+      width: spacing * 0.26,
+      stretch: 0.55,
+      softness: 0.4,
+    ),
+    relief: curve([0,0, 0.3,0, 0.5,0.2, 0.65,0.6, 0.8,0.9, 1,1], max: height),
     color: color,
-    opacity: curve([0,0, 0.4,0, 0.62,0.6, 0.8,0.95, 1,1]),
+    opacity: curve([0,0, 0.3,0, 0.5,0.2, 0.65,0.55, 0.8,0.9, 1,1]),
   )
 }
 
@@ -194,8 +202,8 @@ frame "Reticulation" brown {
     |> hyphae_to_mesh(fibres: 1.5, fill: 1.5)
     |> Reticulation(
       stipe: stipe,
-      spacing: random(0.24cm, 0.38cm, once),
-      height: random(0.022cm, 0.045cm, once),
+      spacing: random(0.58cm, 0.76cm, once),
+      height: random(0.045cm, 0.075cm, once),
     )
 }
 
