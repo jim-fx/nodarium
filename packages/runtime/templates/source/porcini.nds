@@ -51,7 +51,7 @@ group Stipe(
       |> clump(strength: 0.32, clumps: 5, profile: [0,1, 0.2,0.8, 0.5,0.4, 1,0.1])
       |> neighbour_sensing(strength: 1, range: 0.5cm, bundling: 0, max_offset: 0.1cm)
       |> set_fill(fill: 4)
-      |> set_fibres(fibres: curve([0,2.6, 0.12,2.1, 0.25,0.85, 1,0.7]))
+      |> set_fibres(fibres: curve([0,0.8, 0.3,0.65, 1,0.65]))
       |> set_color(color: color, depth: 10)
   }
 
@@ -161,19 +161,28 @@ group Reticulation(
   height: float = 0.06cm in 0..0.5cm,
   color: color = #FAF8F0,
 ) -> (body: geometry) {
-  return mesh |> cap_pattern(
-    cap: stipe,
-    pattern: cracks(
-      radius: 18cm,
-      spacing: spacing,
-      width: spacing * 0.26,
-      stretch: 0.55,
-      softness: 0.4,
-    ),
-    relief: curve([0,0, 0.3,0, 0.5,0.2, 0.65,0.6, 0.8,0.9, 1,1], max: height),
-    color: color,
-    opacity: curve([0,0, 0.3,0, 0.5,0.2, 0.65,0.55, 0.8,0.9, 1,1]),
-  )
+  let cap_patterns = mesh
+    |> cap_pattern(
+      cap: stipe,
+      pattern: cracks(
+        radius: 18cm,
+        spacing: spacing,
+        width: spacing * 0.26,
+        stretch: 0.55,
+        softness: 0.4,
+      ),
+      relief: curve([0,0, 0.3,0, 0.5,0.2, 0.65,0.6, 0.8,0.9, 1,1], max: height),
+      color: color,
+      opacity: curve([0,0, 0.3,0, 0.5,0.2, 0.65,0.55, 0.8,0.9, 1,1]),
+    )
+    |> cap_pattern(
+      cap: stipe,
+      pattern: cracks(radius: 18cm, spacing: 0.7cm, width: 0.25cm, stretch: 0.5, softness: 0.7),
+      relief: curve([0,1, 0.1,0.85, 0.2,0.45, 0.33,0, 1,0], max: 0.05cm),
+      opacity: 0,
+    )
+
+  return cap_patterns
 }
 
 frame "Stipe" brown {
