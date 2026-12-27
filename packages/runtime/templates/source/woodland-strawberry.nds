@@ -1,6 +1,6 @@
 nodarium 20
 meta { title: "Woodland Strawberry", unit: cm }
-settings { resolution.circle: 16, resolution.curve: 26, resolution.leaf: 240, time.t: 1 }
+settings { resolution.circle: 9, resolution.curve: 26, resolution.leaf: 196, time.t: 1 }
 
 group Leaflet() -> (blade: path) {
   frame "Blade colour" green {
@@ -53,7 +53,7 @@ group Leaflet() -> (blade: path) {
       |> leaf_surface(
         scale: 0.042,
         smooth: 0.01,
-        relief: 0.0024,
+        relief: 0.0042,
         color: mix_color(
           surface_and_curl_color,
           #AFBF60,
@@ -62,7 +62,7 @@ group Leaflet() -> (blade: path) {
         ),
         variants: 5,
       )
-      |> deform(mode: curl, amount: curve([0,0.74, 0.42,0.38, 1,0.08]))
+      |> deform(mode: curl, amount: curve([0,1.1, 0.42,0.75, 1,0.35]))
       |> deform(amount: curve([0,0.06, 0.44,-0.36, 1,-1.02]))
   }
 
@@ -86,15 +86,15 @@ group Foliage(size: float, spread: float, age: float) -> (leaves: path) {
       |> set_color(color: #D8DCA2)
 
     let leaf_stalks = stem(
-      amount: random_int(7, 17),
+      amount: random_int(11, 20),
       length: size * leaf_stalk_scale2 * random(5cm, 11cm, per_path),
-      thickness: 0.16cm * leaf_stalk_scale2,
+      thickness: 0.105cm * leaf_stalk_scale2,
       taper: 0.42,
     )
       |> rotate(
         axis: x,
         angle: spread
-          * (curve([0,0.115, 0.35,0.41, 1,0.92]) + random(-0.1rad, 0.13rad, uniform, per_path)),
+          * (curve([0,0.115, 0.35,0.41, 1,0.82]) + random(-0.1rad, 0.13rad, uniform, per_path)),
       )
       |> rotate(axis: y, angle: path.index * golden + random(0, 16deg, per_path))
       |> rotate(axis: y, angle: random(0, tau, once))
@@ -125,6 +125,11 @@ group Foliage(size: float, spread: float, age: float) -> (leaves: path) {
         scale: three_leaflets_per_stalk_scale2 * random(0.8, 0.95, per_instance),
         angle: random(12deg, 18deg, per_instance) + (1 - three_leaflets_per_stalk_scale) * 55deg,
       )
+      |> deform(
+        mode: twist,
+        amount: curve([0,1, 0.25,0, 1,0], max: 6rad) * random(-1.9, 1.9, per_instance),
+      )
+      |> deform(amount: curve([0,1, 0.25,0, 1,0], max: 6rad) * random(-1.5, 1.2, per_instance))
       |> instance(
         geometry: three_leaflets_per_stalk_leaflet,
         amount: 1,
@@ -132,9 +137,53 @@ group Foliage(size: float, spread: float, age: float) -> (leaves: path) {
         scale: three_leaflets_per_stalk_scale2 * random(0.89, 1.07, per_instance),
         angle: 90deg,
       )
+      |> deform(
+        mode: twist,
+        amount: curve([0,1, 0.25,0, 1,0], max: 6rad) * random(-1.6, 1.6, per_instance),
+      )
+      |> deform(amount: curve([0,1, 0.25,0, 1,0], max: 6rad) * random(-1.4, 1.2, per_instance))
   }
 
-  return three_leaflets_per_stalk
+  frame "Young leaves and crown" green {
+    let young_leaves_and_crown_leaves = shape([46,100, 38,70, 42,35, 50,0])
+      |> leaf(size: 1cm, x_resolution: 3, y_curve: -25deg, x_curve: 40deg)
+      |> set_color(color: #7A5A34)
+
+    let young_leaves_and_crown = stem(
+      amount: random_int(5, 8),
+      length: size * leaf_stalk_scale2 * random(2cm, 4.2cm, per_path),
+      thickness: 0.09cm * leaf_stalk_scale2,
+      taper: 0.4,
+    )
+      |> rotate(axis: x, angle: spread * random(0.2rad, 0.75rad, uniform, per_path))
+      |> rotate(axis: y, angle: path.index * golden + random(0, tau, once))
+      |> set_color(color: mix_color(#823B23, #9BAD56, factor: curve([0,0, 0.6,0.9, 1,1])))
+      |> instance(
+        geometry: young_leaves_and_crown_leaves,
+        amount: 2,
+        lowest_instance: 0.03,
+        highest_instance: 0.12,
+        rotation: golden,
+        scale: leaf_stalk_scale2 * random(0.8, 1.3, per_instance),
+        angle: random(30deg, 70deg, per_instance),
+      )
+      |> instance(
+        geometry: three_leaflets_per_stalk_leaflet,
+        amount: 2,
+        lowest_instance: 0.998,
+        scale: three_leaflets_per_stalk_scale2 * 0.42,
+        angle: random(25deg, 45deg, per_instance),
+      )
+      |> instance(
+        geometry: three_leaflets_per_stalk_leaflet,
+        amount: 1,
+        lowest_instance: 1,
+        scale: three_leaflets_per_stalk_scale2 * 0.5,
+        angle: random(70deg, 90deg, per_instance),
+      )
+  }
+
+  return join(three_leaflets_per_stalk, young_leaves_and_crown)
 }
 
 group Sepal() -> (sepal: path) {
@@ -267,7 +316,7 @@ group Flowers(size: float, spread: float, age: float) -> (flowers: path) {
   frame "Flower stalks" brown {
     let flower_stalks = stem(
       amount: random_int(1, 5),
-      length: size * side_branches_and_bud_scale * random(10.5cm, 15cm, per_path),
+      length: size * side_branches_and_bud_scale * random(8cm, 13cm, per_path),
       thickness: 0.13cm * side_branches_and_bud_scale,
       taper: 0.46,
     )
@@ -275,7 +324,7 @@ group Flowers(size: float, spread: float, age: float) -> (flowers: path) {
       |> rotate(axis: y, angle: random(330deg, tau, per_path), spread)
       |> rotate(axis: y, angle: random(0, tau, once))
       |> gravity(strength: random(-0.31, -0.09, per_path))
-      |> noise(scale: 2, strength: 0.002)
+      |> noise(scale: 4, strength: 0.006)
       |> set_color(color: #84953F)
   }
 
@@ -285,7 +334,7 @@ group Flowers(size: float, spread: float, age: float) -> (flowers: path) {
       amount: 1,
       lowest_instance: 1,
       scale: random(0.72, 1.14, per_instance) * open_flower_scale,
-      angle: 90deg,
+      angle: random(45deg, 125deg, per_instance),
     )
   }
 
@@ -310,7 +359,7 @@ group Flowers(size: float, spread: float, age: float) -> (flowers: path) {
         angle: random(24deg, 49deg, per_path),
         taper: 0.32,
       )
-      |> gravity(strength: -0.31)
+      |> gravity(strength: random(-0.3, 0.35, per_path))
       |> set_color(color: #83973A)
       |> instance(
         geometry: blossom.bud,
@@ -395,7 +444,7 @@ group Fruit(size: float, age: float) -> (berries: path) {
   frame "Fruit stalks" brown {
     let fruit_stalks = stem(
       amount: random_int(1, 3),
-      length: size * fruit_stalk_length * random(11.6cm, 14cm, per_path),
+      length: size * fruit_stalk_length * random(11.8cm, 14.5cm, per_path),
       thickness: 0.15cm * fruit_stalk_length,
       taper: 0.44,
     )
@@ -409,6 +458,31 @@ group Fruit(size: float, age: float) -> (berries: path) {
       |> set_color(color: #97A24D)
   }
 
+  frame "Fruit cluster" red {
+    let fruit_cluster_berry = Sepal() |> Berry(age: age - 0.17)
+    let fruit_cluster_berry2 = Sepal() |> Berry(age: age - 0.45)
+
+    let fruit_cluster = fruit_stalks
+      |> branch(
+        length: size * fruit_stalk_length * random(1.6cm, 3.4cm, per_path),
+        thickness: 0.6,
+        lowest_branch: 0.62,
+        highest_branch: 0.9,
+        amount: random_int(1, 3),
+        angle: random(20deg, 60deg, per_path),
+        taper: 0.3,
+      )
+      |> gravity(strength: random(0.5, 1.2, per_path))
+      |> set_color(color: #97A24D)
+      |> instance(
+        geometry: join(fruit_cluster_berry, fruit_cluster_berry2),
+        amount: 1,
+        lowest_instance: 1,
+        scale: random(0.36, 0.66, per_instance) * fruit_stalk_strength,
+        angle: 90deg,
+      )
+  }
+
   frame "Hanging berries" red {
     let hanging_berries = fruit_stalks |> instance(
       geometry: Sepal() |> Berry(age: age),
@@ -419,7 +493,7 @@ group Fruit(size: float, age: float) -> (berries: path) {
     )
   }
 
-  return hanging_berries
+  return join(hanging_berries, fruit_cluster)
 }
 
 frame "Leaf and flower spread" green {
