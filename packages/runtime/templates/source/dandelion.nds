@@ -39,7 +39,7 @@ group Rosette(
     let midrib_and_lobe_stems = stem(
       amount: 8,
       length: 100cm,
-      thickness: curve([0,0.2, 0.2,0.3, 0.7,0.42, 0.87,1, 1,0], max: 6cm),
+      thickness: curve([0,0.2, 0.2,0.3, 0.65,0.4, 0.73,0.95, 0.8,0.72, 1,0], max: 6cm),
       taper: 0,
     )
       |> rotate(axis: x, angle: 90deg)
@@ -84,23 +84,29 @@ group Rosette(
       age * 2 - alpha * 0.9 - random(0, 0.4, uniform, per_instance),
     )
       * curve(habit, min: 0.45)
-      * (random(0.75, 1.15, per_instance)
+      * (random(0.55, 1.2, per_instance)
         * random(0.85, 1.15, uniform, once)
-        * curve([0,1, 0.7,1, 1,0.55]))
+        * curve([0,1, 0.55,0.95, 1,0.45]))
   }
 
   frame "Spiral rosette" green {
     let spiral_rosette = spiral(
       vec3(y: 0.2cm),
-      amount: round(random(0, 1, uniform, once) * 10 + 8),
+      amount: round(random(0, 1, uniform, once) * 14 + 18),
       height: 0.8cm,
     )
       |> instance_from_points(
         geometry: blade,
         scale: spiral_rosette_scale,
-        angle: curve(habit, min: 0.14rad, max: 0.65rad)
-          + curve([0,0, 0.5,0.15, 1,1], max: 0.35rad)
+        angle: curve(habit, min: 0.14rad, max: 0.5rad)
+          + curve([0,0, 0.4,0.15, 0.7,0.5, 1,1], max: 0.85rad)
           + random(-0.1rad, 0.1rad, per_instance),
+      )
+      |> deform(mode: twist, amount: random(-0.4rad, 0.4rad, per_instance))
+      |> deform(
+        amount: curve([0,0, 0.3,0.4, 1,1])
+          * curve(habit, min: -0.6rad, max: -1.6rad)
+          * random(0.6, 1.3, uniform, per_instance),
       )
   }
 
@@ -108,7 +114,7 @@ group Rosette(
     let blade = midrib_and_lobes
       |> leaf_surface(
         scale: 0.2,
-        smooth: curve(leaf_form, min: 0.012, max: 0.045),
+        smooth: curve(leaf_form, min: 0.012, max: 0.028),
         margin: wave(shape: tooth, count: 40) * 0.1,
         relief: 0.0025,
         color: blade_color,
@@ -134,7 +140,7 @@ group Scapes(
   }
 
   frame "Scapes" brown {
-    let scape_angle = curve(habit, min: 0.9, max: 0.5) * random(0.35, 1, uniform, per_path)
+    let scape_angle = curve(habit, min: 0.9, max: 0.5) * random(0.55, 1.2, uniform, per_path)
       + curve([0,0, 0.5,0, 0.6,1, 0.7,0, 1,0], scape_length) * 0.35
 
     let scapes = stem(
@@ -143,7 +149,7 @@ group Scapes(
       length: curve([0,0.06, 0.24,0.5, 0.5,0.7, 0.68,0.82, 0.78,1, 1,1], scape_length)
         * scape_length2
         * curve(habit, min: 7.5cm, max: 26cm)
-        * random(0.82, 1.18, uniform, per_path),
+        * random(0.7, 1.3, uniform, per_path),
       thickness: curve(habit, min: 0.15cm, max: 0.24cm) * scape_length2,
       taper: 0.2,
     )
@@ -155,7 +161,7 @@ group Scapes(
           * curve(
             [0,0.467, 0.24,0.067, 0.5,0.067, 0.6,1, 0.7,0, 1,0],
             scape_length,
-            min: -0.65,
+            min: -0.45,
             max: 0.1,
           ),
         elasticity: 0.25,
@@ -332,11 +338,11 @@ group FlowerHeads(
           bud_flower_and_seed_head_stage,
         )
           * curve([0,1, 0.84,1, 0.92,0.85, 1,0.5])
-          * random(0.85, 1.1, per_instance),
+          * random(0.7, 1.15, per_instance),
         angle: (curve([0,0, 0.84,0, 0.9,0.3, 0.97,0.72, 1,1], min: -0.08rad, max: 1.38rad) - 1.47rad)
           * curve([0,0, 0.24,0, 0.3,1, 0.48,1, 0.55,0, 1,0], bud_flower_and_seed_head_stage)
           + 1.47rad
-          + random(-0.1rad, 0.1rad, per_instance),
+          + random(-0.24rad, 0.24rad, per_instance),
         pick: index,
         index: curve([0,0, 0.5,0, 0.53,1, 1,1], bud_flower_and_seed_head_stage),
         face: path,
