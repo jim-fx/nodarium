@@ -52,7 +52,7 @@ const ABOUT: Record<string, About> = {
   },
   palm: {
     species: 'Cocos nucifera (coconut palm)',
-    notes: 'A leaning trunk with 26 fronds at the golden angle in its top, each with 170 narrow, '
+    notes: 'A leaning trunk with 23–31 fronds at the golden angle in its top, each with 170 narrow, '
       + 'folded leaflets.'
   },
   sapling: {
