@@ -18,6 +18,9 @@ const OUTLINE_LENGTH: f32 = 100.0;
 /// The bulge of a slice follows the width of the outline this far (of 100) to either side
 const BULGE_WINDOW: f32 = 8.0;
 const BULGE_SAMPLES: usize = 8;
+/// A leaf with a half width below this (of 100) bulges in proportion to it, or a grass blade
+/// would stand as a ridge many times as tall as it is wide
+const BULGE_FULL_WIDTH: f32 = 16.0;
 
 fn calculate_y(x: f32) -> f32 {
     let term1 = (x * PI * 2.0).sin().abs();
@@ -289,6 +292,8 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
     let ys: Vec<f32> = slices.iter().map(|s| s.y).collect();
     let half_widths = [0, 1].map(|side| slices.iter().map(|s| width - s.x[side]).collect::<Vec<f32>>());
     let reach = [reach_of(&half_widths[0], &ys), reach_of(&half_widths[1], &ys)];
+    let widest = half_widths.iter().flatten().fold(0.0_f32, |m, &w| m.max(w));
+    let bulge = 5.0 * (widest / BULGE_FULL_WIDTH).min(1.0);
 
     for i in 0..slice_count {
         let ax = slices[i].alpha;
@@ -303,7 +308,7 @@ pub fn execute(args: &[&[i32]]) -> Vec<i32> {
             let t = 2.0 * alpha - 1.0;
             let side = usize::from(t > 0.0);
             let hw = half_widths[side][i];
-            let py_local = calculate_y((0.5 + (alpha - 0.5) * reach[side][i]).clamp(0.0, 1.0) - 0.5) * 5.0 * (ax * PI).sin();
+            let py_local = calculate_y((0.5 + (alpha - 0.5) * reach[side][i]).clamp(0.0, 1.0) - 0.5) * bulge * (ax * PI).sin();
 
             // X-curl: each cross-section traces a circular arc with curvature
             // x_curve / hw. Because theta = x_curve * t is signed around the
@@ -445,6 +450,23 @@ mod shapes {
     fn positions(geometry: &[i32]) -> Vec<Vec3> {
         let mut geometry = geometry.to_vec();
         wrap_geometry_data(&mut geometry).positions.chunks(3).map(Vec3::from_slice).collect()
+    }
+
+    /// How high the midrib stands over the edges, against the width of a flat leaf
+    fn bulge_over_width(half_width: f32) -> f32 {
+        let outline = shape(&[(50.0, 100.0), (50.0 - half_width, 50.0), (50.0, 0.0)]);
+        let (size, zero, resolution) = ([encode_float(1.0)], [encode_float(0.0)], [3]);
+        let p = positions(&__nodarium_execute_inner(&[&outline, &size, &zero, &resolution, &zero, &zero, &zero]));
+        (p[4].y - p[3].y) / (p[5].x - p[3].x)
+    }
+
+    #[test]
+    fn a_narrow_leaf_bulges_in_proportion_to_its_width() {
+        let limit = bulge_over_width(BULGE_FULL_WIDTH);
+        assert!(limit > 0.0);
+        assert!((bulge_over_width(0.5) - limit).abs() < 1e-3);
+        // a broad one keeps its height, so it gets flatter against its width
+        assert!((bulge_over_width(2.0 * BULGE_FULL_WIDTH) - limit / 2.0).abs() < 1e-3);
     }
 
     #[test]
