@@ -444,7 +444,7 @@ group Fruit(size: float, age: float) -> (berries: path) {
   frame "Fruit stalks" brown {
     let fruit_stalks = stem(
       amount: random_int(1, 3),
-      length: size * fruit_stalk_length * random(8cm, 11.5cm, per_path),
+      length: size * fruit_stalk_length * random(11.8cm, 14.5cm, per_path),
       thickness: 0.15cm * fruit_stalk_length,
       taper: 0.44,
     )
