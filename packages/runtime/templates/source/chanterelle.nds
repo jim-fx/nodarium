@@ -92,7 +92,8 @@ group Stipe(
       |> rotate(axis: x, angle: random(0, 0.3rad, uniform) * curve([0,0.2, 0.5,1], age))
       |> rotate(axis: y, angle: random(0, 6.2832rad, uniform))
       |> keep_apart(
-        radius: curve([0,0, 0.04,0.15, 0.25,0.22, 0.4,0.48, 0.6,0.75, 1,1], age, max: radius) * 1,
+        radius: curve([0,0, 0.04,0.15, 0.25,0.22, 0.4,0.48, 0.6,0.75, 1,1], age, max: radius)
+          * 0.65,
         lean,
       )
   }
@@ -133,20 +134,26 @@ group Cap(
                1,0.35],
               min: -1,
             )
-            + 1),
+            + 1)
+          * curve([0,0, 0.125,1, 0.375,0, 1,0], min: 1, max: random(0.72, 1.22, uniform, per_path))
+          * curve(
+            [0,0, 0.5,0, 0.667,1, 0.833,0, 1,0],
+            min: 1,
+            max: random(0.74, 1.24, uniform, per_path),
+          ),
         profile: [50,50, 38,47, 26,42, 16,35, 9,27, 4,20, 0,16],
-        thickness: curve([0,0.3, 0.35,0.28, 0.7,0.2, 1,0.08], max: shape_radius),
+        thickness: curve([0,0.3, 0.35,0.28, 0.7,0.2, 1,0.12], min: 0.08cm, max: shape_radius),
         rays: 24,
       )
       |> fill_gaps()
       |> margin_waves(
         waves: round(random(4, 8, uniform, per_path)),
         amplitude: curve(
-          [0,0, 0.55,0, 0.8,0.45, 1,1],
+          [0,0, 0.4,0.04, 0.75,0.45, 1,1],
           max: curve(
-            [0,0, 0.35,0.15, 0.6,0.35, 0.8,0.6, 1,1],
+            [0,0, 0.2,0.25, 0.4,0.5, 0.7,0.75, 1,1],
             age,
-            max: random(0.07, 0.17, uniform, per_path),
+            max: random(0.1, 0.2, uniform, per_path),
           ),
         ),
         uneven_spacing: 0.9,
@@ -173,9 +180,8 @@ group Cap(
   frame "Hyphae" gray {
     let hyphae = shape2.rest
       |> strands(amount: 40, thickness: random(0.03cm, 0.06cm, uniform), wobble: 0.25)
-      |> random_break(chance: 0.5, lowest_break: 0.95, highest_break: 1)
       |> set_fibres(fibres: 0)
-      |> set_fill(fill: 4)
+      |> set_fill(fill: curve([0,4, 0.6,4, 0.85,1.5, 1,1]))
       |> set_color(color: color, depth: 10)
   }
 
@@ -200,13 +206,13 @@ group Gills(
     |> ridges(
       pattern: reaction_diffusion(
         reach,
-        inner_radius: 1.1cm,
+        inner_radius: 0.4cm,
         spacing: spacing,
         irregularity: 0.4,
         forking: 0.7,
       ),
       depth: curve([0,0.5, 0.3,0.7, 0.8,0.65, 0.9,0.35, 0.97,0.05, 1,0], max: thickness),
-      decurrent: path.length * 70cm,
+      decurrent: path.length * 70cm * random(0.75, 1.2, uniform, per_path),
       thickness: thickness,
       edge_wave: 0.2,
     )
