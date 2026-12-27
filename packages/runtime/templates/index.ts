@@ -47,7 +47,7 @@ const ABOUT: Record<string, About> = {
   },
   grass: {
     species: 'Cenchrus purpurascens (fountain grass)',
-    notes: '22 arching culms, a plume of 360 bristles at the top of each and 13–20 leaf '
+    notes: '22 arching culms, a plume of 500 bristles at the top of each and 36–54 leaf '
       + 'blades at its base.'
   },
   palm: {
