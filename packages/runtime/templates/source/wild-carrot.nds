@@ -1,6 +1,6 @@
 nodarium 20
 meta { unit: cm, title: "Wild Carrot" }
-settings { resolution.circle: 6, resolution.curve: 24, time.t: 1, seed: 1 }
+settings { resolution.circle: 6, resolution.curve: 32, time.t: 1, seed: 1 }
 
 group Stems(
   // 0 = a low, thin plant, 1 = a tall one with many leaves
@@ -14,7 +14,7 @@ group Stems(
       length: random(92cm, 108cm)
         * (main_stem_length * curve([0,0.02, 0.2,0.05, 0.4,0.32, 0.6,0.72, 0.8,0.96, 1,1], age)),
       thickness: curve(habit, min: 0.3cm, max: 0.6cm),
-      taper: 0.7,
+      taper: 0.55,
     )
       |> noise(scale: 2.5, strength: 0.025)
       |> set_color(color: mix_color(#76784C, #607E3E, factor: curve([0,0, 0.3,1, 1,1])))
@@ -34,9 +34,10 @@ group Stems(
           * curve([0,0.03, 0.45,0.03, 0.6,0.3, 0.8,0.8, 0.95,1, 1,1], age),
         thickness: 0.62,
         angle: random(0.6rad, 0.95rad),
-        taper: 0.6,
+        taper: 0.3,
       )
       |> gravity(strength: -0.22)
+      |> noise(scale: 2.5, strength: 0.011)
       |> branch(
         length: path.length * curve([0,0, 0.6,0, 0.85,0.7, 1,1], age, max: 50cm),
         thickness: 0.7,
@@ -44,9 +45,10 @@ group Stems(
         highest_branch: 0.7,
         amount: random_int(0, 2),
         angle: 0.75rad,
-        taper: 0.6,
+        taper: 0.3,
       )
       |> gravity(strength: -0.2)
+      |> noise(scale: 2.5, strength: 0.004)
       |> set_color(color: #648040, depth: 2)
   }
 
@@ -63,7 +65,7 @@ group LeafBlade() -> (blade: geometry) {
         lowest_branch: 0.1,
         highest_branch: 0.96,
         amount: 11,
-        rotation: pi,
+        rotation: pi + random(-0.7rad, 0.7rad, uniform),
         angle: random(0.6rad, 0.85rad),
       )
       |> gravity(strength: 0.12)
@@ -72,15 +74,15 @@ group LeafBlade() -> (blade: geometry) {
         geometry: segments,
         amount: 5,
         lowest_instance: 0.25,
-        rotation: pi,
+        rotation: pi + random(-1.1rad, 1.1rad, uniform, per_instance),
         scale: curve([0,0.8, 0.4,1, 1,0.75]) * random(0.8, 1.15, per_instance),
         angle: curve([0,0.55, 0.8,0.8, 1,1.5]),
       )
   }
 
   frame "Segments" green {
-    let segments = shape([50,100, 40,72, 28,45, 37,18, 50,0])
-      |> leaf(size: 17cm, y_curve: 0.25rad)
+    let segments = shape([50,100, 43,74, 37,47, 44,20, 50,0])
+      |> leaf(size: 21cm, y_curve: 0.4rad)
       |> set_color(color: mix_color(#5C8638, #8AAE52, factor: alpha))
   }
 
@@ -130,7 +132,7 @@ group StemLeaves(
         lowest_branch: 0.33,
         highest_branch: 0.97,
         amount: random_int(12, 16),
-        rotation: pi,
+        rotation: pi + random(-0.6rad, 0.6rad, uniform),
         angle: random(35deg, 55deg),
         taper: 0.7,
       )
@@ -160,7 +162,7 @@ group Rosette(blade: geometry, age: float = 1 in 0..1) -> (rosette: path) {
         length: random(16cm, 26cm)
           * curve([0,0.07, 0.15,0.4, 0.35,0.85, 0.55,1, 1,1], age * random(1, 1.7, uniform)),
         thickness: 0.00125,
-        angle: curve(min: 0.25rad) + random(-0.1rad, 0.1rad),
+        angle: curve(min: 0.36rad) + random(-0.1rad, 0.1rad),
       )
       |> gravity(strength: random(0.15, 0.45), elasticity: 0.4)
       |> noise(scale: 12, strength: 0.008)
@@ -175,7 +177,7 @@ group Rosette(blade: geometry, age: float = 1 in 0..1) -> (rosette: path) {
         offset_single: 0.85,
         highest_branch: 0.97,
         amount: random_int(12, 16),
-        rotation: pi,
+        rotation: pi + random(-0.6rad, 0.6rad, uniform),
         angle: random(35deg, 55deg),
         taper: 0.7,
       )
@@ -341,21 +343,28 @@ group BirdsNest() -> (umbel: geometry) {
       |> umbel(
         amount: 26,
         length: 5cm,
-        length_variation: 0.12,
+        length_variation: 0.4,
         opening: 49deg,
-        shape: -0.4,
+        shape: -0.6,
         thickness: 0.06cm,
         depth: 2,
         umbellet_scale: 0.14,
       )
       |> apply_force(
-        force: force(position: vec3(z: -7cm), radius: 100cm, falloff: 0),
-        strength: 1.5,
+        force: force(position: vec3(z: -5.8cm), radius: 100cm, falloff: 0),
+        strength: 1.7,
         stiffness: 0.2,
         depth: 2,
       )
       |> set_color(color: mix_color(#7A844E, #96845C, factor: curve()), depth: 2)
-      |> instance(geometry: fruit_leaves, amount: 1, lowest_instance: 1, angle: 1.2rad)
+      |> instance(
+        geometry: fruit_leaves,
+        amount: 3,
+        lowest_instance: 0.82,
+        rotation: golden,
+        scale: random(0.8, 1.5, uniform, per_instance),
+        angle: random(0.4rad, 1.3rad, uniform, per_instance),
+      )
   }
 
   frame "Bracts" green {

@@ -510,7 +510,7 @@ Family Apiaceae.
 
 **Graph:** `Stems`, `StemLeaves`, `Umbels` (with the groups `Bud`, `OpenUmbel` and `BirdsNest`) and `Rosette`. `LeafBlade` is called once and both kinds of leaf take its blade. At the root: habit and `time`.
 
-**Template:** one `habit` per seed (a `random` with `once`) goes from a small plant of a dry verge to a tall, much-branched one: through curves of its own it sets the length of the main `stem` (0.5–1.05 m), its thickness (3–6 mm), the number of branches (3–7) and the size of the stem leaves. A `points_on_path` spreads as many points as the stem has branches from 30% to 88% of it, at the golden angle. Two `branch_from_points` grow on them: the side branches, and a stem leaf under every one of them, so a branch stands in the axil of its leaf. The branches leave the stem at 0.6–0.95 rad, an `alpha -> curve` makes the lower ones longer (up to 0.42 of the stem), and a negative `gravity` bends them up, not all the way, so their umbels look a little outward. A `branch` puts 0–2 branchlets on every branch, half as long as it. No stalk comes from the base.
+**Template:** one `habit` per seed (a `random` with `once`) goes from a small plant of a dry verge to a tall, much-branched one: through curves of its own it sets the length of the main `stem` (0.5–1.05 m), its thickness (3–6 mm), the number of branches (3–7) and the size of the stem leaves. A `points_on_path` spreads as many points as the stem has branches from 30% to 88% of it, at the golden angle. Two `branch_from_points` grow on them: the side branches, and a stem leaf under every one of them, so a branch stands in the axil of its leaf. The branches leave the stem at 0.6–0.95 rad, an `alpha -> curve` makes the lower ones longer (up to 0.42 of the stem), and a negative `gravity` bends them up, not all the way, so their umbels look a little outward. A `branch` puts 0–2 branchlets on every branch, half as long as it. No stalk comes from the base. A weak `noise` lets the branches and branchlets wander a little, and they taper only slightly, so a stalk stays stout up to its umbel.
 
 Every tip of the stem, the branches and the branchlets gets an umbel from an `instance` (`angle 1.5708`, `depth 3`). Its `geometry` is a `join` of three baked umbels, a closed bud, an open umbel and a bird's nest, and it uses `pick` index:
 
@@ -528,16 +528,16 @@ The open umbel is built at the origin along -z and baked:
 
 The bud is a second `umbel`: 16 rays, 1.8 cm, `opening 0.384` and `shape 1`, so the rays stand close together. Its bracts point up toward the tip (`angle 0.8727`).
 
-The bird's nest is a third: 26 rays of 5 cm that leave the stub at 0.85 rad with their tips in a cup (`shape −0.4`), and a point `force` 7 cm out on the axis curls them in over the middle. Every pedicel ends in a small brown fruit, the bracts stand up around the nest.
+The bird's nest is a third: 26 rays of unequal length (5 cm, `length_variation` 0.4) that leave the stub at 0.85 rad with their tips in a cup (`shape −0.6`), and a point `force` 5.8 cm out on the axis curls them in over the middle. Every pedicel carries three small brown fruits of random size, the bracts stand up around the nest.
 
 The leaves are grown live, in chains of their own that a `join` adds to the stalks before the output. The `gravity` and `noise` of the leaves only work on the deepest paths, so they would bend the stalks too if the leaves grew on the same list. The stem leaves grow on a second copy of the stem, which gets new ids. The rosette has a copy of the chain to itself: its petioles grow on no path, one level higher than the stem leaves, and the deepest paths of one list would leave them out. The crown of the rosette sits 1.4 mm above the ground, the radius of a petiole, so no petiole dips into it.
 
 - The petioles:
-  - The rosette is 9–12 petioles from the points of a `spiral` (`height` 1 cm, the golden angle) into `branch_from_points`, each 16–26 cm long, 1.25 mm thick and rising 0.25 rad (the outer ones) to 1 rad (the inner ones), ± 0.1 rad.
+  - The rosette is 9–12 petioles from the points of a `spiral` (`height` 1 cm, the golden angle) into `branch_from_points`, each 16–26 cm long, 1.25 mm thick and rising 0.36 rad (the outer ones) to 1 rad (the inner ones), ± 0.1 rad.
   - The stem leaves are a petiole under every branch and two more low on the stem (a second `points_on_path` from 10% to 20%). An `alpha -> curve` times a `random` makes them shorter toward the top.
 - A `gravity` of random strength (0.15–0.45) per petiole and a gentle `noise` arch each leaf by its own amount.
 - 12–16 pinnae grow on the outer two thirds of the petiole (on the outer four fifths in the rosette, so its middle is not bare), in opposite or nearly opposite pairs (`rotation 3.1416`, `offset_single` 1 and 0.85). Their length is `path_info` length of the petiole times an `alpha -> curve`, so they get shorter toward the tip, and every leaf keeps its proportions at any size.
-- Every pinna is covered by one baked, feathery blade, 11 side axes in two ranks with 5 lobed segments each:
+- Every pinna is covered by one baked, feathery blade, 11 side axes in two ranks with 5 narrow pointed segments each. The side axes and the segments turn off the plane of the blade at random, and so do the pinnae on the petiole, so a leaf is lacy from every side:
   - an `instance` at the base of the pinna with `angle 1.5708`, so the blade lies along the pinna
   - its `scale` is `path_info` length of the pinna times 0.98, so the blade is as long as the pinna
 
