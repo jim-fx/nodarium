@@ -8,24 +8,46 @@ import { type Scale, userPath } from './args.ts';
 
 export const BENCH_TEMPLATES = join(import.meta.dirname, 'templates');
 export const NODES_DIR = join(import.meta.dirname, '..', 'static', 'nodes');
+const RUNTIME_TEMPLATES = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'packages',
+  'runtime',
+  'templates'
+);
 
-export function benchTemplateNames() {
-  return readdirSync(BENCH_TEMPLATES)
+function graphNames(dir: string) {
+  return readdirSync(dir)
     .filter(file => file.endsWith('.json'))
     .map(file => file.slice(0, -'.json'.length));
 }
 
+/** The names of both kinds of templates, some are in both: the bench keeps old copies */
+export type TemplateNames = { bench: string[]; runtime: string[] };
+
+const templateNames = (): TemplateNames => ({
+  bench: graphNames(BENCH_TEMPLATES),
+  runtime: graphNames(RUNTIME_TEMPLATES)
+});
+
+const BENCH_PREFIX = 'bench/';
+
 /**
- * A template of benchmark/templates first, then a file, then a template id of the runtime:
- * `plant` is the bench's own, `./plant.json` a file, `fern` the runtime's
+ * `porcini` is the template of the runtime as it is now, `bench/porcini` the frozen copy in
+ * benchmark/templates that CI measures. `plant`, which only the bench has, needs no prefix.
+ * `./plant.json` is a file.
  */
 export function resolveTarget(
   target: string,
-  benchNames: string[],
+  names: TemplateNames,
   exists: (path: string) => boolean = existsSync,
   cwd?: string
 ): { kind: 'bench'; name: string } | { kind: 'source'; target: string } {
-  if (benchNames.includes(target)) return { kind: 'bench', name: target };
+  const name = target.startsWith(BENCH_PREFIX) ? target.slice(BENCH_PREFIX.length) : target;
+  if (names.bench.includes(name) && (name !== target || !names.runtime.includes(name))) {
+    return { kind: 'bench', name };
+  }
   const path = userPath(target, cwd);
   return { kind: 'source', target: exists(path) ? path : target };
 }
@@ -37,16 +59,19 @@ export async function loadTarget(
   target: string,
   props: GraphSets['props'] = []
 ): Promise<Target> {
-  const resolved = resolveTarget(target, benchTemplateNames());
+  const names = templateNames();
+  const resolved = resolveTarget(target, names);
   if (resolved.kind === 'bench') {
     // as they are written, like CI has always run them
-    const json = JSON.parse(await readFile(join(BENCH_TEMPLATES, target + '.json'), 'utf8'));
+    const json = JSON.parse(await readFile(join(BENCH_TEMPLATES, resolved.name + '.json'), 'utf8'));
     applySets(json, props);
-    return { name: target, graph: json as Graph };
+    return { name: resolved.name, graph: json as Graph };
   }
   const source = await readGraphSource(resolved.target);
   applySets(source.json, props);
-  return { name: source.name, graph: parseProjectFile(source.json).graph };
+  // --compare matches the results by their name, the frozen copy keeps the one CI gave it
+  const name = names.bench.includes(source.name) ? `${source.name}-template` : source.name;
+  return { name, graph: parseProjectFile(source.json).graph };
 }
 
 const allNodes = (graph: Graph) => [

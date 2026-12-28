@@ -120,8 +120,8 @@ group Leaflets(pinnae: path) -> (leaflets: path) {
         angle: curve([0,0.9, 0.6,0.6, 1,0.2], min: 0.25rad, max: 0.62rad)
           + random(-0.1rad, 0.1rad, per_instance),
       )
-      |> deform(amount: random(-0.2rad, 0.28rad, per_instance))
-      |> deform(mode: twist, amount: random(-0.3rad, 0.3rad, per_instance))
+      |> deform(amount: round(random(-2, 2.8, per_instance)) * 0.1rad)
+      |> deform(mode: twist, amount: round(random(-3, 3, per_instance)) * 0.1rad)
   }
 
   return leaflets_on_the_pinnae

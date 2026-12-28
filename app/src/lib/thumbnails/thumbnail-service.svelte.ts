@@ -17,12 +17,17 @@ export class ThumbnailService {
   /** object urls of the stored thumbnails, keyed by project id */
   readonly urls = new SvelteMap<number, string>();
 
-  private worker = createThumbnailWorker();
+  #worker?: ReturnType<typeof createThumbnailWorker>;
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   private hashes = new Map<number, string>();
   private pending?: { graph: Graph; result: Int32Array };
   private timeout?: ReturnType<typeof setTimeout>;
   private queue: Promise<void> = Promise.resolve();
+
+  /** Loads three.js a second time, so it only starts with the first image */
+  private get worker() {
+    return this.#worker ??= createThumbnailWorker();
+  }
 
   async init(graphs: Graph[]) {
     for (const thumbnail of await db.getThumbnails()) {
@@ -49,12 +54,11 @@ export class ThumbnailService {
     this.pending = undefined;
     if (pending) {
       const { graph, result } = pending;
-      // the viewer still holds views into the original buffer, so we transfer a copy
-      const copy = result.slice();
-      this.enqueue(
-        graph,
-        () => this.worker.renderResult(Comlink.transfer(copy, [copy.buffer]), THUMBNAIL_SIZE)
-      );
+      this.enqueue(graph, () => {
+        // the viewer still holds views into the original buffer, so we transfer a copy
+        const copy = result.slice();
+        return this.worker.renderResult(Comlink.transfer(copy, [copy.buffer]), THUMBNAIL_SIZE);
+      });
     }
     return this.queue;
   }

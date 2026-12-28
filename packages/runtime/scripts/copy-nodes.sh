@@ -13,3 +13,4 @@ fi
 rm -rf nodes
 mkdir nodes
 cp -R "$src"/. nodes/
+node ../../scripts/strip-wasm-names.mjs nodes

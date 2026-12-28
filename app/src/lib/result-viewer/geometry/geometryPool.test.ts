@@ -467,6 +467,22 @@ describe('freeing hidden objects', () => {
     expect(shownMeshes(group)[1]).toBe(second);
   });
 
+  it('keeps a limited number of small hidden meshes and frees the others', () => {
+    const { pool, meshes } = setup();
+    pool.update(Array.from({ length: 1000 }, () => instances(1)));
+    const freed = vi.fn();
+    for (const mesh of meshes()) mesh.geometry.addEventListener('dispose', freed);
+
+    pool.update([instances(1), instances(1)]);
+    expect(meshes().filter((m) => m.visible)).toHaveLength(2);
+    expect(meshes()).toHaveLength(2 + 256);
+    expect(freed).toHaveBeenCalledTimes(1000 - 258);
+
+    pool.update(Array.from({ length: 1000 }, () => instances(1)));
+    expect(meshes()).toHaveLength(1000);
+    expect(meshes().every((m) => m.visible)).toBe(true);
+  });
+
   it('writes a result of the same size into the arrays it has, without freeing them', () => {
     const group = new Group();
     const pools = createResultPools(group, new MeshBasicMaterial());

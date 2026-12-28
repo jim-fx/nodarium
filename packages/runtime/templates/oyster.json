@@ -1649,7 +1649,7 @@
           "id": 326362707,
           "type": "max/myzel/strands",
           "props": {
-            "amount": 28,
+            "amount": 18,
             "wobble": 0.25
           },
           "position": [-120, 128.41]

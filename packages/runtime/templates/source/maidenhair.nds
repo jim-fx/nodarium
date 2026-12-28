@@ -129,7 +129,7 @@ group Leaflets(
           * random(0.8, 1.15, per_instance),
         angle: random(0.15rad, 0.75rad, per_instance),
       )
-      |> deform(amount: random(-1.3rad, 0.9rad, per_instance))
+      |> deform(amount: round(random(-13, 9, per_instance)) * 0.1rad)
       |> shade(
         turn: random(0.35, 0.85, uniform, per_instance),
         drop: random(0, 0.06, uniform, per_instance),

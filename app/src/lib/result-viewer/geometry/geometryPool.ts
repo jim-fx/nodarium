@@ -13,6 +13,7 @@ import {
   Matrix4,
   Mesh,
   MeshMatcapMaterial,
+  type Object3D,
   Sphere,
   SRGBColorSpace,
   Vector3
@@ -238,6 +239,12 @@ type Slot<T> = { object: T; key: string; used: boolean };
  */
 const FREE_HIDDEN_BYTES = 1 << 20;
 
+/**
+ * Hidden objects kept for reuse per pool. The renderer walks over them on every frame, thousands
+ * left by one plant would slow down every plant after it.
+ */
+const KEEP_HIDDEN = 256;
+
 function objectBytes(object: Mesh | InstancedMesh) {
   const geometry = object.geometry;
   let bytes = geometry.index?.array.byteLength ?? 0;
@@ -251,8 +258,8 @@ function objectBytes(object: Mesh | InstancedMesh) {
 /**
  * Keeps one object per input and reuses them from update to update. Inputs are matched to objects
  * by key, so removing one input leaves all others on the object they had and only that one is
- * hidden. Objects that are not needed are hidden for reuse, unless they hold more than
- * FREE_HIDDEN_BYTES: those are removed and their buffers freed.
+ * hidden. Up to KEEP_HIDDEN objects that are not needed are hidden for reuse. The others, and
+ * those that hold more than FREE_HIDDEN_BYTES, are removed and their buffers freed.
  */
 function createSlotPool<T extends Mesh | InstancedMesh>(
   parentScene: Group,
@@ -268,6 +275,19 @@ function createSlotPool<T extends Mesh | InstancedMesh>(
 
   const slots: Slot<T>[] = [];
   const stats: PoolStats = { totalVertices: 0, totalFaces: 0, bounds: new Box3() };
+
+  function free(objects: T[]) {
+    if (!objects.length) return;
+    const gone = new Set<Object3D>(objects);
+    // remove() searches the children for every object, thousands of them take seconds
+    const children = scene.children.filter((child) => !gone.has(child));
+    scene.clear();
+    if (children.length) scene.add(...children);
+    for (const object of objects) {
+      object.geometry.dispose();
+      if ('isInstancedMesh' in object) object.dispose();
+    }
+  }
 
   function update(inputs: Int32Array[]) {
     stats.totalVertices = 0;
@@ -321,20 +341,22 @@ function createSlotPool<T extends Mesh | InstancedMesh>(
     }
 
     let kept = 0;
+    let hidden = 0;
+    const freed: T[] = [];
     for (const slot of slots) {
       slot.used = used.has(slot);
       if (slot.used) {
         slots[kept++] = slot;
-      } else if (objectBytes(slot.object) > FREE_HIDDEN_BYTES) {
-        scene.remove(slot.object);
-        slot.object.geometry.dispose();
-        slot.object.dispose();
+      } else if (hidden === KEEP_HIDDEN || objectBytes(slot.object) > FREE_HIDDEN_BYTES) {
+        freed.push(slot.object);
       } else {
+        hidden++;
         slot.object.visible = false;
         slots[kept++] = slot;
       }
     }
     slots.length = kept;
+    free(freed);
 
     return stats;
   }

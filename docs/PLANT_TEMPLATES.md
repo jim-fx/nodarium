@@ -210,6 +210,7 @@ The first sheet varies the specimen. The second follows one specimen through tim
 - **Thin organs are paths, not leaves.** Stamens, filaments, hairs and pedicels are a `branch` with a tiny geometry (a `revolve`) at its tip, from an `instance` with `lowest_instance 1`. A flat leaf in their place looks like a petal.
 - **No intersections in heads.** Petals, florets and buds of a head that cross each other are the first thing a viewer sees. Make the organs narrow enough for their count, give the rings `face` path and set their angles so neighbouring rings don't overlap, open and closed.
 - Keep an eye on the size of the result: the instance count multiplies with every level. The 3-pinnate maidenhair has about 12,000 instances. Lower `resolution.curve` and `resolution.circle` in the template settings for finely divided plants.
+- Step the amount of a `deform` that differs per instance: `round(random(-2, 3, per_instance)) * 0.1rad`. Instances that come out the same share a geometry and one draw call, a smooth `random` gives every leaf its own. The lady fern went from 13,824 draw calls to 82 and looks the same.
 
 ### Growth and variation
 

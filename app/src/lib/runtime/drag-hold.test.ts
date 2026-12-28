@@ -202,6 +202,25 @@ describe('createDragHold', () => {
     expect(builds[1].nodes[2].props!.max).toBe(4);
   });
 
+  it('previews every held value and no other', () => {
+    const previews: Graph[] = [];
+    hold = createDragHold({
+      build: (g) => builds.push(g),
+      preview: (g) => previews.push(g),
+      timings: () => timings
+    });
+    hold.request(graph());
+    drag([2, 3], (v) => graph(1, v));
+    hold.release();
+    expect(previews).toHaveLength(0);
+
+    drag([4, 5]);
+    hold.release();
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(previews.map((g) => g.nodes[2].props!.max)).toEqual([4, 5]);
+    expect(builds.at(-1)!.nodes[2].props!.max).toBe(5);
+  });
+
   it('says that it holds a change until the change is built', () => {
     expect(hold.holding).toBe(false);
     drag([2]);
